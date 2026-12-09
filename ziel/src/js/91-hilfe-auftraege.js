@@ -1,4 +1,4 @@
-/* == 91-hilfe-auftraege.js: Anfragen an Claude bauen und Antworten prüfen (Grammatik, Synonyme, Übersetzen). ==
+/* == 91-hilfe-auftraege.js: Anfragen an Claude bauen und Antworten prüfen (Grammatik, Synonyme, Übersetzen), Vorlagen für den freien Auftrag. ==
    Keine Oberfläche, kein Zugriff auf Claude. Jede Antwort wird streng geprüft: Was nicht zum Text passt, wird verworfen. */
 (function () {
   'use strict';
@@ -91,6 +91,20 @@
       return out;
     }
   };
+
+  /* ---------- Vorlagen für den freien Auftrag (U4, Frage 7 Variante A) ----------
+     Eine Vorlage füllt nur das Feld «Auftrag an Claude»; gesendet wird erst mit «Senden …». Die Antwortform und die Regeln
+     (nur JSON-Liste, Kennungen, «feld» bei Kästen) stehen in der festen Anweisung von K.baue (90-hilfe-adapter.js). */
+  A.vorlagen = [
+    { id: 'einfach', name: 'Sprachlich vereinfachen',
+      text: 'Vereinfache die Sprache in allen Absätzen und Kästen: höchstens 20 Wörter je Satz, einfache und gebräuchliche Wörter, aktive Sätze. Fachbegriffe und der Inhalt bleiben gleich.' },
+    { id: 'loesung', name: 'Musterlösung entwerfen',
+      text: 'Entwirf eine kurze Musterlösung für jeden Kasten ohne Lösung, der einen Auftrag oder eine Frage enthält. Schreib sie in das Feld «loesung» dieses Kastens. Ändere sonst nichts.' },
+    { id: 'operatoren', name: 'Operatoren und K-Stufe prüfen',
+      text: 'Prüfe die Arbeitsaufträge in Absätzen und Kästen: Beginnt jeder mit einem klaren Operator (zum Beispiel «nenne», «beschreibe», «erkläre», «beurteile»), und passt der Operator zur verlangten Kompetenzstufe (K1 bis K6)? Schlage nur dort eine Änderung vor, wo der Operator fehlt, unklar ist oder nicht zur Stufe passt.' },
+    { id: 'differenzierung', name: 'Differenzierung erzeugen',
+      text: 'Ergänze die Arbeitsaufträge mit Differenzierung: Hänge an passende Aufträge einen kurzen Hilfe-Tipp («Tipp: …») für Lernende, die Unterstützung brauchen, und eine Zusatzaufgabe («Schneller fertig: …») für Lernende, die früher fertig sind. Hänge beides am Ende des bestehenden Textes an: «alt» ist das letzte Stück des Textes, «neu» dasselbe Stück mit der Ergänzung.' }
+  ];
 
   /* ---------- Übersetzen ---------- */
   A.SPRACHEN = [
