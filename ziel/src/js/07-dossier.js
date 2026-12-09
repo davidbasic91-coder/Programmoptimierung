@@ -353,9 +353,13 @@
      filtere(doc, 'lehr' | 'lern') -> Kopie, in der das Fremde fehlt. Im Text wird «nur Lehrperson» in der Lernendenfassung zu einer Linie
      gleicher Länge (span[data-lw-luecke]); «nur Lernende» fällt in der Lehrfassung weg. Kennungen bleiben gleich. */
   F.NAMEN = { lehr: 'Nur Lehrperson', lern: 'Nur Lernende' };
+  /* SONST-62 (Entscheid des Auftraggebers): Lernpfad-Seiten mit der Seitenvorlage «Lösung · Anhang» gehören nur zur Lehrperson, wie seite.fassung = 'lehr'. */
+  F.loesungsSeite = function (s) { return !!(s && s.lp && s.lp.vorlage === 'loesung'); };
+  /* Hat das Dokument etwas, das nur eine Fassung bekommt? Fassungsmarken, Notizen, Kommentare (F3, UX-10), Lernpfad-Lösungsseiten (SONST-62);
+     Kasten-Lösungen ergänzt 59-kasten.js. */
   F.hat = function (doc) {
-    var ja = false;
-    (doc.seiten || []).forEach(function (s) { if (s.fassung || (typeof s.notizen === 'string' && s.notizen.trim())) ja = true; (s.rahmen || []).forEach(function (r) { if (r.fassung) ja = true; }); });
+    var ja = Array.isArray(doc.kommentare) && doc.kommentare.length > 0;
+    (doc.seiten || []).forEach(function (s) { if (s.fassung || F.loesungsSeite(s) || (typeof s.notizen === 'string' && s.notizen.trim())) ja = true; (s.rahmen || []).forEach(function (r) { if (r.fassung) ja = true; }); });
     ((doc.master && doc.master.elemente) || []).forEach(function (r) { if (r && r.fassung) ja = true; });
     if (!ja) D.jederBlock(doc, function (b) { if (b.fassung) ja = true; else D.htmlStellen(b).forEach(function (st) { if (st.html.indexOf('data-lw-fassung') >= 0) ja = true; }); });
     return ja;
@@ -364,7 +368,7 @@
     var k = LW.story.kopie(doc);   // Story-sicher (06b-story.js)
     if (welche !== 'lehr' && welche !== 'lern') return k;
     var weg = welche === 'lern' ? 'lehr' : 'lern';
-    var seiten = k.seiten.filter(function (s) { return s.fassung !== weg; });
+    var seiten = k.seiten.filter(function (s) { return s.fassung !== weg && !(weg === 'lehr' && F.loesungsSeite(s)); });
     if (!seiten.length) { var leerS = LW.neueSeite(k, null); seiten = [leerS]; }
     k.seiten = seiten;
     if (k.master && Array.isArray(k.master.elemente)) k.master.elemente = k.master.elemente.filter(function (r) { return r && r.fassung !== weg; });   // Masterelemente (Etappe 4)
@@ -406,18 +410,43 @@
     k.fassungSicht = welche;
     return k;
   };
-  /* Für alle Exporte: das Dokument in der gewählten Fassung. LW.zustand.exportFassung = 'alle' | 'lehr' | 'lern' (Vorgabe 'alle'). */
-  /* Im Modus «Lernende» gilt immer die Fassung «Lernende», was auch gewählt ist: Aus dieser Sicht geht nichts Vertrauliches in eine Datei. */
-  F.wahl = function () { if (LW.zustand.modus === 'lernende') return 'lern'; var w = LW.zustand.exportFassung; return w === 'lehr' || w === 'lern' ? w : 'alle'; };
+  /* Für alle Exporte: das Dokument in der gewählten Fassung (F3, Entscheid des Auftraggebers: Vorgabe überall «Lernende»).
+     LW.zustand.exportFassung = 'lern' (Vorgabe, auch wenn nichts gesetzt ist) | 'lehr' | 'alle'.
+     F.auswahl(): was gewählt ist. Im Modus «Lernende» gilt immer «Lernende», was auch gewählt ist: Aus dieser Sicht geht nichts Vertrauliches in eine Datei.
+     F.wahl():    für wen die Datei ist, 'lern' oder 'lehr'. «Alles» ist eine Datei für die Lehrperson: mit Kasten-Lösungen, Notizen und Kommentaren,
+                  nur ohne den Filter der «Nur Lernende»-Stellen (SONST-Q29). Wer Lösungen weglässt (59-kasten.js, 40/42/45-Exporte), fragt nur F.wahl() !== 'lehr'. */
+  F.auswahl = function () { if (LW.zustand.modus === 'lernende') return 'lern'; var w = LW.zustand.exportFassung; return w === 'lehr' || w === 'alle' ? w : 'lern'; };
+  F.wahl = function () { return F.auswahl() === 'lern' ? 'lern' : 'lehr'; };
+  /* SONST-Q12 (IDEE-Q10): Seiten der offenen Musteransicht (seite.musterSeite, 67b-musteransicht.js) gehören in keine Datei */
+  F.ohneMusterSeiten = function (doc) {
+    var s = (doc && doc.seiten) || [];
+    if (!s.some(function (x) { return x && x.musterSeite; }) || !s.some(function (x) { return x && !x.musterSeite; })) return doc;
+    var k = LW.kopieDokument(doc);
+    k.seiten = k.seiten.filter(function (x) { return !x.musterSeite; });
+    return k;
+  };
   F.fuerExport = function (doc) {
-    var w = F.wahl();
-    if (w !== 'alle' && F.hat(doc)) return F.filtere(doc, w);
-    /* Fassung oder Modus «Lernende»: Sprechernotizen (Etappe 5) und Kommentare (Etappe 6) gehen nie in eine Datei, auch ohne Fassungsmarken im Dokument. */
-    var hatPrivates = (doc.seiten || []).some(function (s) { return s.notizen; }) || (Array.isArray(doc.kommentare) && doc.kommentare.length);
-    if (w === 'lern' && hatPrivates) { var k = F.filtere(doc, 'lern'); delete k.fassungSicht; return k; }
+    doc = F.ohneMusterSeiten(doc);
+    var w = F.auswahl();
+    if (w === 'alle') return doc;
+    if (F.hat(doc)) return F.filtere(doc, w);
     return doc;
   };
-  F.zusatzName = function (doc) { var w = F.wahl(); return w === 'alle' || (!F.hat(doc) && LW.zustand.modus !== 'lernende') ? '' : (w === 'lehr' ? 'Lehrperson' : 'Lernende'); };
+  /* Zusatz im Dateinamen: welche Fassung in der Datei steht (nur bei Dokumenten, in denen sich die Fassungen unterscheiden) */
+  F.zusatzName = function (doc) { var w = F.auswahl(); return !F.hat(doc) && LW.zustand.modus !== 'lernende' ? '' : (w === 'alle' ? 'Lehrperson, alles' : w === 'lehr' ? 'Lehrperson' : 'Lernende'); };
+  /* SONST-Q02 (IDEE-Q15): Hinweis für den Bericht von Word und PowerPoint, wenn die Datei Kasten-Lösungen oder Fassungsmarken trägt */
+  F.rundreiseHinweis = function (doc) {
+    var loes = 0, marken = 0;
+    (doc.seiten || []).forEach(function (s) { if (s.fassung || F.loesungsSeite(s)) marken++; (s.rahmen || []).forEach(function (r) { if (r.fassung) marken++; }); });
+    D.jederBlock(doc, function (b) {
+      if (b.typ === 'kasten' && typeof b.loesung === 'string' && b.loesung.trim()) loes++;
+      if (b.fassung) marken++; else D.htmlStellen(b).forEach(function (st) { if (st.html.indexOf('data-lw-fassung') >= 0) marken++; });
+    });
+    if (!loes && !marken) return '';
+    return 'Die Datei enthält ' + (loes ? (loes === 1 ? 'eine Lösung eines Bausteins' : loes + ' Lösungen von Bausteinen') : '') + (loes && marken ? ' und ' : '') +
+      (marken ? 'Stellen mit Fassung («Nur Lehrperson» oder «Nur Lernende»)' : '') +
+      '. Word und PowerPoint kennen das nicht. Liest du diese Datei wieder ein, wird alles davon zu gewöhnlichem Text: Eine Lösung stünde dann auch in der Fassung «Lernende». Bearbeite darum das Dokument im Lernwerkzeug weiter, nicht die exportierte Datei.';
+  };
 
   /* ---------- Eine gezeichnete Seite schmücken ----------
      Kopf- und Fusszeile, Fussnotenbereich (verkleinert den Satzspiegel), Ziffern, Verweistexte, Verzeichnisse, Abbildungsnummern.

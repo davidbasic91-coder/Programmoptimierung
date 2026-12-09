@@ -207,6 +207,10 @@
   }
   /* X-06c: Je Serienzeile bekommt jede Kette eine eigene Story mit neuen Kennungen (Story, Rahmenliste auf die neuen Rahmen). Der Text ist die Folge der
      Anteile der kopierten Rahmen (die Blöcke sind schon ersetzt und tragen die neuen Kennungen); danach tragen die Rahmen nur noch die Ansicht. */
+  /* SONST-Q09: Nur die erste Kopie behält die Hauptstory (Textfluss mit neuen Seiten, «Textfluss ausschalten»); die Hauptstory jeder weiteren Kopie wird eine
+     gewöhnliche Kette ihrer Rahmen (art 'text'), sonst gäbe es mehrere Hauptstories und die Befehle träfen nur die erste.
+     SONST-Q01: Die neue Story wird nie im Editor gemessen (das Seriendokument ist nicht offen). Darum übernimmt sie die Verteilung der Vorlage: Jeder Rahmen
+     zeigt so viele Blöcke, wie sein Vorbild beim letzten Messen zeigte (LW.story.anteil in kopiere). Ohne das stünde der ganze Text im ersten Rahmen. */
   function storiesBilden(neu, doc, ctx) {
     var wo = {};
     ctx.ketten.forEach(function (r) { wo[r.id] = r; });
@@ -215,19 +219,23 @@
       var rahmen = (st.rahmen || []).map(function (rid) { return ctx.rk[rid]; }).filter(function (rid) { return rid && wo[rid]; });
       var ns = {}; Object.keys(st).forEach(function (k) { if (k !== 'id' && k !== 'rahmen' && k !== 'bloecke') ns[k] = JSON.parse(JSON.stringify(st[k])); });
       ns.id = nid; ns.rahmen = rahmen; ns.bloecke = [];
-      rahmen.forEach(function (rid) { ns.bloecke = ns.bloecke.concat(wo[rid].bloecke || []); });
+      if (ns.art === 'haupt' && neu.stories && Object.keys(neu.stories).some(function (k) { return neu.stories[k].art === 'haupt'; })) ns.art = 'text';
+      var anzahl = {};
+      rahmen.forEach(function (rid) { var bl = wo[rid].bloecke || []; anzahl[rid] = bl.length; ns.bloecke = ns.bloecke.concat(bl); });
+      if (LW.fluss && LW.fluss.setze && rahmen.length) LW.fluss.setze(nid, anzahl, LW.fluss.uebersatz ? LW.fluss.uebersatz(alt) : 0);
       if (!neu.stories) neu.stories = {};
       neu.stories[nid] = ns;
     });
     ctx.ketten.forEach(function (r) { delete r.bloecke; });   // ansichtAnbringen (am Ende von erzeuge) setzt die Ansicht
   }
-  /* Sprünge an Objekten zeigen in der Kopie auf die Kopie ('@seitenId', '#blockId'). seiten: die Seiten EINER Kopie, karte: alte -> neue Blockkennungen */
+  /* Sprünge und Anker an Objekten zeigen in der Kopie auf die Kopie ('@seitenId', '#blockId', rahmen.anker.block). seiten: die Seiten EINER Kopie, karte: alte -> neue Blockkennungen */
   function linksNachfuehren(seiten, karte) {
     var sk = {}; seiten.forEach(function (s) { if (s._von) sk[s._von] = s.id; });
     seiten.forEach(function (s) {
       delete s._von;
       if (s._rk) { LW.animationenNachfuehren(s, s._rk, karte); delete s._rk; }
       (s.rahmen || []).forEach(function (r) {
+        if (r.anker && typeof r.anker === 'object' && karte && karte[r.anker.block]) r.anker.block = karte[r.anker.block];   // SONST-Q10: Verankerung (13i-anker.js) an den Absatz der Kopie
         var l = typeof r.link === 'string' ? r.link : '';
         if (l.charAt(0) === '@' && sk[l.slice(1)]) r.link = '@' + sk[l.slice(1)];
         else if (l.charAt(0) === '#' && karte && karte[l.slice(1)]) r.link = '#' + karte[l.slice(1)];

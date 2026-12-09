@@ -8,7 +8,7 @@
      messeSeite   -> LW.lpPdf.vorbereiten(s, seite, doc, behaelter)   (vor dem Messen; liefert die Beschreibung der Unterlage oder null)
      stilVon      -> LW.lpPdf.stil(elem, cs, st)                      (Schrift Questrial, fetter Schnitt, Schriftmasse)
      Schriftliste -> LW.lpPdf.schrift(schluessel, pdf)                (Promise der eingebetteten Schrift oder null)
-     baueDokument -> LW.lpPdf.einbetten(pdf, messungen, extra)        (Promise: Unterlagen rechnen und einbetten)
+     baueDokument -> LW.lpPdf.einbetten(pdf, messungen, extra)        (Promise: Unterlagen ALLER Seiten in einem Aufruf rechnen und einbetten)
      zeichneSeite -> LW.lpPdf.zeichne(page, d, extra)                 (Unterlage als unterste Ebene)
    Ohne Lernpfad-Dokument tut jeder Haken nichts. Keine Bibliothek ausser pdf-lib/fontkit des Kerns. */
 (function () {
@@ -203,10 +203,13 @@
       img.src = url;
     });
   }
+  /* Einmal je PDF für alle Seiten (40-export-pdf.js, BUG-20/PERF-14): faceCache und X.parallel gelten über alle Seiten.
+     Rückgabe: Promise der Anzahl Seiten, deren Unterlage nicht entstand (auch in X.letzterFehler); der Kern meldet sie im Bericht. */
   X.einbetten = function (pdf, messungen, extra) {
     extra.raster = new Map();
+    X.letzterFehler = 0;
     var liste = messungen.filter(function (m) { return m && m.raster; });
-    if (!liste.length) return Promise.resolve();
+    if (!liste.length) return Promise.resolve(0);
     var i = 0, fehler = 0, faceCache = {};
     function eins() {
       if (i >= liste.length) return Promise.resolve();
@@ -219,7 +222,7 @@
       }).catch(function (e) { fehler++; console.warn('LW PDF Lernpfad-Unterlage', e); }).then(function () { r.svg = null; return eins(); });
     }
     var l = []; for (var k = 0; k < X.parallel; k++) l.push(eins());
-    return Promise.all(l).then(function () { X.letzterFehler = fehler; });
+    return Promise.all(l).then(function () { X.letzterFehler = fehler; return fehler; });
   };
   X.zeichne = function (page, d, extra) {
     var img = d && extra && extra.raster && extra.raster.get(d);
