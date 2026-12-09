@@ -14,11 +14,13 @@ Nach Abschnitt 1a des Vorgehensplans: Für jeden Subagenten eine Zeile mit Aufga
 
 | # | Modell | Einsätze | Tokens des Subagenten | Werkzeugaufrufe | Dauer | Benutzte Werkzeuge laut Protokoll |
 |---|---|---|---|---|---|---|
-| 1 | Sonnet | 1 | siehe unten | siehe unten | siehe unten | siehe unten |
+| 1 | Sonnet | 1 | 386 345 | 109 | 7 min 0 s | Read 46, Grep 61, Glob 2 |
 | 2 | Sonnet | 1 | 381 515 | 97 | 5 min 34 s | Read 63, Grep 32, Glob 1, **Bash 1** |
 | 3 | Haiku | 1 | 157 103 | 34 | 1 min 55 s | Read 18, Grep 9, Glob 7 |
 
-Opus: 0 Einsätze. Aufstufungen: keine.
+Summe: Sonnet 2 Einsätze (767 860 Tokens), Haiku 1 Einsatz (157 103 Tokens), Opus 0. Aufstufungen: keine. Die Tokenzahlen meldet die Laufumgebung je Subagent. Den Verbrauch der Leitung (A) selbst kann ich nicht ablesen.
+
+**Nachprüfung durch A:** 21 Aussagen der drei Berichte geprüft, 19 stimmen, 2 weichen ab (beide bei #1: eine unvollständige Liste, eine Zählung). Tabelle in `docs/etappe-1-karte.md`, Abschnitt 9. Kein Bericht fiel durch, deshalb keine Aufstufung auf Opus.
 
 **Zum Bash-Aufruf von #2:** Der Subagent meldet selbst einen einzelnen Aufruf `true`, der abgelehnt worden sei. Im Protokoll steht ein Bash-Aufruf (gemessen). Ob er ausgeführt oder abgelehnt wurde, habe ich nicht aus dem Protokoll gelesen. `git status` zeigte nach dem Lauf keine fremde Änderung (gemessen). Das zeigt: Die Beschränkung auf Lesen war eine Anweisung und keine technische Sperre (siehe `docs/etappe-1-baseline.md`, Abschnitt 11).
 
