@@ -7,6 +7,7 @@
 (function () {
   'use strict';
   var LW = window.LW, el = LW.ui.el, ui = LW.ui, O = LW.objekte, E = LW.editor;
+  LW.felder.registriereRahmen(['stil', 'einpassen', 'bildlage']);   // Standardfelder dieses Moduls: gelten für die Bildwerkzeuge (60-bilder.js) nicht als Fremddaten (F1)
   var R = LW.rahmenStil = {};
   var ablage = null;   // kopierte Gestaltung: { stil, einpassen, bildlage, bild }
 

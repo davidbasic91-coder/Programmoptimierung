@@ -815,4 +815,32 @@
       }
     });
   }
+
+  /* ---------- Feldregister (F1, IDEE-Q08) ----------
+     Die eine Stelle dafür, welche Felder ein Rahmen oder Block ausser seinen Grundfeldern tragen darf. Die Module melden ihre Standardfelder beim Laden an
+     (LW.felder.registriereRahmen / registriereBlock, ein Name oder eine Liste); die Bildwerkzeuge (60-bilder.js) fragen sie ab (bekanntRahmen / bekanntBlock,
+     je eine Kopie { name: 1 }) und sperren nur noch Bilder mit Zusatzdaten, die kein Modul als Standard gemeldet hat (diagramm, formel, schaubild, mermaid, symbol …).
+     Die Felder, die 13-objekte.js, 13h-gruppen.js und 06-modell.js tragen, meldet der Kern hier selbst; die übrigen Module melden ihre eigenen.
+     LW.felder trägt ausserdem die Ausfüllfelder (36-felder.js: alle, einfuegen, bearbeiten, hinweise). Weil 36-felder.js später lädt und LW.felder zuweist,
+     fügt der Setter diese Zuweisung dem Register hinzu, statt es zu ersetzen. */
+  (function () {
+    var rahmen = {}, block = {};
+    function trage(ziel, namen) {
+      (Array.isArray(namen) ? namen : [namen]).forEach(function (n) { if (typeof n === 'string' && n) ziel[n] = 1; });
+    }
+    function kopie(o) { var k = {}; Object.keys(o).forEach(function (n) { k[n] = 1; }); return k; }
+    var register = {
+      registriereRahmen: function (namen) { trage(rahmen, namen); return register; },
+      registriereBlock: function (namen) { trage(block, namen); return register; },
+      bekanntRahmen: function () { return kopie(rahmen); },
+      bekanntBlock: function () { return kopie(block); }
+    };
+    Object.defineProperty(LW, 'felder', {
+      configurable: true, enumerable: true,
+      get: function () { return register; },
+      set: function (v) { if (v && typeof v === 'object') Object.keys(v).forEach(function (k) { register[k] = v[k]; }); }
+    });
+    register.registriereRahmen(['gruppe', 'gesperrt', 'spiegelH', 'spiegelV', 'name']);   // 13-objekte.js, 13h-gruppen.js
+    register.registriereBlock(['umbruch', 'davor']);                                       // 06-modell.js (Absatzumbruch, Abstand davor)
+  })();
 })();

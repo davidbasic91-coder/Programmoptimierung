@@ -44,8 +44,8 @@ H.fuehreAus(async t => {
   // Bildblock nach Umbruch und Musterbild
   const bi = await t.lw(() => ({ umbruch: LW.bilder.fremd({ id: 'b1', typ: 'bild', medienId: 'm1', umbruch: { seiteVorher: true } }, true),
     muster: LW.bilder.fremd({ id: 'r1', typ: 'bild', platzhalter: false, rolle: null, bloecke: [], x: 0, y: 0, b: 1, h: 1, medienId: 'm', vonMuster: 'x' }, false) }));
-  t.bekannt('SONST-Q04', 'Bildblock mit Umbruch gilt nicht als fremd', bi.umbruch === null, bi.umbruch);
-  t.bekannt('SONST-Q04', 'Bildrahmen aus Muster gilt nicht als fremd', bi.muster === null, bi.muster);
+  t.pruefe('Bildblock mit Umbruch gilt nicht als fremd', bi.umbruch === null, bi.umbruch);
+  t.pruefe('Bildrahmen aus Muster gilt nicht als fremd', bi.muster === null, bi.muster);
 
   // Projektdatei-Rundreise mit Musterbild
   const pj = await t.lw(async () => {

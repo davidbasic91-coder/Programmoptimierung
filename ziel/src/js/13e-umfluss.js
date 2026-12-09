@@ -16,6 +16,7 @@
 (function () {
   'use strict';
   var LW = window.LW, U = LW.umfluss = {};
+  LW.felder.registriereRahmen(['umfluss', 'umflussAbstand']);   // Standardfelder dieses Moduls: gelten für die Bildwerkzeuge (60-bilder.js) nicht als Fremddaten (F1)
   var ART = { 'rechteck': 'Quadrat', 'kontur': 'Passend', 'oben-unten': 'Oben und unten' };   // ENTWURF Wörter (Word: Quadrat, Passend, Oben und unten)
   var ABSTAND = 3, ABSTAENDE = [0, 2, 3, 5, 10];
   U.arten = ART;

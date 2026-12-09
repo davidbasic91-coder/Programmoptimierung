@@ -15,6 +15,7 @@
 (function () {
   'use strict';
   var LW = window.LW, E = LW.editor, ui = LW.ui, el = ui.el, O = LW.objekte;
+  LW.felder.registriereRahmen(['objektformat']);   // Standardfelder dieses Moduls: gelten für die Bildwerkzeuge (60-bilder.js) nicht als Fremddaten (F1)
   var X = LW.objektformate = {};
   var TITEL = { objekt: 'Objektformat', tabelle: 'Tabellenformat', zelle: 'Zellenformat' };
 
