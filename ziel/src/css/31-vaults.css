@@ -5,7 +5,7 @@
 .lw-vp-pille:hover{background-color:var(--flaeche-erhoeht)}
 .lw-vp-pille[aria-pressed="true"]{background-color:rgba(var(--sand),.22);border-color:rgba(var(--sand),.6);font-weight:700}
 .lw-vp-pille:focus-visible{outline:2px solid var(--fokus);outline-offset:2px}
-.lw-vp-pillen--klein .lw-vp-pille{min-height:22px;padding:0 8px}
+.lw-vp-pillen--klein .lw-vp-pille{min-height:24px;padding:0 8px}   /* SOLL-05: Klickziel mindestens 24 px */
 .lw-vp-zaehler{font-size:12px;line-height:16px;color:var(--text-3)}
 .lw-vp-zaehler:empty{display:none}
 .lw-vp-statuskachel{display:flex;flex-direction:column;gap:4px;padding:8px}
@@ -23,14 +23,39 @@
 .lw-vp-ordner,.lw-vp-abschn,.lw-vp-fund{color:var(--text-3);overflow-wrap:anywhere}
 .lw-vp-aus{overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 .lw-vp-fund{font-size:12px}
-.lw-vp-eintrag mark,.lw-vp-vorschau mark{background-color:rgba(var(--sand),.4);color:inherit;border-radius:2px;padding:0 1px}
+.lw-vp-eintrag mark,.lw-vault-vorschau mark{background-color:rgba(var(--sand),.4);color:inherit;border-radius:2px;padding:0 1px}
 .lw-vp-vorschaukachel{padding:8px;min-width:0}
-.lw-vp-vorschau{display:flex;flex-direction:column;gap:5px;min-width:0}
+/* UX-07: eigener Klassenname, damit .lw-vp-vorschau aus 68b-vorlagenpakete.css (Hintergrund, Schatten, Polster) die Vault-Vorschau nicht trifft */
+.lw-vault-vorschau{display:flex;flex-direction:column;gap:5px;min-width:0}
 .lw-vp-titel{margin:0;font-size:13px;line-height:17px;font-weight:700;overflow-wrap:anywhere}
-.lw-vp-text{white-space:pre-wrap;overflow-wrap:anywhere;max-height:220px;overflow:auto;font-size:12px;line-height:17px}
+.lw-vp-text{overflow-wrap:anywhere;max-height:220px;overflow:auto;font-size:12px;line-height:17px}
+/* U3a: Vorschau aus denselben Blöcken, die eingefügt werden (Überschriften, Listen, Tabellen) */
+.lw-vault-inhalt{display:flex;flex-direction:column;gap:4px;min-width:0}
+.lw-vault-inhalt>h2,.lw-vault-inhalt>h3,.lw-vault-inhalt>h4,.lw-vault-inhalt>p,.lw-vault-inhalt>ul,.lw-vault-inhalt>ol{margin:0}
+.lw-vault-inhalt>h2{font-size:15px;line-height:19px;font-weight:700}
+.lw-vault-inhalt>h3{font-size:14px;line-height:18px;font-weight:700}
+.lw-vault-inhalt>h4{font-size:13px;line-height:17px;font-weight:700}
+.lw-vault-inhalt>ul,.lw-vault-inhalt>ol{padding-left:18px}
+.lw-vault-inhalt li[data-ebene="1"]{margin-left:14px}
+.lw-vault-inhalt li[data-ebene="2"]{margin-left:28px}
+.lw-vault-inhalt li[data-ebene="3"]{margin-left:42px}
+.lw-vault-tabelle{max-width:100%;overflow-x:auto}
+.lw-vault-tabelle table{border-collapse:collapse;font-size:12px;line-height:16px}
+.lw-vault-tabelle th,.lw-vault-tabelle td{padding:2px 6px;border:1px solid var(--linie-leise);text-align:left;vertical-align:top}
+.lw-vault-tabelle th{font-weight:700}
 .lw-vp-leer,.lw-vp-liste .lw-leer{margin:0;padding:6px 4px;font-size:12px;line-height:16px;color:var(--text-3)}
 .lw-vp-aktionen{display:flex;flex-direction:column;gap:4px}
 .lw-vp-aktionen .lw-vp-knopf{width:100%}
 .lw-vp-aktionen .lw-vp-knopf[aria-disabled="true"]{opacity:var(--aus,.5);cursor:default}
 .lw-vp-grund{display:flex;align-items:flex-start;gap:7px;margin:0;font-size:12px;line-height:16px;overflow-wrap:anywhere}
 .lw-vp-grund>.lw-sym{flex:none;width:14px;height:14px;margin-top:1px}
+/* == U3a: grosses Fenster «Vaults» (Knopf «Gross öffnen» im Reiter). Links Treffer, rechts Vorschau; die Knöpfe stehen im Fuss des Dialogs und bleiben sichtbar. == */
+.lw-dialog.lw-dialog--vault{width:960px;max-width:calc(100vw - 48px)}
+.lw-dialog--vault .lw-dialog-inhalt{overflow:hidden}
+.lw-vg{display:grid;grid-template-columns:minmax(260px,340px) minmax(0,1fr);gap:var(--a3);height:calc(100vh - 220px);min-height:280px}
+.lw-vg-links{display:flex;flex-direction:column;gap:6px;min-width:0;min-height:0}
+.lw-vg-links .lw-vp-liste{flex:1 1 auto;max-height:none;min-height:0}
+.lw-vg-rechts{min-width:0;min-height:0;overflow:auto;padding:12px}
+.lw-vg-rechts .lw-vp-text{max-height:none;overflow:visible;font-size:13px;line-height:19px}
+.lw-vg-rechts .lw-vault-tabelle table{font-size:13px;line-height:18px}
+@media (max-width:720px){.lw-vg{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(120px,40%) minmax(0,1fr)}}

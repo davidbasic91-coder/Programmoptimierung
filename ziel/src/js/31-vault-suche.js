@@ -629,6 +629,81 @@
     return { html: html, text: text };
   };
 
+  /* ---------- Markdown zu echten Blöcken (U3a, UX-03) ---------- */
+  /* Wie inline(), aber mit den Zeichen des Modells: fett <b>, kursiv <i>. s ist schon maskiert (LW.esc). */
+  function inlineModell(s) {
+    return s.replace(/\*\*(.+?)\*\*|__(.+?)__/g, function (m, a, b) { return '<b>' + (a || b) + '</b>'; })
+      .replace(/(^|[\s(])\*([^*\s](?:[^*]*[^*\s])?)\*(?=[\s).,;:!?]|$)/g, '$1<i>$2</i>')
+      .replace(/(^|[\s(])_([^_\s](?:[^_]*[^_\s])?)_(?=[\s).,;:!?]|$)/g, '$1<i>$2</i>')
+      .replace(/`([^`]+)`/g, '$1').replace(/~~(.+?)~~/g, '$1');
+  }
+  var MAX_SPALTEN = 12;   // wie 30-tabellen.js
+  /* mdZuBloecken(md) -> [Modellblock]. Eine Quelle für Vorschau und Einfügen.
+     # / ## / ### (und tiefer) -> Absätze der Vorlagen u1 / u2 / u3; «- » «* » «+ » -> Absätze mit liste { art: 'punkt' }, «1. » -> liste { art: 'nummer' }
+     (Einzug ab 2 Leerzeichen: ebene 1 bis 3); Aufgaben «- [ ]» behalten ☐/☑ vor dem Text. Tabellenzeilen «| … |» -> Block «tabelle»
+     (kopfzeilen 1, wenn die zweite Zeile die Trennlinie ist). Fett und kursiv -> <b>/<i>, alles andere Text, maskiert über LW.esc.
+     Zitat- und Callout-Zeichen, Links, Einbettungen und Kommentare fallen weg wie bei mdZuHtml. Kein Block trägt «fassung» (Vault-Text ist für alle). */
+  V.mdZuBloecken = function (md) {
+    var zeilen = putze(String(md == null ? '' : md).replace(/\r\n?/g, '\n'), true).split('\n'), aus = [], buf = [], zaun = null, tab = null;
+    function absatz(text, vorlage, liste, roh) {
+      text = String(text).trim();
+      if (!text) return;
+      var b = LW.neuerBlock(vorlage || 'standard', roh ? LW.esc(text) : inlineModell(LW.esc(text)));
+      if (liste) b.liste = liste;
+      aus.push(b);
+    }
+    function fluss() { if (buf.length) { absatz(buf.join(' ')); buf = []; } }
+    function tabZu() {
+      if (!tab) return;
+      var n = 0;
+      tab.zeilen.forEach(function (z) { if (z.length > n) n = z.length; });
+      if (n) {
+        var tb = { id: LW.neueId('b'), typ: 'tabelle', kopfzeilen: tab.kopf ? 1 : 0, spalten: [], zeilen: [] };
+        for (var c = 0; c < n; c++) tb.spalten.push(1);
+        tab.zeilen.forEach(function (z) {
+          var zeile = [];
+          for (var c = 0; c < n; c++) zeile.push({ html: z[c] ? inlineModell(LW.esc(z[c])) : '', cs: 1, rs: 1 });
+          tb.zeilen.push(zeile);
+        });
+        aus.push(tb);
+      }
+      tab = null;
+    }
+    function zellen(z) {
+      var teile = z.trim().replace(/^\|/, '').replace(/\|$/, '').split(/(?<!\\)\|/).map(function (c) { return c.replace(/\\\|/g, '|').trim(); });
+      if (teile.length > MAX_SPALTEN) teile = teile.slice(0, MAX_SPALTEN - 1).concat([teile.slice(MAX_SPALTEN - 1).filter(Boolean).join(' · ')]);
+      return teile;
+    }
+    zeilen.forEach(function (roh) {
+      var z = roh, f = /^\s*(```|~~~)/.exec(z), m;
+      if (f) { fluss(); tabZu(); zaun = zaun ? null : f[1]; return; }
+      if (zaun) { absatz(z.replace(/\s+$/, ''), 'standard', null, true); return; }
+      if (/^\s*>/.test(z)) z = z.replace(/^(\s*>\s?)+/, '').replace(/^\[![^\]]*\][+-]?\s*/, '');
+      if (/^\s*\|.*\|\s*$/.test(z)) {
+        fluss();
+        if (/^[\s|:-]+$/.test(z)) { if (tab && tab.zeilen.length === 1 && !tab.trenner) { tab.kopf = true; tab.trenner = true; } return; }
+        if (!tab) tab = { zeilen: [], kopf: false, trenner: false };
+        tab.zeilen.push(zellen(z));
+        return;
+      }
+      tabZu();
+      if (!z.trim()) { fluss(); return; }
+      if (/^\s*([-*_])(\s*\1){2,}\s*$/.test(z)) { fluss(); return; }
+      if ((m = /^\s{0,3}(#{1,6})\s+(.+?)\s*#*\s*$/.exec(z))) { fluss(); absatz(m[2], 'u' + Math.min(3, m[1].length)); return; }
+      if ((m = /^(\s*)([-*+]|\d+[.)])\s+(.*)$/.exec(z))) {
+        fluss();
+        var ebene = Math.min(3, Math.floor(m[1].replace(/\t/g, '  ').length / 2)), r = m[3], k = /^\[( |x|X)\]\s+(.*)$/.exec(r);
+        var art = /\d/.test(m[2]) ? 'nummer' : 'punkt';
+        if (k && art === 'punkt') r = (k[1] === ' ' ? '☐ ' : '☑ ') + k[2];
+        absatz(r, 'standard', { art: art, ebene: ebene });
+        return;
+      }
+      buf.push(z.trim());
+    });
+    fluss(); tabZu();
+    return aus;
+  };
+
   /* V.inhalt(treffer, umfang) -> Promise<{ md, titel, abschnitt, rel, vault, vaultName, ausDatei }>. umfang: 'abschnitt' (Standard) oder 'notiz'.
      Liest wenn möglich die Datei selbst (dort steht fett noch drin) und fällt sonst auf den Index zurück. Schreibt nichts. */
   V.inhalt = function (t, umfang) {
@@ -692,13 +767,75 @@
     if (!z) return Promise.resolve('nichts');
     return ablegen(z.html, z.text, { vorlage: 'zitat', text: z.text, quelle: z.quelle }, 'Das Zitat');
   };
-  /* Fügt den Abschnitt (umfang 'abschnitt') oder die ganze Notiz (umfang 'notiz') als normalen Text an der Schreibmarke ein: Absätze, Aufzählungspunkte, fett. */
-  V.einfuegen = function (t, umfang) {
-    return V.inhalt(t, umfang).then(function (r) {
-      if (!r) { ui.toast('Diese Notiz ist nicht mehr im Index. Lies den Vault neu ein.', 'hinweis'); return 'nichts'; }
-      var m = V.mdZuHtml(r.md);
-      if (!m.html) { ui.toast('Hier ist kein Text zum Einfügen.', 'hinweis'); return 'nichts'; }
-      return ablegen(m.html, m.text, { vorlage: 'standard', text: m.text }, 'Der Text');
+  /* ---------- Blöcke an der Schreibmarke einfügen (U3a) ---------- */
+  /* Die letzte Schreibmarke im Text (E.merkeAuswahl: { a, b } mit block, zelle, pos). Gebraucht, wenn der Fokus im grossen Fenster steht. */
+  var marke = null;
+  LW.an('auswahl', function () { var E = LW.editor, m = E && E.merkeAuswahl ? E.merkeAuswahl() : null; if (m) marke = m; });
+  LW.an('doc-geladen', function () { marke = null; });
+  /* Steht die Auswahl jetzt im Text, gilt sie und wird gemerkt (das Ereignis «auswahl» kommt erst ~80 ms nach der letzten Änderung, 10-editor.js). */
+  function markeJetzt() { var E = LW.editor, m = E && E.merkeAuswahl ? E.merkeAuswahl() : null; if (m) marke = m; return marke; }
+  function istLeer(html) { return !String(html || '').replace(/<br\s*\/?>/gi, '').trim(); }
+  function klon(b) { var k = JSON.parse(JSON.stringify(b)); k.id = LW.neueId('b'); return k; }
+  /* bloeckeEinfuegen(bloecke, m) -> true/false. Ein eigener Rückgängig-Schritt «Vault-Text einfügen».
+     Ort: Steht die Schreibmarke in einem leeren Absatz, ersetzen die Blöcke ihn; ganz am Anfang eines Absatzes kommen sie davor; sonst danach
+     (in einer Tabelle: nach der Tabelle). Ein Absatz wird nicht geteilt. Weg wie 30-tabellen.js: neue Liste in den Rahmen setzen (story-sicher). */
+  function bloeckeEinfuegen(bloecke, m) {
+    var E = LW.editor;
+    if (E && E.syncAusDom) E.syncAusDom();
+    var g = LW.gesperrt && LW.gesperrt();
+    if (g) { ui.toast(g, 'hinweis'); return false; }
+    var f = m && m.b && LW.block(m.b.block);
+    if (!f) { ui.toast('Setz die Schreibmarke zuerst in einen Text. Dann füge den Text nochmals ein.', 'hinweis'); return false; }
+    if (!f.rahmen || f.rahmen.typ !== 'text') { ui.toast('Hier lässt sich kein Text einfügen. Setz die Schreibmarke in einen Textrahmen.', 'hinweis'); return false; }
+    var blockId = m.b.block, vorne = !m.a.zelle && !m.b.zelle && m.a.block === m.b.block && m.a.pos === 0 && m.b.pos === 0;
+    var neu = bloecke.map(klon), danach = null, seitenId = f.seite.id;
+    var ok = LW.aendern('Vault-Text einfügen', function () {
+      var g2 = LW.block(blockId);
+      if (!g2) throw fehler('ZIEL', 'Die Stelle zum Einfügen gibt es nicht mehr.');
+      var r = g2.rahmen, nb = LW.rahmenBloecke(r).slice(), i = nb.map(function (b) { return b.id; }).indexOf(blockId);
+      if (i < 0) i = nb.length - 1;
+      var b0 = nb[i], leer = b0 && b0.typ === 'absatz' && istLeer(b0.html), pos = leer || vorne ? i : i + 1;
+      Array.prototype.splice.apply(nb, [pos, leer ? 1 : 0].concat(neu));
+      var ende = pos + neu.length;
+      if (neu[neu.length - 1].typ === 'tabelle') {   // Platz zum Weiterschreiben nach einer Tabelle
+        if (ende >= nb.length) nb.push(LW.neuerBlock(LW.rahmenVorlage(r)));
+        danach = nb[ende].id;
+      }
+      r.bloecke = nb;
+    }, { seiten: [seitenId] });
+    if (ok === false) return false;
+    LW.zustand.seitenId = seitenId;
+    try {   // Schreibmarke ans Ende des Eingefügten
+      var o = danach ? { block: danach, zelle: null, pos: 0 } : { block: neu[neu.length - 1].id, zelle: null, pos: 1e9 };
+      if (E && E.setzeAuswahl) E.setzeAuswahl({ a: o, b: o });
+    } catch (e) { /* Schreibmarke ist nur Komfort */ }
+    return true;
+  }
+  /* Eine Quelle für Vorschau und Einfügen: quelle(treffer, umfang, frisch) -> Promise<{ md, folge (Blöcke), ausDatei } | null>.
+     Gemerkt wird das letzte Ergebnis je Treffer, Umfang und Indexstand; frisch: die Datei auf jeden Fall neu lesen (beim Einfügen). */
+  var QUELLE = { schluessel: '', wert: null, laeuft: null };
+  function quellSchluessel(t, umfang) { return V.stand(false).stand + '|' + t.pfad + '|' + (umfang === 'notiz' ? 'n' : (t.abschnittNr | 0)); }
+  function quelle(t, umfang, frisch) {
+    var s = quellSchluessel(t, umfang);
+    if (!frisch && QUELLE.schluessel === s) return QUELLE.wert ? Promise.resolve(QUELLE.wert) : QUELLE.laeuft;
+    QUELLE.schluessel = s; QUELLE.wert = null;
+    var p = QUELLE.laeuft = V.inhalt(t, umfang).then(function (r) {
+      var w = r ? { md: r.md, folge: V.mdZuBloecken(r.md), ausDatei: r.ausDatei } : null;
+      if (QUELLE.schluessel === s) { QUELLE.wert = w; QUELLE.laeuft = null; }
+      return w;
+    }, function (e) { if (QUELLE.schluessel === s) { QUELLE.schluessel = ''; QUELLE.laeuft = null; } throw e; });
+    return p;
+  }
+  /* Fügt den Abschnitt (umfang 'abschnitt') oder die ganze Notiz (umfang 'notiz') als echte Blöcke an der Schreibmarke ein:
+     Überschriften, Listen, Tabellen, fett und kursiv (V.mdZuBloecken). opt.marke: Schreibmarke (sonst die aktuelle oder zuletzt gemerkte).
+     -> Promise<'eingefuegt'|'nichts'> */
+  V.einfuegen = function (t, umfang, opt) {
+    var m = (opt && opt.marke) || markeJetzt();
+    return quelle(t, umfang, true).then(function (q) {
+      if (!q) { ui.toast('Diese Notiz ist nicht mehr im Index. Lies den Vault neu ein.', 'hinweis'); return 'nichts'; }
+      if (!q.folge.length) { ui.toast('Hier ist kein Text zum Einfügen.', 'hinweis'); return 'nichts'; }
+      zeigeVorschau();   // die Vorschau zeigt, was eingefügt wird
+      return bloeckeEinfuegen(q.folge, m) ? 'eingefuegt' : 'nichts';
     }, function (e) { fehl('Die Notiz liess sich nicht lesen', e); return 'nichts'; });
   };
 
@@ -719,18 +856,23 @@
   var FUND = { titel: 'Titel', ueberschrift: 'Überschrift', text: 'Text', tag: 'Tag', feld: 'Angabe', link: 'Link' };
   var WAHLEN = VAULTS.map(function (d) { return [d.id, d.name]; }).concat([['alle', 'Alle']]);
 
-  /* Der Zustand liegt im Modul, nicht im Blatt: Die Leiste zeichnet ihr Blatt oft neu (bei jeder Auswahl im Text), Suche und Treffer bleiben. */
-  var P = { wahl: 'alle', geladen: false, q: '', umfang: 'abschnitt', treffer: [], gewaehlt: -1, pfad: '', fortschritt: '', gestartet: false, ohneRecht: false, timer: null, r: null };
+  /* Der Zustand liegt im Modul, nicht im Blatt: Die Leiste zeichnet ihr Blatt oft neu (bei jeder Auswahl im Text), Suche und Treffer bleiben.
+     U3a: Es gibt bis zu zwei Sichten auf denselben Zustand: den Reiter (P.r) und das grosse Fenster (P.g). Beide zeigen dieselben Treffer und dieselbe Vorschau. */
+  var P = { wahl: 'alle', geladen: false, q: '', umfang: 'abschnitt', treffer: [], gewaehlt: -1, pfad: '', fortschritt: '', gestartet: false, ohneRecht: false, timer: null, r: null, g: null };
   function ladeWahl() {
     if (P.geladen) return;
     P.geladen = true;
     var w = LW.ablage && LW.ablage.gemerkt ? LW.ablage.gemerkt(MERKE_WAHL, 'alle') : 'alle';
     P.wahl = w === 'alle' || def(w) ? w : 'alle';
   }
-  function lebt() { return !!(P.r && P.r.liste && P.r.liste.isConnected); }
+  /* Eine Sicht lebt, wenn sie im Dokument hängt oder gerade gebaut wird: 17-panel.js zeichnet das Blatt zuerst und hängt es erst danach ein
+     (bei jeder Auswahländerung im Text). Ohne imBau blieben Status, Trefferliste und Vorschau im neuen Blatt leer (gemeldet von A, #19). */
+  function lebtSicht(s) { return !!(s && s.liste && (s.liste.isConnected || s.imBau)); }
+  function sichten() { return [P.r, P.g].filter(lebtSicht); }
+  function lebt() { return sichten().length > 0; }
 
   function zeigeStatus() {
-    if (!lebt()) return;
+    if (!lebtSicht(P.r)) return;
     var r = P.r, s = V.stand(false, P.wahl), l = V.letzter(P.wahl), nl = l ? l.fehler.length + l.fehlerOrdner.length : 0, t;
     if (s.laeuft) t = P.fortschritt || 'Liest …';
     else if (s.dateien) t = zahl(s.dateien) + ' Seiten' + (s.stand ? ' · Stand ' + zeit(s.stand) : '') + (nl ? ' · ' + nl + ' nicht lesbar' : '');
@@ -744,69 +886,137 @@
     r.knOrdner.hidden = P.wahl === 'alle';
   }
   function setzeAktionen() {
-    if (!lebt()) return;
-    [P.r.knEinfuegen, P.r.knZitat].forEach(function (b) { if (P.gewaehlt < 0) b.setAttribute('aria-disabled', 'true'); else b.removeAttribute('aria-disabled'); });
+    sichten().forEach(function (s) {
+      [s.knEinfuegen, s.knZitat].forEach(function (b) { if (!b) return; if (P.gewaehlt < 0) b.setAttribute('aria-disabled', 'true'); else b.removeAttribute('aria-disabled'); });
+    });
   }
+
+  /* ---------- Vorschau aus denselben Blöcken, die eingefügt werden (U3a). Nur DOM-Elemente, nie innerHTML mit Fremdtext. ---------- */
+  var ENT = { '&amp;': '&', '&lt;': '<', '&gt;': '>', '&quot;': '"', '&#39;': "'" };
+  function entMask(s) { return s.replace(/&(amp|lt|gt|quot|#39);/g, function (m) { return ENT[m]; }); }
+  /* Das Modell-HTML der Blöcke kennt hier nur <b>, <i> und maskierten Text (V.mdZuBloecken). Alles andere wird Text. */
+  function inlineAls(huelle, html, toks) {
+    var re = /<(\/?)(b|i)>|([^<]+)|</g, m, stapel = [huelle];
+    while ((m = re.exec(html))) {
+      var oben = stapel[stapel.length - 1];
+      if (m[3] != null || m[2] == null) { var tx = entMask(m[3] != null ? m[3] : '<'); markiertAls(oben, tx, toks.length ? bereiche(tx, toks) : []); }
+      else if (!m[1]) { var e = el(m[2]); oben.appendChild(e); stapel.push(e); }
+      else if (stapel.length > 1) stapel.pop();
+    }
+    return huelle;
+  }
+  var MAX_VORSCHAU = 400;   // Blöcke; eingefügt wird immer alles
+  function zeichneBloecke(ziel, bloecke, toks) {
+    var liste = null;
+    bloecke.slice(0, MAX_VORSCHAU).forEach(function (b) {
+      if (b.typ === 'tabelle') {
+        liste = null;
+        var tab = el('table'), kopf = b.kopfzeilen | 0, tb = null;
+        (b.zeilen || []).forEach(function (z, i) {
+          var tr = el('tr');
+          z.forEach(function (c) { tr.appendChild(inlineAls(el(i < kopf ? 'th' : 'td'), c.html || '', toks)); });
+          if (i < kopf) { var th = tab.querySelector('thead') || tab.appendChild(el('thead')); th.appendChild(tr); }
+          else { tb = tb || tab.appendChild(el('tbody')); tb.appendChild(tr); }
+        });
+        ziel.appendChild(el('div', { class: 'lw-vault-tabelle' }, [tab]));
+      } else if (b.liste) {
+        var tag = b.liste.art === 'nummer' ? 'ol' : 'ul';
+        if (!liste || liste.tagName.toLowerCase() !== tag) { liste = el(tag); ziel.appendChild(liste); }
+        liste.appendChild(inlineAls(el('li', { data: { ebene: String(b.liste.ebene || 0) } }), b.html || '', toks));
+      } else {
+        liste = null;
+        var h = { u1: 'h2', u2: 'h3', u3: 'h4' }[b.vorlage] || 'p';
+        ziel.appendChild(inlineAls(el(h), b.html || '', toks));
+      }
+    });
+    if (bloecke.length > MAX_VORSCHAU) ziel.appendChild(el('p', { class: 'lw-vp-leer', text: 'Die Vorschau zeigt die ersten ' + MAX_VORSCHAU + ' Absätze. Eingefügt wird alles.' }));
+    if (!bloecke.length) ziel.appendChild(el('p', { class: 'lw-vp-leer', text: '(Hier ist kein Text.)' }));
+    return ziel;
+  }
+  /* Markdown aus dem Index (ohne Dateizugriff), wie V.inhalt es ohne Datei liefert: für die erste Anzeige, bis die Datei gelesen ist. */
+  function mdAusIndex(a, ganz) { return ganz ? '# ' + a.titel + '\n\n' + a.text : (a.abschnitt ? '# ' + a.abschnitt + '\n\n' : '') + a.text; }
   function zeigeVorschau() {
-    if (!lebt()) return;
-    var v = P.r.vorschau, t = P.treffer[P.gewaehlt];
-    v.textContent = '';
+    var alle = sichten();
+    if (!alle.length) return;
     setzeAktionen();
-    if (!t) { v.appendChild(el('p', { class: 'lw-vp-leer', text: P.treffer.length ? 'Wähle oben einen Treffer.' : 'Die Vorschau erscheint hier.' })); return; }
-    var ganz = P.umfang === 'notiz', a = ganz ? V.notiz(t.pfad) : V.abschnitt(t.pfad, t.abschnittNr);
-    if (!a) { v.appendChild(el('p', { class: 'lw-vp-leer', text: 'Diese Seite ist nicht mehr im Index. Lies den Vault neu ein.' })); return; }
-    v.appendChild(el('h3', { class: 'lw-vp-titel', text: a.titel + (!ganz && a.abschnitt ? ' › ' + a.abschnitt : '') }));
-    v.appendChild(el('div', { class: 'lw-vp-ort', text: a.vaultName + ' · ' + a.rel + (a.tags.length ? ' · ' + a.tags.map(function (x) { return '#' + x; }).join(' ') : '') }));
-    v.appendChild(el('div', { class: 'lw-vp-pillen lw-vp-pillen--klein', role: 'group', 'aria-label': 'Umfang' }, [['abschnitt', 'Abschnitt'], ['notiz', 'Ganze Notiz']].map(function (x) {
-      return el('button', { type: 'button', class: 'lw-vp-pille', 'aria-pressed': P.umfang === x[0] ? 'true' : 'false', data: { umfang: x[0] }, text: x[1], on: { click: function () { P.umfang = x[0]; zeigeVorschau(); } } });
-    })));
-    var tx = a.text || '(Hier ist kein Text.)';
-    if (tx.length > 8000) tx = tx.slice(0, 8000) + ' …';
-    v.appendChild(markiertAls(el('div', { class: 'lw-vp-text' }), tx, a.text ? bereiche(tx, zerlege(P.q)) : []));
+    var t = P.treffer[P.gewaehlt], ganz = P.umfang === 'notiz', a = t ? (ganz ? V.notiz(t.pfad) : V.abschnitt(t.pfad, t.abschnittNr)) : null;
+    var toks = zerlege(P.q), md0 = a ? mdAusIndex(a, ganz) : '';
+    alle.forEach(function (s) {
+      var v = s.vorschau;
+      v.textContent = '';
+      if (!t) { v.appendChild(el('p', { class: 'lw-vp-leer', text: P.treffer.length ? 'Wähle einen Treffer.' : 'Die Vorschau erscheint hier.' })); return; }
+      if (!a) { v.appendChild(el('p', { class: 'lw-vp-leer', text: 'Diese Seite ist nicht mehr im Index. Lies den Vault neu ein.' })); return; }
+      v.appendChild(el('h3', { class: 'lw-vp-titel', text: a.titel + (!ganz && a.abschnitt ? ' › ' + a.abschnitt : '') }));
+      v.appendChild(el('div', { class: 'lw-vp-ort', text: a.vaultName + ' · ' + a.rel + (a.tags.length ? ' · ' + a.tags.map(function (x) { return '#' + x; }).join(' ') : '') }));
+      v.appendChild(el('div', { class: 'lw-vp-pillen lw-vp-pillen--klein', role: 'group', 'aria-label': 'Umfang' }, [['abschnitt', 'Abschnitt'], ['notiz', 'Ganze Notiz']].map(function (x) {
+        return el('button', { type: 'button', class: 'lw-vp-pille', 'aria-pressed': P.umfang === x[0] ? 'true' : 'false', data: { umfang: x[0] }, text: x[1], on: { click: function () { P.umfang = x[0]; zeigeVorschau(); } } });
+      })));
+      s.inhalt = zeichneBloecke(el('div', { class: 'lw-vp-text lw-vault-inhalt', data: { quelle: 'index' } }), V.mdZuBloecken(md0), toks);
+      v.appendChild(s.inhalt);
+    });
+    if (!t || !a) return;
+    /* Danach dieselbe Quelle wie beim Einfügen (Datei, sonst Index). Anders als die erste Anzeige: Inhalt ersetzen. */
+    var schl = quellSchluessel(t, P.umfang);
+    quelle(t, P.umfang).then(function (q) {
+      if (!q || quellSchluessel(t, P.umfang) !== schl || P.treffer[P.gewaehlt] !== t) return;
+      sichten().forEach(function (s) {
+        if (!s.inhalt || !s.inhalt.isConnected) return;
+        var neu = el('div', { class: 'lw-vp-text lw-vault-inhalt', data: { quelle: q.ausDatei ? 'datei' : 'index' } });
+        if (q.md === md0) { s.inhalt.setAttribute('data-quelle', neu.getAttribute('data-quelle')); return; }
+        zeichneBloecke(neu, q.folge, toks);
+        s.inhalt.replaceWith(neu); s.inhalt = neu;
+      });
+    }, function () { /* Vorschau bleibt beim Index; der Fehler kommt beim Einfügen */ });
   }
-  function waehle(i, fokus) {
+  function waehle(i, fokus, sicht) {
     if (!lebt()) return;
     P.gewaehlt = i; P.pfad = P.treffer[i] ? P.treffer[i].pfad : '';
-    Array.prototype.forEach.call(P.r.liste.children, function (k, n) {
-      k.setAttribute('aria-selected', n === i ? 'true' : 'false');
-      if (n === i) { if (k.scrollIntoView) k.scrollIntoView({ block: 'nearest' }); if (fokus) k.focus(); }
+    sichten().forEach(function (s) {
+      Array.prototype.forEach.call(s.liste.children, function (k, n) {
+        k.setAttribute('aria-selected', n === i ? 'true' : 'false');
+        if (n === i) { if (k.scrollIntoView) k.scrollIntoView({ block: 'nearest' }); if (fokus && s === (sicht || P.r)) k.focus(); }
+      });
     });
     zeigeVorschau();
   }
   function zeichneListe() {
-    if (!lebt()) return;
-    var r = P.r, q = P.q.trim();
-    r.liste.textContent = '';
+    var alle = sichten();
+    if (!alle.length) return;
+    var q = P.q.trim();
     P.treffer = q ? V.suche(q, { max: 30, vault: P.wahl }) : [];
-    r.zaehler.textContent = q ? (P.treffer.gesamt > P.treffer.length ? P.treffer.length + ' von ' + P.treffer.gesamt + ' Treffern' : P.treffer.gesamt + (P.treffer.gesamt === 1 ? ' Treffer' : ' Treffer')) : '';
-    if (!P.treffer.length) {
-      var s = V.stand(false, P.wahl);
-      var lt = !q ? (s.dateien ? 'Gib ein Wort ein.' : s.laeuft ? 'Der Vault wird gerade gelesen …' : 'Noch nichts eingelesen.') : (s.laeuft ? 'Noch nichts gefunden, der Vault wird noch gelesen …' : 'Nichts gefunden.');
-      r.liste.appendChild(ui.leer ? ui.leer({ text: lt, klein: true }) : el('div', { class: 'lw-vp-leer', text: lt }));
-      P.gewaehlt = -1; zeigeVorschau(); return;
-    }
-    P.treffer.forEach(function (t, i) {
-      var fund = [].concat(t.fundort || []).map(function (x) { return FUND[x] || x; }).join(', ');
-      var ort = (P.wahl === 'alle' ? t.vaultName + (t.ordner ? ' · ' : '') : '') + t.ordner;
-      var b = el('button', { type: 'button', class: 'lw-vp-eintrag', role: 'option', 'aria-selected': 'false', data: { pfad: t.pfad }, on: { click: function () { waehle(i); } } }, [
-        el('span', { class: 'lw-vp-t', text: t.titel }),
-        ort ? el('span', { class: 'lw-vp-ordner', text: ort }) : null,
-        t.abschnitt ? markiertAls(el('span', { class: 'lw-vp-abschn' }), '› ' + t.abschnitt, (t.abschnittMarkiert || []).map(function (x) { return [x[0] + 2, x[1] + 2]; })) : null,
-        t.ausschnitt ? markiertAls(el('span', { class: 'lw-vp-aus' }), t.ausschnitt, t.markiert) : null,
-        fund ? el('span', { class: 'lw-vp-fund', text: 'Fundstelle: ' + fund }) : null
-      ]);
-      b.addEventListener('keydown', function (ev) {
-        if (ev.key === 'ArrowDown' && i < P.treffer.length - 1) { ev.preventDefault(); waehle(i + 1, true); }
-        else if (ev.key === 'ArrowUp') { ev.preventDefault(); if (i > 0) waehle(i - 1, true); else r.feld.focus(); }
+    var zt = q ? (P.treffer.gesamt > P.treffer.length ? P.treffer.length + ' von ' + P.treffer.gesamt + ' Treffern' : P.treffer.gesamt + ' Treffer') : '';
+    alle.forEach(function (s) {
+      s.liste.textContent = '';
+      s.zaehler.textContent = zt;
+      if (!P.treffer.length) {
+        var st = V.stand(false, P.wahl);
+        var lt = !q ? (st.dateien ? 'Gib ein Wort ein.' : st.laeuft ? 'Der Vault wird gerade gelesen …' : 'Noch nichts eingelesen.') : (st.laeuft ? 'Noch nichts gefunden, der Vault wird noch gelesen …' : 'Nichts gefunden.');
+        s.liste.appendChild(ui.leer ? ui.leer({ text: lt, klein: true }) : el('div', { class: 'lw-vp-leer', text: lt }));
+        return;
+      }
+      P.treffer.forEach(function (t, i) {
+        var fund = [].concat(t.fundort || []).map(function (x) { return FUND[x] || x; }).join(', ');
+        var ort = (P.wahl === 'alle' ? t.vaultName + (t.ordner ? ' · ' : '') : '') + t.ordner;
+        var b = el('button', { type: 'button', class: 'lw-vp-eintrag', role: 'option', 'aria-selected': 'false', data: { pfad: t.pfad }, on: { click: function () { waehle(i, false, s); } } }, [
+          el('span', { class: 'lw-vp-t', text: t.titel }),
+          ort ? el('span', { class: 'lw-vp-ordner', text: ort }) : null,
+          t.abschnitt ? markiertAls(el('span', { class: 'lw-vp-abschn' }), '› ' + t.abschnitt, (t.abschnittMarkiert || []).map(function (x) { return [x[0] + 2, x[1] + 2]; })) : null,
+          t.ausschnitt ? markiertAls(el('span', { class: 'lw-vp-aus' }), t.ausschnitt, t.markiert) : null,
+          fund ? el('span', { class: 'lw-vp-fund', text: 'Fundstelle: ' + fund }) : null
+        ]);
+        b.addEventListener('keydown', function (ev) {
+          if (ev.key === 'ArrowDown' && i < P.treffer.length - 1) { ev.preventDefault(); waehle(i + 1, true, s); }
+          else if (ev.key === 'ArrowUp') { ev.preventDefault(); if (i > 0) waehle(i - 1, true, s); else s.feld.focus(); }
+        });
+        s.liste.appendChild(b);
       });
-      r.liste.appendChild(b);
     });
+    if (!P.treffer.length) { P.gewaehlt = -1; zeigeVorschau(); return; }
     var alt = -1;
     P.treffer.forEach(function (t, i) { if (t.pfad === P.pfad) alt = i; });
     waehle(alt >= 0 ? alt : 0);
   }
   function aktualisiere() { zeigeStatus(); zeichneListe(); }
-
   function einlesen(neu, wahl) {
     if (V.stand().laeuft) return Promise.resolve();
     P.fortschritt = 'Liest …'; zeigeStatus();
@@ -847,12 +1057,76 @@
       return (V.stand().dateien ? Promise.resolve() : V.ladeIndex()).then(function () { aktualisiere(); return einlesen(false, 'alle'); });
     });
   }
+  /* Einfügen aus Reiter oder Fenster. -> Promise<'eingefuegt'|'nichts'> */
   function nimm(art) {
     var t = P.treffer[P.gewaehlt];
-    if (!t) { ui.toast('Wähle zuerst einen Treffer.', 'hinweis'); return; }
-    if (!LW.zustand || !LW.zustand.doc) { ui.toast('Öffne zuerst ein Dokument.', 'hinweis'); return; }
-    if (typeof LW.einfuegenHtml === 'function' && LW.gesperrt && LW.gesperrt()) { ui.toast(LW.gesperrt(), 'hinweis'); return; }
-    if (art === 'zitat') V.zitatEinfuegen(t); else V.einfuegen(t, P.umfang);
+    if (!t) { ui.toast('Wähle zuerst einen Treffer.', 'hinweis'); return Promise.resolve('nichts'); }
+    if (!LW.zustand || !LW.zustand.doc) { ui.toast('Öffne zuerst ein Dokument.', 'hinweis'); return Promise.resolve('nichts'); }
+    if (LW.gesperrt && LW.gesperrt()) { ui.toast(LW.gesperrt(), 'hinweis'); return Promise.resolve('nichts'); }
+    var m = markeJetzt();
+    if (art === 'zitat') {
+      /* Zitat-Weg unverändert (LW.einfuegenHtml). Steht der Fokus im grossen Fenster, zuerst die gemerkte Schreibmarke wieder setzen. */
+      if (P.g && m && LW.editor && LW.editor.setzeAuswahl) { try { LW.editor.setzeAuswahl(m); } catch (e) { /* dann gilt, was der Editor sich merkt */ } }
+      return V.zitatEinfuegen(t);
+    }
+    return V.einfuegen(t, P.umfang, { marke: m });
+  }
+  /* Teile, die Reiter und Fenster gleich haben: Vault-Pillen, Suchfeld, Zähler, Trefferliste, Vorschau */
+  function baueSicht(id) {
+    var s = {};
+    s.feld = el('input', { class: 'lw-eingabe', type: 'search', id: id, placeholder: 'Suchen …', 'aria-label': 'Im Vault suchen, «Phrase» in Anführungszeichen', autocomplete: 'off', spellcheck: 'false', value: P.q });
+    s.pillen = el('div', { class: 'lw-vp-pillen', role: 'group', 'aria-label': 'Vault wählen' }, WAHLEN.map(function (x) {
+      return el('button', { type: 'button', class: 'lw-vp-pille', 'aria-pressed': P.wahl === x[0] ? 'true' : 'false', data: { vault: x[0] }, text: x[1], on: { click: function () {
+        P.wahl = x[0]; P.pfad = '';
+        if (LW.ablage && LW.ablage.merke) LW.ablage.merke(MERKE_WAHL, P.wahl);
+        sichten().forEach(function (o) { Array.prototype.forEach.call(o.pillen.children, function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-vault') === P.wahl ? 'true' : 'false'); }); });
+        aktualisiere();
+      } } });
+    }));
+    s.zaehler = el('div', { class: 'lw-vp-zaehler', role: 'status' });
+    s.liste = el('div', { class: 'lw-vp-liste', role: 'listbox', 'aria-label': 'Treffer' });
+    s.vorschau = el('div', { class: 'lw-vault-vorschau', 'aria-live': 'polite' });
+    var timer = null;
+    s.feld.addEventListener('mousedown', function () { markeJetzt(); });   // vor dem Klick ins Suchfeld steht die Auswahl noch im Text
+    s.feld.addEventListener('input', function () {
+      P.q = s.feld.value;
+      sichten().forEach(function (o) { if (o !== s) o.feld.value = P.q; });
+      clearTimeout(timer); timer = setTimeout(zeichneListe, 120);
+    });
+    s.feld.addEventListener('keydown', function (ev) {
+      if (ev.key === 'ArrowDown' && P.treffer.length) { ev.preventDefault(); waehle(Math.max(0, Math.min(P.treffer.length - 1, P.gewaehlt)), true, s); }
+      else if (ev.key === 'Enter') { ev.preventDefault(); clearTimeout(timer); P.q = s.feld.value; zeichneListe(); }
+    });
+    return s;
+  }
+
+  /* «Gross öffnen» (U3a): dasselbe wie der Reiter in einem grossen Fenster. Links Treffer, rechts Vorschau, Einfügeknöpfe fest unten.
+     Der Reiter bleibt die schmale Schnellsuche; die Breite der rechten Leiste ändert sich nicht. */
+  function oeffneGross() {
+    markeJetzt();   // solange der Fokus noch im Text steht; danach liegt er im Fenster
+    if (lebtSicht(P.g)) { P.g.feld.focus(); return; }
+    var s = baueSicht('lw-vg-suche');
+    var links = el('div', { class: 'lw-vg-links' }, [s.pillen, s.feld, s.zaehler, s.liste]);
+    var rechts = el('div', { class: 'lw-kachel lw-vg-rechts' }, [s.vorschau]);
+    var wurzel = el('div', { class: 'lw-vg' }, [links, rechts]);
+    var api = ui.dialog({
+      titel: 'Vaults', breite: 960, klasse: 'lw-glas lw-glas--fenster lw-dialog--vault', inhalt: wurzel, ohneEnter: true,
+      knoepfe: [
+        { text: 'Schliessen', art: 'ghost' },
+        { text: 'Als Zitat einfügen', art: 'ghost', id: 'vault-zitat', aktion: function () { return nimm('zitat').then(function (r) { return r === 'eingefuegt'; }); } },
+        { text: 'An der Schreibmarke einfügen', art: 'haupt', id: 'vault-einfuegen', aktion: function () { return nimm('text').then(function (r) { return r === 'eingefuegt'; }); } }
+      ],
+      beimSchliessen: function () {
+        P.g = null;
+        if (lebtSicht(P.r)) { P.r.feld.value = P.q; zeichneListe(); }
+      }
+    });
+    s.knZitat = api.fuss.querySelector('[data-knopf="vault-zitat"]');
+    s.knEinfuegen = api.fuss.querySelector('[data-knopf="vault-einfuegen"]');
+    P.g = s;
+    zeichneListe();
+    if (!P.treffer.length) zeigeVorschau();
+    s.feld.focus();
   }
 
   /* Zeichnet den Reiter in das Blatt der Leiste (17-panel.js). Ohne Dateizugriff steht nur der Grund da. */
@@ -865,43 +1139,27 @@
       ziel.appendChild(el('p', { class: 'lw-kachel lw-vp-grund', data: { vault: 'grund' } }, [ui.sym('bibliothek'), el('span', { text: g })]));
       return;
     }
-    var feld = el('input', { class: 'lw-eingabe', type: 'search', id: 'lw-vp-suche', placeholder: 'Suchen …', 'aria-label': 'Im Vault suchen, «Phrase» in Anführungszeichen', autocomplete: 'off', spellcheck: 'false', value: P.q });
-    var pillen = el('div', { class: 'lw-vp-pillen', role: 'group', 'aria-label': 'Vault wählen' }, WAHLEN.map(function (x) {
-      return el('button', { type: 'button', class: 'lw-vp-pille', 'aria-pressed': P.wahl === x[0] ? 'true' : 'false', data: { vault: x[0] }, text: x[1], on: { click: function () {
-        P.wahl = x[0]; P.pfad = '';
-        if (LW.ablage && LW.ablage.merke) LW.ablage.merke(MERKE_WAHL, P.wahl);
-        Array.prototype.forEach.call(pillen.children, function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-vault') === P.wahl ? 'true' : 'false'); });
-        aktualisiere();
-      } } });
-    }));
     var kn = function (text, aktion, klasse) {
       var b = ui.knopf(text, klasse || 'ghost', aktion); b.classList.add('lw-knopf--klein', 'lw-vp-knopf');
       b.addEventListener('mousedown', function (e) { e.preventDefault(); });
       return b;
     };
-    var status = el('div', { class: 'lw-vp-stand', role: 'status' }), pfad = el('div', { class: 'lw-vp-ort' });
-    var knEinlesen = kn('Einlesen', function () { einlesen(true, P.wahl); }), knOrdner = kn('Ordner ändern', function () { ordnerAendern(); }), knStopp = kn('Abbrechen', function () { V.abbrechen(); });
-    knStopp.hidden = true;
-    var zaehler = el('div', { class: 'lw-vp-zaehler', role: 'status' });
-    var liste = el('div', { class: 'lw-vp-liste', role: 'listbox', 'aria-label': 'Treffer' });
-    var vorschau = el('div', { class: 'lw-vp-vorschau', 'aria-live': 'polite' });
-    var knEinfuegen = kn('An der Schreibmarke einfügen', function () { nimm('text'); }, 'haupt'), knZitat = kn('Als Zitat einfügen', function () { nimm('zitat'); });
-    P.r = { feld: feld, status: status, pfad: pfad, zaehler: zaehler, liste: liste, vorschau: vorschau, knEinlesen: knEinlesen, knOrdner: knOrdner, knStopp: knStopp, knEinfuegen: knEinfuegen, knZitat: knZitat };
-    ziel.appendChild(el('div', { class: 'lw-kachel lw-vp-kopf' }, [pillen, feld, zaehler]));
-    ziel.appendChild(el('div', { class: 'lw-kachel lw-vp-statuskachel' }, [status, pfad, el('div', { class: 'lw-vp-knoepfe' }, [knEinlesen, knOrdner, knStopp])]));
-    ziel.appendChild(liste);
-    ziel.appendChild(el('div', { class: 'lw-kachel lw-vp-vorschaukachel' }, [vorschau]));
-    ziel.appendChild(el('div', { class: 'lw-vp-aktionen' }, [knEinfuegen, knZitat]));
-    var timer = null;
-    feld.addEventListener('input', function () { P.q = feld.value; clearTimeout(timer); timer = setTimeout(zeichneListe, 120); });
-    feld.addEventListener('keydown', function (ev) {
-      if (ev.key === 'ArrowDown' && P.treffer.length) { ev.preventDefault(); waehle(Math.max(0, Math.min(P.treffer.length - 1, P.gewaehlt)), true); }
-      else if (ev.key === 'Enter') { ev.preventDefault(); clearTimeout(timer); P.q = feld.value; zeichneListe(); }
-    });
-    aktualisiere();
+    var s = baueSicht('lw-vp-suche');
+    s.status = el('div', { class: 'lw-vp-stand', role: 'status' }); s.pfad = el('div', { class: 'lw-vp-ort' });
+    s.knEinlesen = kn('Einlesen', function () { einlesen(true, P.wahl); }); s.knOrdner = kn('Ordner ändern', function () { ordnerAendern(); }); s.knStopp = kn('Abbrechen', function () { V.abbrechen(); });
+    s.knStopp.hidden = true;
+    s.knEinfuegen = kn('An der Schreibmarke einfügen', function () { nimm('text'); }, 'haupt'); s.knZitat = kn('Als Zitat einfügen', function () { nimm('zitat'); });
+    var knGross = kn('Gross öffnen', function () { oeffneGross(); });
+    P.r = s;
+    s.imBau = true;   // bis zum Ende dieses Aufrufs; danach hängt 17-panel.js das Blatt ein
+    ziel.appendChild(el('div', { class: 'lw-kachel lw-vp-kopf' }, [s.pillen, s.feld, s.zaehler]));
+    ziel.appendChild(el('div', { class: 'lw-kachel lw-vp-statuskachel' }, [s.status, s.pfad, el('div', { class: 'lw-vp-knoepfe' }, [s.knEinlesen, s.knOrdner, s.knStopp])]));
+    ziel.appendChild(s.liste);
+    ziel.appendChild(el('div', { class: 'lw-kachel lw-vp-vorschaukachel' }, [s.vorschau]));
+    ziel.appendChild(el('div', { class: 'lw-vp-aktionen' }, [s.knEinfuegen, s.knZitat, knGross]));
+    try { aktualisiere(); } finally { s.imBau = false; }
     starte();
   };
-
   /* Öffnet den Reiter «Vaults» und setzt die Schreibmarke ins Suchfeld. anfrage: Suchtext (optional). */
   V.oeffne = function (anfrage) {
     if (typeof anfrage === 'string') P.q = anfrage;
