@@ -193,11 +193,11 @@ H.fuehreAus(async t => {
   t.pruefe('Sortieren auf mit verbundenen Zellen gesperrt (Text)', typeof lage.aktiv['tabelle.sortieren-auf'] === 'string', lage.aktiv['tabelle.sortieren-auf']);
   t.pruefe('Sortieren ab mit verbundenen Zellen gesperrt (Text)', typeof lage.aktiv['tabelle.sortieren-ab'] === 'string', lage.aktiv['tabelle.sortieren-ab']);
   t.pruefe('Teilen mit verbundenen Zellen gesperrt (Text)', typeof lage.aktiv['tabelle.teilen'] === 'string', lage.aktiv['tabelle.teilen']);
-  t.bekannt('UX-09', 'Sperrtext Sortieren sagt «' + SATZ + '»', String(lage.aktiv['tabelle.sortieren-auf']).indexOf(SATZ) >= 0, lage.aktiv['tabelle.sortieren-auf']);
-  t.bekannt('UX-09', 'Sperrtext Teilen sagt «' + SATZ + '»', String(lage.aktiv['tabelle.teilen']).indexOf(SATZ) >= 0, lage.aktiv['tabelle.teilen']);
-  t.bekannt('UX-09', 'Sperrtext nennt, was geht («Zeilen und Spalten kannst du ändern»)', /Zeilen und Spalten kannst du ändern/.test(String(lage.aktiv['tabelle.sortieren-auf'])), lage.aktiv['tabelle.sortieren-auf']);
+  t.pruefe('Sperrtext Sortieren sagt «' + SATZ + '»', String(lage.aktiv['tabelle.sortieren-auf']).indexOf(SATZ) >= 0, lage.aktiv['tabelle.sortieren-auf']);
+  t.pruefe('Sperrtext Teilen sagt «' + SATZ + '»', String(lage.aktiv['tabelle.teilen']).indexOf(SATZ) >= 0, lage.aktiv['tabelle.teilen']);
+  t.pruefe('Sperrtext nennt, was geht («Zeilen und Spalten kannst du ändern»)', /Zeilen und Spalten kannst du ändern/.test(String(lage.aktiv['tabelle.sortieren-auf'])), lage.aktiv['tabelle.sortieren-auf']);
   for (const id of ['tabelle.zeile-oben', 'tabelle.zeile-unten', 'tabelle.zeile-loeschen', 'tabelle.spalte-links', 'tabelle.spalte-rechts', 'tabelle.spalte-loeschen']) {
-    t.bekannt('UX-09', id + ' ist bei verbundenen Zellen frei', lage.aktiv[id] === true, lage.aktiv[id]);
+    t.pruefe(id + ' ist bei verbundenen Zellen frei', lage.aktiv[id] === true, lage.aktiv[id]);
   }
 
   {
@@ -230,8 +230,7 @@ H.fuehreAus(async t => {
   for (const op of ops) {
     const e = await operation(t, op.befehl, op.r, op.k);
     const ziel = e.ok && e.nachher && op.soll(e.nachher);
-    t.bekannt('UX-09', op.name + ': Modell wie in der SPEC', ziel, { ok: e.ok, aktiv: e.aktiv, zeilen: e.nachher && e.nachher.zeilen });
-    if (!ziel) continue;   // heute gesperrt: der Rest gilt erst nach der Umsetzung
+    t.pruefe(op.name + ': Modell wie in der SPEC', ziel, { ok: e.ok, aktiv: e.aktiv, zeilen: e.nachher && e.nachher.zeilen });
     t.pruefe(op.name + ': Schreibmarke stand in der Zelle', e.marke);
     t.pruefe(op.name + ': Gitter rechteckig, keine verwaiste weg-Zelle', e.gitter.length === 0, e.gitter);
     t.pruefe(op.name + ': Anzeige hat in jeder Zeile alle Spalten', e.anzeige.length === e.nachher.zeilen.length && e.anzeige.every(n => n === e.nachher.spalten.length), e.anzeige);
@@ -265,11 +264,36 @@ H.fuehreAus(async t => {
   for (const op of mehr) {
     const e = await operation(t, op.befehl, op.r, op.k);
     const ziel = e.ok && e.nachher && op.soll(e.nachher);
-    t.bekannt('UX-09', op.name + ': Ergebnis', ziel, { ok: e.ok, aktiv: e.aktiv, zeilen: e.nachher && e.nachher.zeilen });
-    if (!ziel) continue;
+    t.pruefe(op.name + ': Ergebnis', ziel, { ok: e.ok, aktiv: e.aktiv, zeilen: e.nachher && e.nachher.zeilen });
     t.pruefe(op.name + ': Gitter in Ordnung', e.gitter.length === 0, e.gitter);
     t.pruefe(op.name + ': Anzeige vollständig', e.anzeige.every(n => n === e.nachher.spalten.length), e.anzeige);
     t.pruefe(op.name + ': ein Rückgängig-Schritt', e.schritte === 1, e.schritte);
+  }
+
+  /* ---------- 4b. Echter Weg: Klick in die Zelle «B2» (Zeile 2, erste sichtbare Zelle), Rechtsklickmenü «Spalte rechts einfügen» ---------- */
+  {
+    await t.lw(() => window.__u2a.setze(window.__u2a.probe()));
+    await t.warte(() => document.querySelector('#lw-seiten table[data-block="u2a-tab"]'));
+    const zelle = t.page.locator('#lw-seiten table[data-block="u2a-tab"] tr').nth(2).locator('td').first();
+    t.pruefe('Klickweg: Zeile 2 zeigt zuerst «B2»', (await zelle.innerText()).trim() === 'B2', await zelle.innerText());
+    await zelle.click();
+    await t.warte(() => { var a = LW.editor.auswahl(); return a.inTabelle && a.inTabelle.zeile === 2; });
+    await zelle.click({ button: 'right' });
+    const eintrag = t.page.getByRole('menuitem', { name: 'Spalte rechts einfügen' });
+    await eintrag.waitFor({ timeout: 10000 });
+    t.pruefe('Klickweg: Menüeintrag ist nicht gesperrt', !(await eintrag.isDisabled()) && (await eintrag.getAttribute('aria-disabled')) !== 'true');
+    await eintrag.click();
+    await t.warte(() => { var b = LW.block('u2a-tab').block; return b.spalten.length === 4; });
+    const b = await t.lw(() => { var U = window.__u2a, b = U.block(); return { b: b, g: U.gitter(b), anzeige: U.anzeige() }; });
+    t.pruefe('Klickweg: neue Spalte rechts von «B2» (Spalte 2), Kopf cs 4', b.b.zeilen[0][0].cs === 4 && b.b.zeilen[2][1].html === 'B2' && b.b.zeilen[2][2].html === '' && b.b.zeilen[2][3].html === 'C2', b.b.zeilen);
+    t.pruefe('Klickweg: Gitter und Anzeige in Ordnung', b.g.length === 0 && b.anzeige.every(n => n === 4), b);
+    /* Tab in der letzten Zelle hängt eine Zeile an (ausserhalb jeder Verbindung) */
+    const letzte = t.page.locator('#lw-seiten table[data-block="u2a-tab"] td').last();
+    await letzte.click();
+    await t.page.keyboard.press('Tab');
+    await t.warte(() => LW.block('u2a-tab').block.zeilen.length === 4);
+    const c = await t.lw(() => { var U = window.__u2a, b = U.block(); return { b: b, g: U.gitter(b) }; });
+    t.pruefe('Tab in der letzten Zelle: neue Zeile, A behält rs 2, Gitter in Ordnung', c.b.zeilen[1][0].rs === 2 && c.b.zeilen[3].every(x => !x.weg) && c.g.length === 0, c);
   }
 
   /* ---------- 5. Speichern und neu Laden mit verbundenen Zellen ---------- */
