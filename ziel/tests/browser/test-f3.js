@@ -73,9 +73,9 @@ H.fuehreAus(async t => {
       anker: anker.length, ankerDa: anker.filter(a => ids[a]).length, ankerVerschieden: new Set(anker).size };
   });
   t.pruefe('Serie: Seitenzahl = 2 × Seiten der Vorlage', se.seiten === 2 * seitenJe, { se, seitenJe });
-  t.bekannt('SONST-Q09', 'Serie: genau eine Hauptstory im Ergebnis', se.haupt === 1, se);
+  t.pruefe('SONST-Q09: Serie: genau eine Hauptstory im Ergebnis', se.haupt === 1, se);
   t.pruefe('Serie: je Kopie ein verankertes Objekt', se.anker === 2, se);
-  t.bekannt('SONST-Q10', 'Serie: Anker zeigen auf Absätze der eigenen Kopie (neue Kennungen, je Kopie eine)', se.ankerDa === 2 && se.ankerVerschieden === 2, se);
+  t.pruefe('SONST-Q10: Serie: Anker zeigen auf Absätze der eigenen Kopie (neue Kennungen, je Kopie eine)', se.ankerDa === 2 && se.ankerVerschieden === 2, se);
   /* Derselbe Weg wie in der Oberfläche: Seriendruck-Fenster, Knopf «Als ein PDF speichern» */
   await t.lw(() => { LW.fuehreAus('serie.zeigen'); });
   await t.warte(() => document.querySelector('[data-knopf="als-pdf"]') && document.querySelector('[data-knopf="als-pdf"]').getAttribute('aria-disabled') !== 'true');
@@ -88,8 +88,8 @@ H.fuehreAus(async t => {
   const sq01 = { pdfSeiten: serieSeiten.length, seitenJe, editorLeer, leer1, leer2, anna: kopie1.join(' ').includes('Anna'), beat: kopie2.join(' ').includes('Beat'),
     letzterAbsatz1: kopie1.join(' ').includes('ABS7'), letzterAbsatz2: kopie2.join(' ').includes('ABS7') };
   t.pruefe('Serie «Als PDF»: 2 × Seiten der Vorlage im PDF', serieSeiten.length === 2 * seitenJe, sq01);
-  t.bekannt('SONST-Q01', 'Serie «Als PDF»: Text auf allen Seiten beider Kopien (so viele leere Seiten wie im PDF des Editors)', leer1 === editorLeer && leer2 === editorLeer, sq01);
-  t.bekannt('SONST-Q01', 'Serie «Als PDF»: letzter Absatz in beiden Kopien, Namen ersetzt', sq01.letzterAbsatz1 && sq01.letzterAbsatz2 && sq01.anna && sq01.beat, sq01);
+  t.pruefe('SONST-Q01: Serie «Als PDF»: Text auf allen Seiten beider Kopien (so viele leere Seiten wie im PDF des Editors)', leer1 === editorLeer && leer2 === editorLeer, sq01);
+  t.pruefe('SONST-Q01: Serie «Als PDF»: letzter Absatz in beiden Kopien, Namen ersetzt', sq01.letzterAbsatz1 && sq01.letzterAbsatz2 && sq01.anna && sq01.beat, sq01);
   await t.lw(() => { var k = document.querySelector('.lw-dialog--serie'); var x = k && Array.from(k.querySelectorAll('button')).find(b => b.textContent.trim() === 'Schliessen'); if (x) x.click(); });
 
   /* ================= Standard «Lernende» (SEC-09, SONST-Q29, SEC-41, SEC-87, UX-10) ================= */
@@ -106,7 +106,7 @@ H.fuehreAus(async t => {
   await t.warte(() => document.body.innerText.includes('SCHLUSSTEXT'));
   await t.lw(() => { delete LW.zustand.exportFassung; });
   const vorgabe = await t.lw(() => LW.fassung.wahl());
-  t.bekannt('SEC-09', 'Vorgabe der Export-Fassung ist «Lernende»', vorgabe === 'lern', vorgabe);
+  t.pruefe('SEC-09: Vorgabe der Export-Fassung ist «Lernende»', vorgabe === 'lern', vorgabe);
 
   const GEHEIM = ['LEHRABSATZ', 'LEHRSPAN', 'KASTENLOESUNG', 'NOTIZTEXT', 'KOMMENTARTEXT'];
   const geheimIn = txt => GEHEIM.filter(g => txt.includes(g));
@@ -124,19 +124,19 @@ H.fuehreAus(async t => {
   }
   const ex0 = await exporte(null);
   t.pruefe('Vorgabe: offener Text in PDF, Word, PowerPoint', ex0.pdf.includes('OFFENTEXT') && ex0.word.includes('OFFENTEXT') && ex0.ppt.includes('OFFENTEXT') && ex0.pdf.includes('KASTENTEXT'), { pdf: ex0.pdf.slice(0, 200) });
-  t.bekannt('SEC-09', 'Vorgabe: PDF ohne «Nur Lehrperson», Lösung, Notiz, Kommentar', geheimIn(ex0.pdf).length === 0, geheimIn(ex0.pdf));
-  t.bekannt('SEC-09', 'Vorgabe: Word ohne «Nur Lehrperson», Lösung, Notiz, Kommentar', geheimIn(ex0.word).length === 0, geheimIn(ex0.word));
-  t.bekannt('SEC-09', 'Vorgabe: PowerPoint (Folien und Notizen) ohne «Nur Lehrperson», Lösung, Notiz, Kommentar', geheimIn(ex0.ppt).length === 0, geheimIn(ex0.ppt));
+  t.pruefe('SEC-09: Vorgabe: PDF ohne «Nur Lehrperson», Lösung, Notiz, Kommentar', geheimIn(ex0.pdf).length === 0, geheimIn(ex0.pdf));
+  t.pruefe('SEC-09: Vorgabe: Word ohne «Nur Lehrperson», Lösung, Notiz, Kommentar', geheimIn(ex0.word).length === 0, geheimIn(ex0.word));
+  t.pruefe('SEC-09: Vorgabe: PowerPoint (Folien und Notizen) ohne «Nur Lehrperson», Lösung, Notiz, Kommentar', geheimIn(ex0.ppt).length === 0, geheimIn(ex0.ppt));
   const exL = await exporte('lehr');
   t.pruefe('«Lehrperson»: PDF mit «Nur Lehrperson» und Kasten-Lösung', exL.pdf.includes('LEHRABSATZ') && exL.pdf.includes('LEHRSPAN') && exL.pdf.includes('KASTENLOESUNG'), geheimIn(exL.pdf));
   t.pruefe('«Lehrperson»: Word mit «Nur Lehrperson», Lösung und Kommentar', ['LEHRABSATZ', 'KASTENLOESUNG', 'KOMMENTARTEXT'].every(g => exL.word.includes(g)), geheimIn(exL.word));
   t.pruefe('«Lehrperson»: PowerPoint mit «Nur Lehrperson», Lösung und Notiz', ['LEHRABSATZ', 'KASTENLOESUNG', 'NOTIZTEXT'].every(g => exL.ppt.includes(g)), geheimIn(exL.ppt));
-  t.bekannt('SONST-Q02', 'Word-Bericht warnt: Lösungen und Fassungen werden beim Wiedereinlesen zu gewöhnlichem Text', /wieder ein/i.test(exL.wMeld) && /Lösung/.test(exL.wMeld), exL.wMeld.slice(0, 300));
-  t.bekannt('SONST-Q02', 'PowerPoint-Bericht warnt: Lösungen und Fassungen werden beim Wiedereinlesen zu gewöhnlichem Text', /wieder ein/i.test(exL.pMeld) && /Lösung/.test(exL.pMeld), exL.pMeld.slice(0, 300));
+  t.pruefe('SONST-Q02: Word-Bericht warnt: Lösungen und Fassungen werden beim Wiedereinlesen zu gewöhnlichem Text', /wieder ein/i.test(exL.wMeld) && /Lösung/.test(exL.wMeld), exL.wMeld.slice(0, 300));
+  t.pruefe('SONST-Q02: PowerPoint-Bericht warnt: Lösungen und Fassungen werden beim Wiedereinlesen zu gewöhnlichem Text', /wieder ein/i.test(exL.pMeld) && /Lösung/.test(exL.pMeld), exL.pMeld.slice(0, 300));
   const exA = await exporte('alle');
   t.pruefe('«Alles»: PDF mit «Nur Lehrperson»', exA.pdf.includes('LEHRABSATZ'), geheimIn(exA.pdf));
-  t.bekannt('SONST-Q29', '«Alles»: PDF enthält auch die Kasten-Lösung', exA.pdf.includes('KASTENLOESUNG'), geheimIn(exA.pdf));
-  t.bekannt('SONST-Q29', '«Alles»: Word und PowerPoint enthalten auch die Kasten-Lösung', exA.word.includes('KASTENLOESUNG') && exA.ppt.includes('KASTENLOESUNG'), { word: geheimIn(exA.word), ppt: geheimIn(exA.ppt) });
+  t.pruefe('SONST-Q29: «Alles»: PDF enthält auch die Kasten-Lösung', exA.pdf.includes('KASTENLOESUNG'), geheimIn(exA.pdf));
+  t.pruefe('SONST-Q29: «Alles»: Word und PowerPoint enthalten auch die Kasten-Lösung', exA.word.includes('KASTENLOESUNG') && exA.ppt.includes('KASTENLOESUNG'), { word: geheimIn(exA.word), ppt: geheimIn(exA.ppt) });
   await t.lw(() => { delete LW.zustand.exportFassung; });
 
   /* Handzettel (SEC-87): Welches Dokument bekommt der Handzettel in der Vorgabe? Das PDF selbst entsteht im Test nicht, weil die Schriftdateien
@@ -154,9 +154,9 @@ H.fuehreAus(async t => {
   }
   const hz = await handzettel('4');
   t.pruefe('Handzettel (Vorgabe): bekommt das Dokument mit offenem Text', hz.ok && hz.doc.includes('OFFENTEXT'), hz.doc.slice(0, 120));
-  t.bekannt('SEC-87', 'Handzettel (Vorgabe): ohne «Nur Lehrperson», Kasten-Lösung, Notizen, Kommentare', geheimIn(hz.doc).length === 0, geheimIn(hz.doc));
+  t.pruefe('SEC-87: Handzettel (Vorgabe): ohne «Nur Lehrperson», Kasten-Lösung, Notizen, Kommentare', geheimIn(hz.doc).length === 0, geheimIn(hz.doc));
   const hzN = await handzettel('notizen');
-  t.bekannt('SEC-87', 'Handzettel (Vorgabe): keine Notizenseiten mit Notizen', !hzN.ok || !hzN.doc.includes('NOTIZTEXT'), { ok: hzN.ok });
+  t.pruefe('SEC-87: Handzettel (Vorgabe): keine Notizenseiten mit Notizen', !hzN.ok || !hzN.doc.includes('NOTIZTEXT'), { ok: hzN.ok });
   await t.lw(() => { LW.zustand.exportFassung = 'lehr'; });
   const hzL = await handzettel('notizen');
   t.pruefe('Handzettel «Lehrperson»: Notizenseiten mit Notizen und Lösung', hzL.ok && hzL.doc.includes('NOTIZTEXT') && hzL.doc.includes('KASTENLOESUNG'), { ok: hzL.ok, g: geheimIn(hzL.doc) });
@@ -177,7 +177,7 @@ H.fuehreAus(async t => {
   }
   const f5 = await schau(null);
   t.pruefe('F5: Vorführung zeigt den offenen Text', f5.text.includes('OFFENTEXT'), f5.text.slice(0, 120));
-  t.bekannt('SEC-41', 'F5: ohne «Nur Lehrperson», Kasten-Lösung, Notizen, Kommentare (Bild und Modell der Vorführung)', geheimIn(f5.text).length === 0 && geheimIn(f5.j).length === 0, { bild: geheimIn(f5.text), modell: geheimIn(f5.j) });
+  t.pruefe('SEC-41: F5: ohne «Nur Lehrperson», Kasten-Lösung, Notizen, Kommentare (Bild und Modell der Vorführung)', geheimIn(f5.text).length === 0 && geheimIn(f5.j).length === 0, { bild: geheimIn(f5.text), modell: geheimIn(f5.j) });
   const f5a = await schau({ ab: 'anfang', fassung: 'alle' });
   t.pruefe('Vorführen mit bewusster Wahl «Alles»: «Nur Lehrperson» sichtbar', f5a.text.includes('LEHRABSATZ'), f5a.text.slice(0, 160));
 
@@ -186,7 +186,7 @@ H.fuehreAus(async t => {
   await t.warte(() => LW.zustand.ansicht === 'export' && document.querySelector('#ansicht-export .lw-ex-karte'));
   const panel = await t.lw(() => { var f = document.querySelector('#ansicht-export .lw-ex-fassung'); var g = f && f.querySelector('[aria-pressed="true"]'); return { da: !!f, gedrueckt: g ? g.getAttribute('data-fassung') : null }; });
   t.pruefe('Export-Panel: Fassungswahl sichtbar', panel.da, panel);
-  t.bekannt('SEC-09', 'Export-Panel: «Lernende» ist vorgewählt', panel.gedrueckt === 'lern', panel);
+  t.pruefe('SEC-09: Export-Panel: «Lernende» ist vorgewählt', panel.gedrueckt === 'lern', panel);
   await t.lw(() => LW.zeigeAnsicht('editor'));
   await t.warte(() => LW.zustand.ansicht === 'editor');
 
@@ -194,7 +194,7 @@ H.fuehreAus(async t => {
   await t.lw(() => { LW.fuehreAus('fassung.zeigen'); });
   await t.warte(() => document.querySelector('.lw-fa-liste'));
   const fa = await t.lw(() => { var l = document.querySelector('.lw-fa-liste'), t = l.innerText; var d = l.closest('[role=dialog]'); var x = d && Array.from(d.querySelectorAll('button')).find(b => /Schliessen/.test(b.textContent)); if (x) x.click(); else if (d) d.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); return t; });
-  t.bekannt('UX-10', 'Übersicht der Fassungen nennt die Kasten-Lösung', /KASTENLOESUNG|Lösung/.test(fa), fa.slice(0, 200));
+  t.pruefe('UX-10: Übersicht der Fassungen nennt die Kasten-Lösung', /KASTENLOESUNG|Lösung/.test(fa), fa.slice(0, 200));
   await t.warte(() => !document.querySelector('.lw-fa-liste'));
 
   /* UX-10: Fassungswahl auch bei einem Dokument nur mit Kommentar */
@@ -207,7 +207,7 @@ H.fuehreAus(async t => {
   await t.lw(() => LW.zeigeAnsicht('export'));
   await t.warte(() => LW.zustand.ansicht === 'export' && document.querySelector('#ansicht-export .lw-ex-karte'));
   const nurK = await t.lw(() => !!document.querySelector('#ansicht-export .lw-ex-fassung'));
-  t.bekannt('UX-10', 'Export-Panel: Fassungswahl auch, wenn nur ein Kommentar da ist', nurK, nurK);
+  t.pruefe('UX-10: Export-Panel: Fassungswahl auch, wenn nur ein Kommentar da ist', nurK, nurK);
   await t.lw(() => LW.zeigeAnsicht('editor'));
   await t.warte(() => LW.zustand.ansicht === 'editor');
 
@@ -220,7 +220,7 @@ H.fuehreAus(async t => {
     var d = e.closest('[role=dialog]'), x = d && Array.from(d.querySelectorAll('button')).find(b => b.textContent.trim() === 'Schliessen'); if (x) x.click();
     return text;
   });
-  t.bekannt('SEC-68', 'Bausteine im Modus «Lernende»: kein Vorschautext aus «Nur Lehrperson»', !bs.includes('Lösung: …'), bs);
+  t.pruefe('SEC-68: Bausteine im Modus «Lernende»: kein Vorschautext aus «Nur Lehrperson»', !bs.includes('Lösung: …'), bs);
   await t.warte(() => !document.querySelector('[data-baustein="mg-loesung"]'));
   await t.lw(() => LW.setzeModus('bearbeiten'));
 
@@ -233,8 +233,8 @@ H.fuehreAus(async t => {
     var pdf = await lies(await LW.pdf.bytes(k, { art: 'pdf' }));
     return { muster: k.seiten.filter(s => s.musterSeite).length, pdfSeiten: pdf.length };
   }, [pdfSeitenText]);
-  t.bekannt('SONST-Q12', 'Musteransicht offen: Export-Fassung ohne Musterseiten', q12.muster === 0, q12);
-  t.bekannt('SONST-Q12', 'Musteransicht offen: PDF hat nur die echten Seiten', q12.pdfSeiten === echteSeiten, { q12, echteSeiten });
+  t.pruefe('SONST-Q12: Musteransicht offen: Export-Fassung ohne Musterseiten', q12.muster === 0, q12);
+  t.pruefe('SONST-Q12: Musteransicht offen: PDF hat nur die echten Seiten', q12.pdfSeiten === echteSeiten, { q12, echteSeiten });
   await t.lw(() => { LW.fuehreAus('muster.ansicht'); });
   await t.warte(() => !LW.zustand.doc.seiten.some(s => s.musterSeite));
 
@@ -268,16 +268,16 @@ H.fuehreAus(async t => {
     return o;
   }, [pdfSeitenText]);
   t.pruefe('Lernpfad: drei Seiten, eine davon «Lösung · Anhang»', lp.seiten === 3 && lp.lehrLoesung === 1, lp);
-  t.bekannt('SONST-62', 'Lernpfad (Vorgabe «Lernende»): Lösungsseite fehlt in der Export-Fassung', lp.vorgabeLoesung === 0 && lp.vorgabeSeiten === 2, { s: lp.vorgabeSeiten, l: lp.vorgabeLoesung });
-  t.bekannt('SONST-62', 'Lernpfad (Vorgabe «Lernende»): Lösungstext nicht im PDF', !lp.vorgabePdf.includes('LPLOESUNGSTEXT'), lp.vorgabePdf.slice(0, 200));
+  t.pruefe('SONST-62: Lernpfad (Vorgabe «Lernende»): Lösungsseite fehlt in der Export-Fassung', lp.vorgabeLoesung === 0 && lp.vorgabeSeiten === 2, { s: lp.vorgabeSeiten, l: lp.vorgabeLoesung });
+  t.pruefe('SONST-62: Lernpfad (Vorgabe «Lernende»): Lösungstext nicht im PDF', !lp.vorgabePdf.includes('LPLOESUNGSTEXT'), lp.vorgabePdf.slice(0, 200));
   t.pruefe('Lernpfad («Lehrperson»): Lösungstext im PDF', lp.lehrPdf.includes('LPLOESUNGSTEXT'), lp.lehrPdf.slice(0, 200));
-  t.bekannt('BUG-20', 'Lernpfad-PDF: LW.lpPdf.einbetten einmal für alle Seiten', lp.einbetten === 1, lp.einbetten);
-  t.bekannt('BUG-20', 'Lernpfad-PDF: Rasterfehler stehen im Bericht', /Lernpfad|Hintergr|Unterlage/.test(lp.bericht), lp.bericht.slice(0, 300));
+  t.pruefe('BUG-20: Lernpfad-PDF: LW.lpPdf.einbetten einmal für alle Seiten', lp.einbetten === 1, lp.einbetten);
+  t.pruefe('BUG-20: Lernpfad-PDF: Rasterfehler stehen im Bericht', /Lernpfad|Hintergr|Unterlage/.test(lp.bericht), lp.bericht.slice(0, 300));
   const f5lp = await schau(null);
-  t.bekannt('SONST-62', 'Lernpfad F5 (Vorgabe): ohne Lösungsseite', f5lp.seiten === 2 && !f5lp.j.includes('LPLOESUNGSTEXT'), { seiten: f5lp.seiten });
+  t.pruefe('SONST-62: Lernpfad F5 (Vorgabe): ohne Lösungsseite', f5lp.seiten === 2 && !f5lp.j.includes('LPLOESUNGSTEXT'), { seiten: f5lp.seiten });
   await t.lw(() => LW.setzeModus('lernende'));
   await t.warte(() => document.body.getAttribute('data-modus') === 'lernende');
   const lernSicht = await t.lw(() => LW.editor.gezeigtesDoc().seiten.length);
-  t.bekannt('SONST-62', 'Lernpfad im Modus «Lernende»: Lösungsseite ausgeblendet', lernSicht === 2, lernSicht);
+  t.pruefe('SONST-62: Lernpfad im Modus «Lernende»: Lösungsseite ausgeblendet', lernSicht === 2, lernSicht);
   await t.lw(() => LW.setzeModus('bearbeiten'));
 }, 'Paket F3: Serienbrief-PDF, Fassung «Lernende», Lernpfad-PDF');
