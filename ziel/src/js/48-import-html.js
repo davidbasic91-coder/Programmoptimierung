@@ -701,10 +701,8 @@
     });
     ui.bericht('Bericht zur Übernahme', zeilen, { einleitung: '«' + name + '» ist übernommen. Das hat das Werkzeug in der Datei gefunden und übernommen:' });
   }
-  function waehle() {
-    var eingabe = el('input', { type: 'file', accept: '.html,.htm,text/html' });
-    eingabe.addEventListener('change', function () {
-      var f = eingabe.files && eingabe.files[0];
+  /* U1c: eine Datei übernehmen (Rumpf des früheren change-Handlers, Einzug unverändert gelassen). Aufruf aus waehle() und aus LW.importDatei (16-rahmen.js). */
+  function nimmDatei(f) {
       if (!f) return;
       if (f.size > MAX_BYTES) { ui.toast('Die Datei ist zu gross (über ' + Math.round(MAX_BYTES / 1048576) + ' MB). Es wurde nichts verändert.', 'fehler'); return; }
       var fort = null;
@@ -795,10 +793,14 @@
         });
       }).then(ergebnis).catch(fehler); };
       if (LW.einmal) LW.einmal('import.html', 'Das Übernehmen der HTML-Datei', lauf); else lauf();
-    });
+  }
+  function waehle() {
+    var eingabe = el('input', { type: 'file', accept: '.html,.htm,text/html' });
+    eingabe.addEventListener('change', function () { nimmDatei(eingabe.files && eingabe.files[0]); });
     eingabe.click();
     return true;
   }
+  H.nimmDatei = nimmDatei;
   H.pruefeKopf = pruefeKopf;
   LW.befehl('import.html', { titel: 'HTML-Dossier übernehmen', ausfuehren: waehle });
 })();
