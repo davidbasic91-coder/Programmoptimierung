@@ -8,6 +8,7 @@ Prüfungen mit Ja/Nein-Ergebnis. Sie ändern nichts am Programm. Voraussetzung: 
 - Ablauf: erzeugt ein HTML mit 1667 kurzen Absätzen, importiert es (50 Seiten, ein Textfluss), tippt 82 Zeichen mit 200 ms Abstand und misst die Zeit je Zeichen über dem Abstand.
 - Grenze: 50 ms je Zeichen (`LW_SCHWELLE_MS`), dazu 0 Seitenfehler.
 - **Stand vor der Umsetzung (gemessen von A am 9.12.2026, headless Chromium ohne GPU, ein Lauf): 162,7 ms je Zeichen, 55 lange Aufgaben, also «nicht bestanden».** So soll es sein: Die Prüfung muss vor Paket `P1` rot und danach grün sein.
+- **Vorher-Messung am echten Dossier des Auftraggebers (gemessen von A am 9.12.2026, Stand `main` vor K1, ein Lauf, Rechner ruhig): Import 19,0 s, 162 Seiten, 310,8 ms je Zeichen, 118 lange Aufgaben, längste 896 ms, 0 Seitenfehler, «nicht bestanden».** Nach `P1` wird am selben Dossier nachgemessen. Die Datei selbst liegt nicht im Repo.
 - Eigenes Dokument: `LW_HTML=/pfad/datei.html node tippen-gross.js`. Das echte Dossier des Auftraggebers liegt nicht im Repo.
 
 ## Wichtig für jedes Messdokument
