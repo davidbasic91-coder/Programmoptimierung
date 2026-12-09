@@ -14,14 +14,30 @@
   var URL_PDFJS = 'lib/pdfjs-pdf.min.js', URL_WORKER = 'lib/pdfjs-worker.min.js';
   var pdfjs = null, pdfjsVersprechen = null;
   function abs(u) { return new URL(u, document.baseURI).href; }
+  /* BUG-17: Liegt pdf.js im Eingebetteten (01-lib-eingebettet.js), kommt es über LW.holeDatei als blob:-Adresse (kein Netz, keine Nebendatei).
+     Sonst wie bisher die Datei neben der Seite. */
+  function quelle(u) {
+    if (!(LW.eingebettet && LW.eingebettet.hat(u))) return Promise.resolve(abs(u));
+    return LW.holeDatei(u).then(function (ab) { return URL.createObjectURL(new Blob([ab], { type: 'text/javascript' })); });
+  }
+  /* Warum es keine Seitenbilder gibt (für die Meldung); null, solange pdf.js da ist oder noch nicht versucht wurde */
+  R.grund = null;
+  var FEHLT = 'Der Seitenzeichner pdf.js (Datei lib/pdfjs-pdf.min.js) ist in dieser Ausgabe des Lernwerkzeugs nicht dabei. Darum zeigt die PDF-Werkstatt keine Seitenbilder, nur Nummer, Format und Text der Seiten, und die Textsuche geht nicht. Zusammenfügen, Teilen, Drehen und Löschen gehen trotzdem.';
   R.verfuegbar = function () {
     if (!pdfjsVersprechen) {
-      pdfjsVersprechen = import(abs(URL_PDFJS)).then(function (m) {
-        m.GlobalWorkerOptions.workerSrc = abs(URL_WORKER); pdfjs = m; return true;
-      }).catch(function (e) { console.warn('LW pdf.js nicht verfügbar', e && e.message); return false; });
+      pdfjsVersprechen = quelle(URL_PDFJS).then(function (u) { return import(u); }).then(function (m) {
+        return quelle(URL_WORKER).then(function (w) { m.GlobalWorkerOptions.workerSrc = w; pdfjs = m; R.grund = null; return true; });
+      }).catch(function (e) { console.warn('LW pdf.js nicht verfügbar', e && e.message); R.grund = FEHLT; return false; });
     }
     return pdfjsVersprechen;
   };
+  /* Einmal je Sitzung sagen, warum die Vorschau einfacher ist (statt stillem Rückfall) */
+  var gemeldet = {};
+  function melde(text) {
+    if (!text || gemeldet[text]) return;
+    gemeldet[text] = true;
+    if (LW.ui && LW.ui.toast) LW.ui.toast(text, 'hinweis');
+  }
   /* für Tests: Ersatz erzwingen */
   R.erzwingeErsatz = function (an) { R.ersatzErzwungen = !!an; };
 
@@ -219,10 +235,11 @@
   R.oeffne = function (bytes) {
     if (R.ersatzErzwungen) return oeffneErsatz(bytes);
     return R.verfuegbar().then(function (ok) {
-      if (!ok) return oeffneErsatz(bytes);
+      if (!ok) return oeffneErsatz(bytes).then(function (d) { d.grund = R.grund; melde(R.grund); return d; });
       return oeffnePdfjs(bytes).catch(function (e) {
         console.warn('LW pdf.js konnte die Datei nicht zeichnen', e && e.message);
-        return oeffneErsatz(bytes);
+        var g = 'pdf.js konnte die Seiten dieser Datei nicht zeichnen. Du siehst darum nur Nummer, Format und Text der Seiten.';
+        return oeffneErsatz(bytes).then(function (d) { d.grund = g; melde(g); return d; });
       });
     });
   };
