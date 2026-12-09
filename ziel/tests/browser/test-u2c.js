@@ -3,6 +3,7 @@
    Funde: SOLL-07, UX-06, UX-07 (Teil 1), SOLL-04, SOLL-05 (docs/SPEC-runde-2.md, Paket U2c).
    Elemente, die im Test nicht sichtbar sind (Lineal, Zuschnitt-Griffe, Fluss-Plus, Marken auf der Seite …), werden als Muster mit denselben
    Klassen eingefügt: gemessen wird dann die CSS-Regel, nicht die Lage im Programm.
+   Ein Schalter je Ja/Nein-Kriterium der SPEC (9 Kriterien), dazu Zusatzprüfungen (eigene Zeichenvorlage, Darstellung, Reihenfolge).
    Aufruf (in ziel/tests): node browser/test-u2c.js */
 'use strict';
 const H = require('../hilfen'), path = require('path');
@@ -89,7 +90,7 @@ H.fuehreAus(async t => {
   await t.warte(() => document.querySelector('[data-knopf="vorlage-vorschau"]'));
   const kn = await t.lw(() => { const k = document.querySelector('[data-knopf="vorlage-vorschau"]'), s = document.getElementById('lw-neu-vorlage');
     return { cw: k.clientWidth, sw: k.scrollWidth, dialog: Math.round(k.closest('.lw-dialog').getBoundingClientRect().width), sel: s ? Math.round(s.getBoundingClientRect().width) : null }; });
-  t.bekannt('UX-06', 'Neues Dokument (Breite 520): «Mit Vorschau wählen …» ohne Überlauf (scrollWidth <= clientWidth)', kn.sw <= kn.cw && kn.dialog === 520, kn);
+  t.pruefe('UX-06: Neues Dokument (Breite 520): «Mit Vorschau wählen …» ohne Überlauf (scrollWidth <= clientWidth)', kn.sw <= kn.cw && kn.dialog === 520, kn);
   t.pruefe('Neues Dokument: das Auswahlfeld «Vorlage» bleibt mindestens 120 px breit', kn.sel >= 120, kn);
   await t.page.keyboard.press('Escape');
   await t.warte(() => !document.querySelector('[role=dialog]'));
@@ -111,12 +112,12 @@ H.fuehreAus(async t => {
 
   // UX-07 Teil 1: Liste im Reiter ohne Höhenbegrenzung
   const liste = await t.lw(() => { const e = document.querySelector('#lw-panel-inhalt [data-vorlage]'), l = e.parentElement, c = getComputedStyle(l); return { klasse: l.className, maxH: c.maxHeight, ovY: c.overflowY }; });
-  t.bekannt('UX-07', 'Formatvorlagen-Liste im Reiter: max-height none, overflow-y nicht auto', liste.maxH === 'none' && liste.ovY !== 'auto', liste);
+  t.pruefe('UX-07: Formatvorlagen-Liste im Reiter: max-height none, overflow-y nicht auto', liste.maxH === 'none' && liste.ovY !== 'auto', liste);
 
   // SOLL-07: Abschnitt «Zeichenvorlagen»
   const eintraege = await t.lw(ZV_EINTRAEGE);
   const da = !!eintraege && ['Betont', 'Hervorgehoben', 'Keine'].every(n => eintraege.some(x => x.indexOf(n) === 0));
-  t.bekannt('SOLL-07', 'Reiter «Formatvorlagen»: Abschnitt «Zeichenvorlagen» mit «Betont», «Hervorgehoben», «Keine»', da, eintraege);
+  t.pruefe('SOLL-07: Reiter «Formatvorlagen»: Abschnitt «Zeichenvorlagen» mit «Betont», «Hervorgehoben», «Keine»', da, eintraege);
   if (da) {
     const stil = await t.lw(() => { const s = n => { const b = document.querySelector('#lw-panel-inhalt button[data-zv-eintrag="' + n + '"] .lw-fv-probe'); const c = getComputedStyle(b); return c.fontWeight + '/' + c.fontStyle; }; return { betont: s('z-betont'), hervor: s('z-hervorgehoben') }; });
     t.pruefe('Zeichenvorlagen in eigener Darstellung: «Betont» fett, «Hervorgehoben» kursiv', stil.betont === '700/normal' && /italic/.test(stil.hervor), stil);
@@ -161,7 +162,7 @@ H.fuehreAus(async t => {
 
   // SOLL-04: Schrift
   const sch = await t.lw(MESSE, { liste: SCHRIFTEN, modus: 'schrift' });
-  t.bekannt('SOLL-04', 'Schrift >= 12 px an .lw-bo-zahl-btn, #lw-lineal-v, .lw-ueb-marke, .lw-ani-marke, .lw-aufnahme-marke', sch.every(x => x.px >= 12), sch);
+  t.pruefe('SOLL-04: Schrift >= 12 px an .lw-bo-zahl-btn, #lw-lineal-v, .lw-ueb-marke, .lw-ani-marke, .lw-aufnahme-marke', sch.every(x => x.px >= 12), sch);
   const css = path.join(H.ZIEL, 'src', 'css');
   let grep = '';
   try { grep = execFileSync('git', ['grep', '-n', 'font-size:\\(8\\|9\\|10\\|11\\)px', '--', '.'], { cwd: css, encoding: 'utf8' }); } catch (e) { grep = ''; }
@@ -169,10 +170,20 @@ H.fuehreAus(async t => {
   const kurz = ['96-bewegung.css', '99-aufnahme.css'].map(f => fs.readFileSync(path.join(css, f), 'utf8').split('\n').map((z, i) => f + ':' + (i + 1) + ':' + z)).flat()
     .filter(z => /(ueb|ani|aufnahme)-marke/.test(z) && /font:[^;}]*\b(8|9|10|11)px/.test(z));
   const stellen = grep.split('\n').filter(z => /lw-bo-zahl-btn|#lw-lineal-v/.test(z)).concat(kurz);
-  t.bekannt('SOLL-04', 'git grep «font-size:(8|9|10|11)px» (und Kurzschrift «font:») trifft keine der Stellen aus Schritt 4', stellen.length === 0, stellen.map(z => z.slice(0, 60)));
+  t.pruefe('SOLL-04: git grep «font-size:(8|9|10|11)px» (und Kurzschrift «font:») trifft keine der Stellen aus Schritt 4', stellen.length === 0, stellen.map(z => z.slice(0, 60)));
 
   // SOLL-05: Klickflächen
   const fl = await t.lw(MESSE, { liste: FLAECHEN, modus: 'flaeche' });
   const zuKlein = fl.filter(x => x.verdeckt || x.b < 24 || x.h < 24);
-  t.bekannt('SOLL-05', 'Klickfläche >= 24 x 24 px an den 10 Elementen aus Schritt 5', zuKlein.length === 0, fl.map(x => x.name + ' ' + x.b + 'x' + x.h + ' (' + x.art + ')'));
+  t.pruefe('SOLL-05: Klickfläche >= 24 x 24 px an den 10 Elementen aus Schritt 5', zuKlein.length === 0, fl.map(x => x.name + ' ' + x.b + 'x' + x.h + ' (' + x.art + ')'));
+
+  // Lineal: Die drei Einzugsmarken stehen übereinander; jede sichtbare Marke bleibt trotz der unsichtbaren 24-px-Flächen der Nachbarn selbst greifbar
+  await t.lw(() => LW.fuehreAus('lineal.zeigen', true));
+  await t.lw(MARKIERE, { von: 1, bis: 1 });
+  await t.warte(() => document.querySelectorAll('.lw-lineal-einzug').length >= 3, null, 10000);
+  const marken = await t.lw(() => [...document.querySelectorAll('.lw-lineal-einzug')].map(e => {
+    const r = e.getBoundingClientRect(), z = document.elementFromPoint(r.left + r.width / 2, r.top + Math.min(r.height, 8) / 2);
+    return { art: e.getAttribute('data-lineal'), selbst: z === e };
+  }));
+  t.pruefe('Lineal: jede Einzugsmarke ist an ihrer sichtbaren Stelle selbst greifbar (nicht von der Fläche der Nachbarmarke verdeckt)', marken.length >= 3 && marken.every(m => m.selbst), marken);
 }, 'U2c Zeichenvorlagen, Überlauf, Kollisionen, Mindestgrössen');
