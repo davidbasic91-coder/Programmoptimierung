@@ -8,7 +8,7 @@
  "format": "basic-skills-regeln",
  "version": 1,
  "herkunft": {
-  "vorlage": "/Users/davidbasic/Desktop/BFS/lernende-app/app/src/dossier_pruefen.js",
+  "vorlage": "lernende.app, app/src/dossier_pruefen.js",
   "sha256": "0171294d6c893bfbeb5037f0ea7adfbed7f6f914b27252c22b5c54b15508b0cd",
   "gelesen_am": "2026-11-15",
   "entscheid": "VERTRAG.md 11 Punkt 5 [E P9]: es gilt dossier_pruefen.js mit pruefregeln 2 bis 4",

@@ -2,6 +2,8 @@
    Herkunft: Basic Skills Studio, web/regeln/ (regelmotor.js, abbildung.js, befunde.js) und web/kern/ableiten.js (nur Seitenzahlen und Zählung),
    Davids eigener Code, Übernahme erlaubt (David 27.11.2026), siehe LIZENZEN.md. Der Regelmotor steht hier Zeichen für Zeichen wie im Studio
    (ohne import/export, ohne ladeRegeln); die Regeltabelle kommt aus LW.pruefregelnDaten (= regeln.json des Studios).
+   Einzige Abweichung (S1, SEC-12): Im Herkunftskommentar und in VORLAGE.pfad (nirgends gelesen) steht statt des Pfads auf dem Rechner des
+   Entwicklers die neutrale Angabe «lernende.app, app/src/dossier_pruefen.js». Das Verhalten ist unverändert.
    Das Studio las das Modell der Lernpfad-Bausteine (Seiten mit Vorlage, Bausteine meta, steps, end, lzbar, table). Das Lernwerkzeug speichert dasselbe Modell
    in doc.lernpfad und in den Blöcken { typ: 'lp', art, props } (docs/LERNPFAD-SPEZ.md). Dieser Adapter baut daraus das Studio-Dokument zurück, bildet es wie
    abbildung.js auf die Eingabeform des Motors ab und übersetzt die Befunde wie befunde.js (Stelle, «Auftrag n» als «A1» usw.).
@@ -18,7 +20,7 @@
   // Rule engine of Basic Skills Studio (package H1a).
   //
   // Origin: a port of the dossier checker of lernende.app, decided by David [E P9, VERTRAG.md 11.5]:
-  //   path    /Users/davidbasic/Desktop/BFS/lernende-app/app/src/dossier_pruefen.js
+  //   path    lernende.app, app/src/dossier_pruefen.js
   //   copied  2026-11-15 (byte-identical copy next to this file: dossier_pruefen.kopie.js)
   //   sha256  0171294d6c893bfbeb5037f0ea7adfbed7f6f914b27252c22b5c54b15508b0cd
   // Behaviour is meant to be identical to the template: same verdict, same finding texts in the same order.
@@ -30,7 +32,7 @@
   // Input form: the inhalt.json form that dossier_pruefen.js expects (see berichte/H1a.md, "Eingabeform").
 
   const VORLAGE = {
-    pfad: "/Users/davidbasic/Desktop/BFS/lernende-app/app/src/dossier_pruefen.js",
+    pfad: "lernende.app, app/src/dossier_pruefen.js",
     kopiert: "2026-11-15",
     sha256: "0171294d6c893bfbeb5037f0ea7adfbed7f6f914b27252c22b5c54b15508b0cd",
   };
