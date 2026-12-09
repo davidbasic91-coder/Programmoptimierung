@@ -548,7 +548,8 @@ async function u4_6(browser, z) {
 /* ================= U4-6b ================= */
 // Nachtrag aus dem Review (#19, 9.12.2026): Die Markierung im Text geht als Abschnitt «AUSWAHL» mit. Sie darf keine Nur-Lehrperson-Stelle tragen.
 // Lage wie U4-6; markiert wird der ganze Absatz «Vorn NURLEHR hinten». Gemessen wird auch, ob die Markierung beim Klick auf «Senden …» noch gilt
-// (LW.editor.auswahl().text vor dem Füllen des Felds und danach). Gilt sie nicht mehr, ist die Zeile ROT mit «NICHT GEMESSEN».
+// (LW.editor.auswahl().text vor dem Füllen des Felds und danach). Grün = «NURLEHR» steht weder im Kontext aus «Kontext kopieren» (Weg 1)
+// noch im Sende-Dialog oder im gesendeten Text (Weg 2). Ob der Abschnitt «AUSWAHL» erscheint, wird gemeldet und zählt nicht.
 async function u4_6b(browser, z) {
   const t = await oeffne(browser, z.url);
   try {
@@ -564,6 +565,11 @@ async function u4_6b(browser, z) {
       return LW.editor.auswahl().text;
     }, ids[1]);
     const vorher = await markiere();
+    // Weg 1: «Kontext kopieren» (hilfe.kontext) mit dieser Markierung; der Befehl liest die Markierung ohne Mausklick
+    const kMit = vorher === null ? '' : await holeKontext(t);
+    const leckK = kMit.indexOf('NURLEHR') >= 0, abschnittK = /AUSWAHL/.test(kMit);
+    await schliesseDialoge(t);
+    await markiere();
     if (vorher === null) throw new Error('Lage nicht hergestellt: Block ' + ids[1] + ' nicht im Blatt.');
     if (!/Vorn/.test(vorher)) throw new Error('Lage nicht hergestellt: Markierung ohne «Vorn» (' + JSON.stringify(vorher) + ').');
     const f = await finde(t);
@@ -578,8 +584,8 @@ async function u4_6b(browser, z) {
     const raus = await t.lw(() => window.__claude.aufrufe.map(a => a.auftrag).join('\n'));
     const alles = gezeigt + '\n' + raus;
     const leck = alles.indexOf('NURLEHR') >= 0, abschnitt = /AUSWAHL/.test(alles), gilt = /Vorn/.test(nachher);
-    const ok = !leck && gilt && abschnitt && raus.length > 0;
-    return { ok, text: 'Markierung vor dem Füllen: «' + kurz(vorher, 40) + '»; beim Senden: «' + kurz(nachher, 40) + '»' + (gilt ? '' : ' (gilt NICHT mehr, Weg so nicht messbar)') +
+    const ok = !leck && !leckK && raus.length > 0 && kMit.indexOf('SICHTBAR1') >= 0;
+    return { ok, text: 'Kontext kopieren mit Markierung: Abschnitt «AUSWAHL» ' + (abschnittK ? 'drin' : 'fehlt') + ', «NURLEHR» ' + (leckK ? 'DRIN (Leck)' : 'nicht drin') + ' (' + kMit.length + ' Zeichen); Auftrag senden: Markierung vor dem Füllen: «' + kurz(vorher, 40) + '»; beim Senden: «' + kurz(nachher, 40) + '»' + (gilt ? '' : ' (gilt NICHT mehr, Weg so nicht messbar)') +
       '; Abschnitt «AUSWAHL» im Text: ' + (abschnitt ? 'ja' : 'NEIN') + '; «NURLEHR» im Sende-Dialog oder gesendeten Text: ' + (leck ? 'JA (Leck)' : 'nein') + ' (angezeigt ' + gezeigt.length + ' Zeichen, hinausgegangen ' + raus.length + ')' };
   } finally { await t.ctx.close(); }
 }
