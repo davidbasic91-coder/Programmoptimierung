@@ -47,6 +47,10 @@
 //  F3b-Z3  Erkennung an der Seitenbeschriftung: Die Seite mit nur .page-label «Lösung · Anhang» (ANHANGMARKER, kein Band) gilt als Lösungsseite (Frei: 'lehr'; Original: nicht in der Datei;
 //          Frei-PDF in der Vorgabe ohne ANHANGMARKER).
 //  F3b-Zg  Gegenprobe (Wächter, heute grün erwartet): Band «AUFTRAG 2 · Lösungsweg» mit «Lösungsweg» im Fliesstext bleibt erhalten (Frei: keine Marke; Original: Seite in der Datei).
+//  F3b-K1  Review-Mangel 1: Schalter im Modus «Lernende» (LW.setzeModus('lernende') bei offenem Original-Dossier mit Lösungsseite): Es gibt den Schalter nicht, er ist gesperrt ODER der Klick ändert
+//          exportFassung nicht; nach Klick-Versuch und nach Schliessen ist LW.zustand.exportFassung weder 'lehr' noch 'alle'; steht der Schalter sichtbar und nicht gesperrt da, muss aria-pressed zur Wahl passen.
+//  F3b-K2  Review-Mangel 2: Druck setzt die Marken selbst: im offenen Original-Dossier (BASIS) alle [data-lw-loesung] im Rahmen löschen, dann «Als PDF drucken» (Fassung Lernende, Schalter aus):
+//          der Druck (print-Medium) sieht LOESUNGMARKER nicht, 1 sichtbare section.page, und die Lösungsseite trägt nach dem Druck die Marke wieder.
 //  F3b-JS  Zusatz (zählt für den Exit): 0 pageerror über den ganzen Lauf (Schrift-404 als Netzfehler ausgenommen wie in pruef-u1c.js).
 //
 // Auslegungen (SPEC lässt offen; nach dem Bau anpassen, falls anders):
@@ -441,6 +445,51 @@ function origOhne(browser) {
   });
 }
 
+/* Review-Mangel 1: Schalter im Modus «Lernende». Der Modus wird mit LW.setzeModus gesetzt (das ist der Weg des Programms: der Umschalter #lw-modus ruft genau diese Funktion). */
+const WAHL = () => ({ wahl: LW.zustand.exportFassung === undefined ? 'nicht gesetzt' : LW.zustand.exportFassung, auswahl: LW.fassung && LW.fassung.auswahl ? LW.fassung.auswahl() : null });
+function origModus(browser) {
+  return mit(browser, 'Original BASIS Modus Lernende', async t => {
+    await origLage(t, PROBE.basis, 'probe-f3b-basis.html');
+    await t.lw(() => { delete LW.zustand.exportFassung; });
+    const o = {};
+    await t.lw(() => { LW.setzeModus('lernende'); });
+    await t.warte(() => LW.zustand.modus === 'lernende', null, 10000);
+    o.modus = await t.lw(() => LW.zustand.modus);
+    o.dossierOffen = await t.lw(() => !!document.querySelector('.lw-hd'));
+    o.schalter = await t.page.evaluate(SCHALTER_INFO);
+    o.vorhanden = await t.lw('(' + SCHALTER.toString() + ')().length');   // auch unsichtbare Schalter im DOM
+    o.gesperrt = await t.lw('(function(){var a=(' + SCHALTER.toString() + ')();return a.length?(a[0].disabled===true||a[0].getAttribute("aria-disabled")==="true"):null;})()');
+    // Klick-Versuch: sichtbar → echter Klick (Playwright), sonst nichts zu klicken
+    o.geklickt = false;
+    if (o.schalter.n >= 1) {
+      o.geklickt = await t.page.evaluate(SCHALTER_KLICK);
+    }
+    o.nachKlick = await t.lw(WAHL);
+    o.nachKlickSchalter = await t.page.evaluate(SCHALTER_INFO);
+    o.schliessenWeg = 'Knopf';
+    try { await t.page.locator('.lw-hd-kopf').getByRole('button', { name: /Schliessen/ }).click({ timeout: 5000 }); }
+    catch (e) { o.schliessenWeg = 'LW.htmlDossier.schliessen()'; await t.lw(() => LW.htmlDossier.schliessen(true)); }
+    await t.warte(() => !document.querySelector('.lw-hd'), null, 20000);
+    o.nachSchliessen = await t.lw(WAHL);
+    return o;
+  });
+}
+/* Review-Mangel 2: Marken im Rahmen löschen, dann drucken. */
+function origMarken(browser) {
+  return mit(browser, 'Original BASIS Marken weg', async t => {
+    await origLage(t, PROBE.basis, 'probe-f3b-basis.html');
+    await t.lw(() => { delete LW.zustand.exportFassung; });
+    const zaehle = () => { var f = document.querySelector('.lw-hd-rahmen'), d = f && f.contentDocument; return d ? d.querySelectorAll('[data-lw-loesung]').length : -1; };
+    const o = {};
+    o.markenVorher = await t.lw(zaehle);
+    o.entfernt = await t.lw(() => { var d = document.querySelector('.lw-hd-rahmen').contentDocument, n = d.querySelectorAll('[data-lw-loesung]'); [].forEach.call(n, x => x.removeAttribute('data-lw-loesung')); return n.length; });
+    o.markenNachLoeschen = await t.lw(zaehle);
+    o.druck = await drucken(t);
+    o.markenNachDruck = await t.lw(zaehle);
+    return o;
+  });
+}
+
 /* ---------- Bausteine und Bearbeitbar ---------- */
 function bausteine(browser) {
   return mit(browser, 'Bausteine BASIS', async t => {
@@ -499,6 +548,7 @@ const MESS = {};
 const messung = (name, fn) => MESS[name] || (MESS[name] = fn(BROWSER));
 const M_ = { freiBasis: () => messung('freiBasis', freiBasis), freiVoll: () => messung('freiVoll', freiVoll), freiOhne: () => messung('freiOhne', freiOhne),
   origBasis: () => messung('origBasis', origBasis), origVoll: () => messung('origVoll', origVoll), origOhne: () => messung('origOhne', origOhne),
+  origModus: () => messung('origModus', origModus), origMarken: () => messung('origMarken', origMarken),
   bausteine: () => messung('bausteine', bausteine), bearbeitbar: () => messung('bearbeitbar', bearbeitbar) };
 
 /* ================= Prüfzeilen ================= */
@@ -641,6 +691,26 @@ async function f3b_Zg() {
   return { ok, text: 'Frei: Gegenprobe-Seite (Band «AUFTRAG 2 · Lösungsweg») fassung «' + G[0].fassung + '», Fliesstext-Seite fassung «' + A[0].fassung + '» (erwartet keine); Original-Datei (Vorgabe): ' + kurzM(v.marken, ['G', 'A']) };
 }
 
+async function f3b_K1() {
+  const o = await M_.origModus();
+  if (o.modus !== 'lernende' || !o.dossierOffen) throw lage('Modus «Lernende» bei offenem Original-Dossier nicht hergestellt (Modus ' + o.modus + ', Dossier offen ' + o.dossierOffen + ').');
+  const sichtbar = o.schalter.n, gesperrt = o.gesperrt === true;
+  const nichtLehr = w => w.wahl !== 'lehr' && w.wahl !== 'alle';
+  const wahlOk = nichtLehr(o.nachKlick) && nichtLehr(o.nachSchliessen) && o.nachSchliessen.auswahl === 'lern';
+  const an = o.nachKlickSchalter.n ? o.nachKlickSchalter.an : null;
+  const anzeigeOk = an !== true;   // ein sichtbarer Schalter darf nicht auf «an» stehen, solange die Wahl nicht an ist
+  const ok = wahlOk && anzeigeOk;
+  return { ok, text: 'Modus «Lernende» (gesetzt mit LW.setzeModus, direkter Weg des Umschalters): Schalter sichtbar ' + sichtbar + ', im DOM ' + o.vorhanden + ', gesperrt ' + (o.gesperrt === null ? 'n/a' : gesperrt) + ', geklickt ' + o.geklickt + '; exportFassung nach Klick-Versuch «' + o.nachKlick.wahl + '» (auswahl ' + o.nachKlick.auswahl + '), Schalter aria-pressed ' + (an === null ? 'n/a' : an) + '; nach Schliessen (' + o.schliessenWeg + ') «' + o.nachSchliessen.wahl + '» (auswahl ' + o.nachSchliessen.auswahl + ') (erwartet: weder lehr noch alle, auswahl lern)' };
+}
+async function f3b_K2() {
+  const o = await M_.origMarken(), d = o.druck;
+  if (o.markenVorher < 1) throw lage('Probe BASIS: nach dem Laden trägt keine Seite die Marke data-lw-loesung (' + o.markenVorher + '); Ausgangslage nicht gegeben.');
+  if (o.markenNachLoeschen !== 0) throw lage('Marken liessen sich im Rahmen nicht entfernen (' + o.markenNachLoeschen + ' übrig).');
+  if (d.keine) return { ok: false, text: d.keine };
+  const ok = d.marken.A && !d.marken.L && d.sichtbar === 1 && o.markenNachDruck === 1;
+  return { ok, text: 'Marken im Rahmen vorher ' + o.markenVorher + ', entfernt ' + o.entfernt + ', danach ' + o.markenNachLoeschen + '; print() (' + d.wie + ', ' + d.aufrufe + ' Aufruf(e)) sieht ' + kurzM(d.marken, ['A', 'L']) + ', sichtbare section.page ' + d.sichtbar + ' von ' + d.sections + ' (erwartet 1); Marken nach dem Druck ' + o.markenNachDruck + ' (erwartet 1)' };
+}
+
 const KRITERIEN = [
   ['F3b-1', 'Frei: nur die Lösungsseite trägt fassung lehr', f3b_1],
   ['F3b-2', 'Frei: PDF, Broschüre, Word, PowerPoint in der Vorgabe ohne Lösung', f3b_2],
@@ -659,7 +729,9 @@ const KRITERIEN = [
   ['F3b-Z8a', 'Ziel 8: Bericht nennt die Lösungsseiten (Frei, Bausteine)', f3b_Z8a],
   ['F3b-Z8b', 'Ziel 8: Meldung nach «Als HTML speichern» nennt sie (Original)', f3b_Z8b],
   ['F3b-Z3', 'Erkennung an .page-label «Lösung · Anhang»', f3b_Z3],
-  ['F3b-Zg', 'Gegenprobe: «Lösungsweg» im Band/Fliesstext bleibt', f3b_Zg]
+  ['F3b-Zg', 'Gegenprobe: «Lösungsweg» im Band/Fliesstext bleibt', f3b_Zg],
+  ['F3b-K1', 'Review 1: Schalter im Modus «Lernende» setzt keine Lehr-Wahl', f3b_K1],
+  ['F3b-K2', 'Review 2: Druck setzt die Marken selbst', f3b_K2]
 ];
 
 (async () => {
