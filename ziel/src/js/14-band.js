@@ -206,7 +206,7 @@
       F('W32', 'SmartArt', 'organigramm', null, { material: 'schaubilder', verborgen: true }), F('W33', 'Diagramme', 'diagramm-balken', null, { material: 'diagramme', verborgen: true }),
       F('W34', 'Formeln', 'formel'), F('P13', 'Symbole', 'stern', null, { material: 'icons', verborgen: true }),
       F('W30', 'Bausteine', 'bausteine'), B('kasten.einfuegen', 'Baustein (Kasten)', 'kasten'), B('sonderzeichen.zeigen', 'Sonderzeichen', 'omega'),
-      B('autotext.einfuegen', 'Textbaustein einfügen', 'textbaustein'), B('autotext.zeigen', 'Textbausteine verwalten', 'ordner'), B('vault.suche', 'Im Vault suchen', 'suche'),
+      B('autotext.einfuegen', 'Textkürzel einfügen', 'textbaustein'), B('autotext.zeigen', 'Textkürzel verwalten', 'ordner'), B('vault.suche', 'Im Vault suchen', 'suche'),
       F('P14', 'Video und Audio', 'video'), F('P15', 'Links', 'verbindung'), F('W27', 'Bildbeschriftung', 'beschriftung') ] },
     { id: 'material', name: 'Material', verborgen: true, teile: [
       M('fotos', 'Fotos', 'bild', true), M('illustrationen', 'Illustrationen', 'pinsel'), M('icons', 'Icons', 'stern', true), M('piktogramme', 'Piktogramme', 'sprechblase', true),

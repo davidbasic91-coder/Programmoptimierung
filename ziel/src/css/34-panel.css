@@ -81,7 +81,7 @@
 .lw-panel-kopfzeile{margin:2px 3px 0;font-size:13px;line-height:18px;font-weight:700;color:var(--text)}
 #lw-panel #lw-panel-inhalt .lw-feld-reihe{grid-template-columns:minmax(0,1fr)}
 #lw-panel-inhalt .lw-kachel.lw-feldgruppe{padding:9px 8px}
-#lw-panel-inhalt .lw-segment>button{padding:5px 1px;font-size:11.5px;letter-spacing:-.01em}
+#lw-panel-inhalt .lw-segment>button{flex:1 1 auto;padding:5px 1px;font-size:12px;letter-spacing:-.01em}
 #lw-panel-inhalt .lw-feld.lw-paar{grid-template-columns:minmax(0,1fr);gap:var(--a1)}
 #lw-panel-inhalt p,#lw-panel-inhalt .lw-text-leise{overflow-wrap:anywhere}
 /* Reiter «Claude-Hilfen»: je Hilfe eine Zeile zum Anklicken */

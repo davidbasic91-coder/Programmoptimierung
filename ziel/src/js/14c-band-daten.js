@@ -383,7 +383,7 @@
           {
             stapel: [
               T({ b: 'kasten.einfuegen', gr: 'k', kurz: 'Kasten', taste: 'K' }),
-              T({ b: 'autotext.einfuegen', gr: 'k', kurz: 'Textbaustein', taste: 'TB' }),
+              T({ b: 'autotext.einfuegen', gr: 'k', kurz: 'Textkürzel', taste: 'TB' }),
               T({ b: 'autotext.zeigen', gr: 'k', kurz: 'Verwalten', taste: 'TV' })
             ]
           }
