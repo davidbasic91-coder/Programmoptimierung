@@ -198,7 +198,7 @@ function MARKIERE(a) {
 /* Modell ohne wechselnde Felder, als Text */
 const MODELL = () => { const d = JSON.parse(JSON.stringify(LW.zustand.doc)); delete d.geaendert; return JSON.stringify(d); };
 const VERLAUF = () => LW.verlaufStand().rueck;
-const ZV_SPANS = () => Array.prototype.map.call(document.querySelectorAll('.lw-seite span[data-zv]'), e => e.getAttribute('data-zv') + ':' + e.textContent);
+const ZV_SPANS = () => Array.prototype.map.call(document.querySelectorAll('#lw-seiten .lw-seite span[data-zv]'), e => e.getAttribute('data-zv') + ':' + e.textContent);
 
 /* ================= U2c-1 ================= */
 async function u2c_1(browser, ziel) {
