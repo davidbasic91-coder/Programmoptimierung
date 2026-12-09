@@ -10,6 +10,7 @@ Alle Befehle im Ordner `ziel/`. Gebraucht werden Python 3, Node und Playwright m
 | Prüfskript mit Tests | `LW_TESTS=1 sh pruefen.sh` | Exit 0 |
 | Ein Browser-Test | `node tests/browser/test-export.js` | eine Zeile «ok …», Exit 0 |
 | Ohne Neubau | `LW_KEIN_BAU=1 node tests/browser/test-start.js` | wie oben |
+| Grösse und Ladezeit | `node tests/messen.js` (nach dem Bauen; optional Anzahl Läufe) | eine JSON-Zeile mit `bytes`, `sha`, `laeufe`, `median` (Kriterien 5 und 6 der SPEC) |
 
 ## Aufbau
 - `privat/`: 42 Node-Tests ohne Browser, unverändert aus dem privaten Repo übernommen (siehe `privat/LIESMICH.md`).
@@ -19,8 +20,10 @@ Alle Befehle im Ordner `ziel/`. Gebraucht werden Python 3, Node und Playwright m
   - `test-speichern.js`: Speichern, Seite neu laden, wieder öffnen; voller Speicher (TEST-06)
   - `test-import.js`: Word, PowerPoint und HTML über den echten Dateiwähler; kaputte Datei (TEST-09)
   - `test-export.js`: PDF, Word und PowerPoint mit Inhaltsprüfung statt Dateigrösse (TEST-10)
+  - `test-u1a.js`: Lernpfad-HTML übernehmen: ein Klick «Frei gestalten», «Anders übernehmen …», Dialog ohne `LW.lpFrei` (U1a, UX-01)
   - `test-kombi.js`: Kombinations-Rauchtest, Grundgerüst (IDEE-Q09)
 - `proben/`: Testdateien. Die Word- und die PowerPoint-Probe entstehen beim Lauf im Browser (`erzeuge.js`), damit keine Binärdateien im Repo liegen.
+- `messen.js`: Grösse von `neu/index.html` und Ladezeit `load` (Median), Aufruf siehe Tabelle. Ladezeit nur vorher/nachher in derselben Sitzung vergleichen.
 - `hilfen.js`: gemeinsames Gerüst (Bau, Server, Browser, Prüfungen, Warten auf Zustände statt fester Wartezeiten, TEST-22).
 - `abnahme-a/` (von A, Issue #17): Abnahmeprüfungen für die Reviews. Sie laufen nicht in `alle.sh`, weil sie vor ihrem Paket absichtlich rot sind (z. B. `tippen-gross.js` bis P1). Aufruf siehe `abnahme-a/LIESMICH.md`.
 
