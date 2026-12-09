@@ -27,16 +27,16 @@ H.fuehreAus(async t => {
     var kopie = F.bekanntRahmen(); kopie.zerstoert = 1;
     var fr = { id: 'x', typ: 'bild', medienId: 'm', testfeld_zz: 1 }, fb = { id: 'x', typ: 'bild', medienId: 'm', blocktest_zz: 1 };
     return { da: true, fehlR, fehlB, vorher, nachher: Object.keys(nach).length, hatNeu: !!nach.testfeld_zz, hatBlock: !!nachB.blocktest_zz,
-      kopieSchuetzt: !F.bekanntRahmen().zerstoert, grundfelderR: ['id', 'typ', 'x', 'y', 'b', 'h', 'medienId'].every(k => r[k]), grundfelderB: ['id', 'typ', 'medienId', 'ausrichtung', 'beschriftung'].every(k => b[k]),
+      kopieSchuetzt: !F.bekanntRahmen().zerstoert, grund: LW.bilder.fremd({ id: 'r', typ: 'bild', platzhalter: null, rolle: 'frei', bloecke: [], x: 1, y: 1, b: 1, h: 1, drehung: 5, alt: 'a', link: 'l', fassung: 'lern', medienId: 'm', dekorativ: false, material: 1, quelle: 1 }, false) === null && LW.bilder.fremd({ id: 'b', typ: 'bild', medienId: 'm', alt: '', dekorativ: false, b: 1, v: 1, ausrichtung: null, beschriftung: 'x', fassung: 'lern', material: 1, quelle: 1 }, true) === null,
       fremdR: LW.bilder.fremd(fr, false), fremdB: LW.bilder.fremd(fb, true) };
   }, { R: RAHMEN_FELDER, B: BLOCK_FELDER });
-  t.bekannt('IDEE-Q08', 'LW.felder ist im Kern vorhanden', reg.da, reg);
+  t.pruefe('LW.felder (Feldregister) ist im Kern vorhanden', reg.da, reg);
   /* LW.felder gehört schon den Ausfüllfeldern (36-felder.js, lädt nach dem Kern und weist LW.felder neu zu): beides muss nebeneinander bestehen. */
   t.pruefe('LW.felder: Ausfüllfelder (alle, einfuegen, bearbeiten, hinweise) bleiben erhalten', await t.lw(() => !!(LW.felder && LW.felder.alle && LW.felder.einfuegen && LW.felder.bearbeiten && LW.felder.hinweise)));
   if (reg.da) {
     t.pruefe('LW.felder: alle Standardfelder der Rahmen registriert', reg.fehlR.length === 0, reg.fehlR);
     t.pruefe('LW.felder: Blockfelder umbruch und davor registriert', reg.fehlB.length === 0, reg.fehlB);
-    t.pruefe('LW.felder: Grundfelder von Rahmen und Block bleiben bekannt', reg.grundfelderR && reg.grundfelderB, reg);
+    t.pruefe('Bildwerkzeuge: Grundfelder von Rahmen und Block gelten weiter als bekannt', reg.grund, reg);
     t.pruefe('LW.felder: registriereRahmen/-Block nehmen Liste und Einzelnamen, doppelt ist harmlos', reg.hatNeu && reg.hatBlock && reg.nachher === reg.vorher + 1, reg);
     t.pruefe('LW.felder: bekanntRahmen() gibt eine Kopie (Aussen kann das Register nicht verändern)', reg.kopieSchuetzt, reg);
     t.pruefe('LW.felder: nachträglich angemeldetes Feld gilt in LW.bilder.fremd als bekannt', reg.fremdR === null && reg.fremdB === null, reg);
@@ -52,9 +52,9 @@ H.fuehreAus(async t => {
       muster: LW.bilder.fremd({ id: 'r1', typ: 'bild', platzhalter: false, rolle: null, bloecke: [], x: 0, y: 0, b: 1, h: 1, medienId: 'm', vonMuster: 'x', eigen: ['b'], geloest: false }, false),
       umbruch: LW.bilder.fremd({ id: 'b1', typ: 'bild', medienId: 'm', umbruch: { seiteVorher: true } }, true) };
   }, { R: RAHMEN_FELDER, B: BLOCK_FELDER });
-  t.bekannt('BUG-10', 'Freies Bild mit Standardfeldern anderer Module (Umfluss, Stil, Spiegelung, Ebene …) gilt nicht als fremd', fr.rot.length === 0 && fr.alleRahmen === null, fr);
-  t.bekannt('SONST-Q04', 'Bildblock mit umbruch/davor gilt nicht als fremd', fr.blockRot.length === 0 && fr.umbruch === null, fr);
-  t.bekannt('SONST-Q04', 'Bildrahmen aus dem Muster (vonMuster, eigen, geloest) gilt nicht als fremd', fr.muster === null, fr.muster);
+  t.pruefe('Freies Bild mit Standardfeldern anderer Module (Umfluss, Stil, Spiegelung, Ebene …) gilt nicht als fremd', fr.rot.length === 0 && fr.alleRahmen === null, fr);
+  t.pruefe('Bildblock mit umbruch/davor gilt nicht als fremd', fr.blockRot.length === 0 && fr.umbruch === null, fr);
+  t.pruefe('Bildrahmen aus dem Muster (vonMuster, eigen, geloest) gilt nicht als fremd', fr.muster === null, fr.muster);
   t.pruefe('Feld mit Wert null oder fehlend zählt nicht (wie bisher)', await t.lw(() => LW.bilder.fremd({ id: 'r', typ: 'bild', medienId: 'm', umfluss: null, zzz: null }, false) === null));
 
   // 3) Kriterium 3: echte Fremdtypen bleiben geschützt (Negativtest)
@@ -70,7 +70,7 @@ H.fuehreAus(async t => {
   }, FREMD);
   Object.keys(FREMD).forEach(k => {
     t.pruefe('«' + k + '» bleibt fremd (Rahmen und Block)', neg[k].rahmen === k && neg[k].block === k, neg[k]);
-    t.bekannt('BUG-10', '«' + k + '» bleibt fremd, auch gemischt mit Standardfeldern (die Standardfelder werden nicht gemeldet)', neg[k].gemischt === k, neg[k]);
+    t.pruefe('«' + k + '» bleibt fremd, auch gemischt mit Standardfeldern (die Standardfelder werden nicht gemeldet)', neg[k].gemischt === k, neg[k]);
   });
   // und: ein unbekanntes Zusatzfeld sperrt weiterhin
   t.pruefe('Unbekanntes Zusatzfeld sperrt weiterhin', await t.lw(() => LW.bilder.fremd({ id: 'r', typ: 'bild', medienId: 'm', irgendwas: 1 }, false) === 'irgendwas'));
@@ -112,8 +112,7 @@ H.fuehreAus(async t => {
       return { fremd, ok1, zugeschnitten: m1 !== m0 && b1 < 60, ok2, gedreht: m2 !== m1, ok3, ersetzt: m3 !== m2, menue, dialogNeu: document.querySelectorAll('[role=dialog]').length > offen0, dialogText: (document.querySelector('[role=dialog]') || {}).textContent };
     }, id);
     const klar = r.zugeschnitten && r.gedreht && r.ersetzt && r.menue.includes('Zuschneiden …') && r.menue.includes('Nach rechts drehen') && r.dialogNeu;
-    t.bekannt(i === 3 ? 'SONST-Q04' : 'BUG-10', 'Freies Bild Fall ' + i + ': Zuschneiden, Drehen, Ersetzen, Rechtsklick, Doppelklick', klar, { fehlt: r.fehlt, fremd: r.fremd, ok: [r.ok1, r.ok2, r.ok3], menue: r.menue.length, dialogNeu: r.dialogNeu });
-    await t.lw(() => { document.querySelectorAll('[role=dialog]').forEach(d => { var k = d.querySelector('button'); }); });
+    t.pruefe('Freies Bild Fall ' + i + ': Zuschneiden, Drehen, Ersetzen, Rechtsklick, Doppelklick', klar, { fehlt: r.fehlt, fremd: r.fremd, ok: [r.ok1, r.ok2, r.ok3], menue: r.menue.length, dialogNeu: r.dialogNeu });
     await t.page.keyboard.press('Escape');
   }
 
@@ -125,5 +124,5 @@ H.fuehreAus(async t => {
     var f = LW.block('bbl1');
     return { fremd, ok, gedreht: !!f && f.block.medienId !== m0 };
   });
-  t.bekannt('SONST-Q04', 'Bildblock mit umbruch: Drehen funktioniert', bl.ok === true && bl.gedreht, bl);
+  t.pruefe('Bildblock mit umbruch: Drehen funktioniert', bl.ok === true && bl.gedreht, bl);
 }, 'Bildwerkzeuge und Feldregister (F1)');
