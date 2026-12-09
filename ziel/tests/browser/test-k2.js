@@ -50,11 +50,11 @@ H.fuehreAus(async t => {
   });
   for (const k of ['muster', 'story', 'svg']) {
     const was = { muster: 'Muster-Bild (PNG)', story: 'Story-Bild', svg: 'Lernpfad-SVG' }[k];
-    (k === 'story' ? t.pruefe : t.bekannt.bind(t, 'SONST-Q03'))('Nach Leeren und Laden: ' + was + ' sichtbar (Medium da)', !!neu.geladen[k], neu);
-    (k === 'story' ? t.pruefe : t.bekannt.bind(t, 'BUG-05'))('Nach Leeren und Laden: ' + was + ' unter neuer Kennung', !!neu.ref[k] && neu.ref[k] !== alt[k], { alt: alt[k], neu: neu.ref[k] });
+    t.pruefe('Nach Leeren und Laden: ' + was + ' sichtbar (Medium da)', !!neu.geladen[k], neu);
+    t.pruefe('Nach Leeren und Laden: ' + was + ' unter neuer Kennung', !!neu.ref[k] && neu.ref[k] !== alt[k], { alt: alt[k], neu: neu.ref[k] });
   }
-  t.bekannt('SONST-01', 'SVG bleibt SVG und ist bereinigt (kein Skript, kein onload/onclick)', !!neu.geladen.svg && neu.geladen.svg.typ === 'image/svg+xml' && /<svg/.test(neu.geladen.svg.text) && !/script|onload|onclick|alert/i.test(neu.geladen.svg.text), neu.geladen.svg);
-  t.bekannt('SONST-01', 'SVG behält Inhalt und Namensraum', !!neu.geladen.svg && /<rect/.test(neu.geladen.svg.text) && /xmlns="http:\/\/www\.w3\.org\/2000\/svg"/.test(neu.geladen.svg.text), neu.geladen.svg);
+  t.pruefe('SVG bleibt SVG und ist bereinigt (kein Skript, kein onload/onclick)', !!neu.geladen.svg && neu.geladen.svg.typ === 'image/svg+xml' && /<svg/.test(neu.geladen.svg.text) && !/script|onload|onclick|alert/i.test(neu.geladen.svg.text), neu.geladen.svg);
+  t.pruefe('SVG behält Inhalt und Namensraum', !!neu.geladen.svg && /<rect/.test(neu.geladen.svg.text) && /xmlns="http:\/\/www\.w3\.org\/2000\/svg"/.test(neu.geladen.svg.text), neu.geladen.svg);
 
   /* ---------- 2. Typfilter: GIF, WebP, SVG beim Einlesen; Unbekanntes bleibt draussen ---------- */
   const tf = await t.lw(svgRoh => {
@@ -67,9 +67,9 @@ H.fuehreAus(async t => {
     var r = LW.projektPruefen(JSON.stringify(f)), m = r._medien || {};
     return { schluessel: Object.keys(m).sort(), svg: m.s ? atob(m.s.b64) : null };
   }, SVG_ROH);
-  t.bekannt('SONST-01', 'Typfilter: GIF, WebP und SVG kommen durch', ['g', 'w', 's'].every(k => tf.schluessel.includes(k)), tf);
+  t.pruefe('Typfilter: GIF, WebP und SVG kommen durch', ['g', 'w', 's'].every(k => tf.schluessel.includes(k)), tf);
   t.pruefe('Typfilter: BMP und HTML bleiben draussen', !tf.schluessel.includes('x') && !tf.schluessel.includes('h'), tf);
-  t.bekannt('SONST-01', 'Typfilter: SVG beim Einlesen bereinigt', tf.svg != null && !/script|onload|onclick/i.test(tf.svg), tf.svg);
+  t.pruefe('Typfilter: SVG beim Einlesen bereinigt', tf.svg != null && !/script|onload|onclick/i.test(tf.svg), tf.svg);
   // SVG, das sich nicht bereinigen lässt (kein SVG): wird nicht übernommen
   const kaputt = await t.lw(() => {
     var d = JSON.parse(JSON.stringify(LW.zustand.doc));
@@ -85,15 +85,15 @@ H.fuehreAus(async t => {
     var liste = [], medien = await LW.medien.alleVon(d, liste);
     return { liste, anzahl: Object.keys(medien).length };
   });
-  t.bekannt('SONST-Q21', 'alleVon meldet das fehlende Medium', Array.isArray(fehl.liste) && fehl.liste.length === 1 && fehl.liste[0] === 'm-gibt-es-nicht', fehl);
-  t.bekannt('SONST-Q21', 'alleVon liefert die vorhandenen Medien weiter', fehl.anzahl === 3, fehl);
+  t.pruefe('alleVon meldet das fehlende Medium', Array.isArray(fehl.liste) && fehl.liste.length === 1 && fehl.liste[0] === 'm-gibt-es-nicht', fehl);
+  t.pruefe('alleVon liefert die vorhandenen Medien weiter', fehl.anzahl === 3, fehl);
   await H.download(t, 'projekt.speichern');
   await t.warte(() => /1 Bild fehlt|1 Medium fehlt|fehlt in der Ablage|fehlen/.test(document.body.innerText), null, 8000).catch(() => {});
-  t.bekannt('SONST-Q21', 'Speichern meldet fehlende Medien in der Oberfläche', /(1 (Bild|Medium)|Ein (Bild|Medium)) (fehlt|konnte)|fehlen/.test(await p.locator('body').innerText()), 'Text im Seitentext nicht gefunden');
+  t.pruefe('Speichern meldet fehlende Medien in der Oberfläche', /(1 (Bild|Medium)|Ein (Bild|Medium)) (fehlt|konnte)|fehlen/.test(await p.locator('body').innerText()), 'Text im Seitentext nicht gefunden');
 
   /* ---------- 4. Grösse beim Speichern (SONST-Q08) ---------- */
   const g0 = await t.lw(() => LW.projektGrenze ? { klar: LW.projektGrenze.klar, geschuetzt: LW.projektGrenze.geschuetzt } : null);
-  t.bekannt('SONST-Q08', 'Grenzen als Schnittstelle da: 40 MB und 54 MB', !!g0 && g0.klar === 40 * 1048576 && g0.geschuetzt === 54 * 1048576, g0);
+  t.pruefe('Grenzen als Schnittstelle da: 40 MB und 54 MB', !!g0 && g0.klar === 40 * 1048576 && g0.geschuetzt === 54 * 1048576, g0);
   if (g0) {
     await t.lw(() => { LW.projektGrenze.klar = 2000; });
     await t.lw(() => { window.__dl = 0; var alt = LW.herunterladen; window.__dlAlt = alt; LW.herunterladen = function () { window.__dl++; return Promise.resolve(true); }; LW.fuehreAus('projekt.speichern'); });
@@ -119,8 +119,6 @@ H.fuehreAus(async t => {
     await t.warte(() => /zu gross/.test(document.body.innerText), null, 20000).catch(() => {});
     t.pruefe('Laden nutzt dieselbe Grenze (Datei grösser: «zu gross»)', /zu gross/.test(await p.locator('body').innerText()));
     await t.lw(() => { LW.projektGrenze.klar = 40 * 1048576; });
-  } else {
-    t.bekannt('SONST-Q08', 'Speichern warnt bei Dateien über der Lesegrenze (Grenze nicht prüfbar: LW.projektGrenze fehlt)', false);
   }
 
   /* ---------- 5. Original 1:1 (htmldossier) als Projektdatei (TEST-13) ---------- */
@@ -132,13 +130,13 @@ H.fuehreAus(async t => {
   await t.lw(() => { var fd = document.querySelector('.lw-hd-rahmen').contentDocument; fd.querySelector('p').textContent = 'Zweiter Absatz GEAENDERT-K2'; fd.dispatchEvent(new Event('input', { bubbles: true })); });
   const dd = await H.download(t, 'projekt.speichern');
   const od = JSON.parse(dd.bytes.toString('utf8'));
-  t.bekannt('TEST-13', 'htmldossier: Projektdatei enthält art, html und keine Seiten', od.doc && od.doc.art === 'htmldossier' && typeof od.doc.html === 'string' && Array.isArray(od.doc.seiten) && od.doc.seiten.length === 0, od.doc && Object.keys(od.doc));
-  t.bekannt('TEST-13', 'htmldossier: ungespeicherte Änderung aus dem Rahmen ist in der Datei', od.doc && /GEAENDERT-K2/.test(od.doc.html || ''), od.doc && (od.doc.html || '').slice(0, 200));
+  t.pruefe('htmldossier: Projektdatei enthält art, html und keine Seiten', od.doc && od.doc.art === 'htmldossier' && typeof od.doc.html === 'string' && Array.isArray(od.doc.seiten) && od.doc.seiten.length === 0, od.doc && Object.keys(od.doc));
+  t.pruefe('htmldossier: ungespeicherte Änderung aus dem Rahmen ist in der Datei', od.doc && /GEAENDERT-K2/.test(od.doc.html || ''), od.doc && (od.doc.html || '').slice(0, 200));
   const dpfad = path.join(ordner, 'dossier.lernwerk.json'); fs.writeFileSync(dpfad, dd.bytes);
   await t.lw(() => LW.htmlDossier.schliessen(true));
   await H.dateiUebergeben(t, 'projekt.laden', dpfad);
   let offen = true; try { await t.warte(id => LW.htmlDossier.offen() && LW.htmlDossier.offen().id !== id, dossierId, 20000); } catch (e) { offen = false; }
-  t.bekannt('TEST-13', 'htmldossier: Projektdatei lässt sich wieder öffnen', offen, await t.lw(() => document.body.innerText.slice(0, 300)));
+  t.pruefe('htmldossier: Projektdatei lässt sich wieder öffnen', offen, await t.lw(() => document.body.innerText.slice(0, 300)));
   if (offen) {
     const r = await t.lw(() => { var d = LW.htmlDossier.offen(); return { art: d.art, seiten: d.seiten.length, seitenZahl: d.seitenZahl, html: d.html, titel: d.titel }; });
     t.pruefe('htmldossier geladen: Art, 2 Seiten, Text da', r.art === 'htmldossier' && r.seiten === 0 && r.seitenZahl === 2 && /GEAENDERT-K2/.test(r.html) && /Hallo Original/.test(r.html), r);
@@ -153,9 +151,9 @@ H.fuehreAus(async t => {
     var fehler = null; try { LW.projektPruefen(JSON.stringify({ format: 'lernwerkzeug', v: 2, doc: { v: 2, id: 'fremd', art: 'htmldossier', titel: 'F', seiten: [] } })); } catch (e) { fehler = e.message; }
     return { art: mit.art, html: mit.html, id: mit.id, fehler, ladefehler: mit.fehler };
   });
-  t.bekannt('TEST-13', 'Fremdes htmldossier: Skript und Ereignisse entfernt', fremd.art === 'htmldossier' && !/evil|onerror|<script/i.test(fremd.html) && /ok/.test(fremd.html), fremd.html);
-  t.bekannt('TEST-13', 'Fremdes htmldossier: neue Kennung', fremd.id !== 'fremd', fremd.id);
-  t.bekannt('TEST-13', 'htmldossier ohne html: klare Fehlermeldung', typeof fremd.fehler === 'string' && /Original|HTML|Dossier/.test(fremd.fehler), fremd.fehler);
+  t.pruefe('Fremdes htmldossier: Skript und Ereignisse entfernt', fremd.art === 'htmldossier' && !/evil|onerror|<script/i.test(fremd.html) && /ok/.test(fremd.html), fremd.html);
+  t.pruefe('Fremdes htmldossier: neue Kennung', fremd.id !== 'fremd', fremd.id);
+  t.pruefe('htmldossier ohne html: klare Fehlermeldung', typeof fremd.fehler === 'string' && /Original|HTML|Dossier/.test(fremd.fehler), fremd.fehler);
   // Gewöhnliche Dokumente ohne Seiten bleiben ein Fehler
   const ohneSeiten = await t.lw(() => { try { LW.projektPruefen(JSON.stringify({ format: 'lernwerkzeug', v: 2, doc: { v: 2, art: 'dokument', titel: 'x', seiten: [] } })); return null; } catch (e) { return e.message; } });
   t.pruefe('Dokument ohne Seiten bleibt ein Fehler', /keine Seiten/.test(ohneSeiten || ''), ohneSeiten);

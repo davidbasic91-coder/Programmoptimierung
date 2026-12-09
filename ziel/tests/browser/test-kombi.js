@@ -59,7 +59,7 @@ H.fuehreAus(async t => {
     return { mitgenommen: !!medien[mid], verweisNeu: neuId !== mid };
   });
   t.pruefe('Projektdatei: Musterbild kommt in die Datei', pj.mitgenommen, pj);
-  t.bekannt('SONST-Q03', 'Projektdatei: Musterbild zeigt nach dem Übernehmen auf die neue Kennung', pj.verweisNeu, pj);
+  t.pruefe('Projektdatei: Musterbild zeigt nach dem Übernehmen auf die neue Kennung', pj.verweisNeu, pj);
 
   // Modell 2 und Export-Fassung: laufen ohne Fehler, Invarianten halten
   const v2 = await t.lw(new Function(`var inv = ${inv}; var d = LW.alsV2 ? LW.alsV2(LW.zustand.doc) : null; var f = LW.fassung.fuerExport(LW.zustand.doc);
