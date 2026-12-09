@@ -83,9 +83,10 @@
 
   /* ---------- Toast ----------
      ui.toast(text, art, opt): art 'ok' | 'hinweis' | 'fehler'.
-       opt.knoepfe: [{ text, aktion }]; opt.dauer in ms (gilt immer, wenn gesetzt); opt.bleibt: true = bleibt, bis man sie schliesst.
+       opt.knoepfe: [{ text, aktion }]; opt.dauer in ms (gilt, wenn gesetzt, ausser bei Knöpfen); opt.bleibt: true = bleibt, bis man sie schliesst.
      Dauer (C6): 5 s + 60 ms je Zeichen, höchstens 12 s. Die Uhr steht still, solange die Maus darüber ist oder der Fokus darin steht.
-     Fehler und Meldungen mit Knöpfen bleiben stehen, bis man sie schliesst (kleiner Knopf «Meldung schliessen»), ausser opt.dauer ist gesetzt.
+     Meldungen mit Knöpfen bleiben immer stehen, bis man sie schliesst (kleiner Knopf «Meldung schliessen»), auch mit opt.dauer (A1b, SONST-Q32):
+     Wer den Knopf mit der Tastatur sucht (F6, 19c-bereichssprung.js), findet ihn noch. Fehler bleiben stehen, ausser opt.dauer ist gesetzt.
      Höchstens MAX_TOASTS Meldungen gleichzeitig: die älteste geht dann. Das Element hat t.lwWeg(sofort) zum Wegnehmen. */
   var MAX_TOASTS = 5;
   ui.toast = function (text, art, opt) {
@@ -96,7 +97,7 @@
     var sorte = art === 'fehler' || art === 'hinweis' ? art : 'ok';
     var knoepfe = Array.isArray(opt.knoepfe) ? opt.knoepfe.filter(function (k) { return k && k.text; }) : [];
     var dauer = typeof opt.dauer === 'number' && opt.dauer > 0 ? opt.dauer : 0;
-    var bleibt = !dauer && (opt.bleibt === true || sorte === 'fehler' || knoepfe.length > 0);
+    var bleibt = knoepfe.length > 0 || (!dauer && (opt.bleibt === true || sorte === 'fehler'));
     /* Sandglas-Pille mit dunkler Schrift; Fehler in Bordeaux. Jede Art hat ihr Symbol (nicht nur die Farbe unterscheidet). */
     var t = el('div', { class: 'lw-toast lw-toast--' + (art || 'ok') + ' lw-glas' + (sorte === 'fehler' ? '' : ' lw-glas--sand') + (ruhig() ? '' : ' lw-herein'), role: art === 'fehler' ? 'alert' : 'status' },
       [ui.sym(opt.symbol || (sorte === 'ok' ? 'haken' : sorte === 'hinweis' ? 'hilfe' : 'warnung')), el('span', { class: 'lw-toast-text', text: text })]);

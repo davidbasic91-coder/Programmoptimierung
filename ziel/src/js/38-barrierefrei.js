@@ -100,6 +100,8 @@
     var pres = doc.art === 'praesentation';
     var seiten = Array.isArray(doc.seiten) ? doc.seiten : [];
     var vorl = doc.vorlagen || {};
+    function werteVon(id) { return typeof LW.vorlageWerte === 'function' ? LW.vorlageWerte(doc, id) : vorl[id]; }
+    function farbeVon(wert) { return typeof LW.farbe === 'function' ? LW.farbe(doc, wert, wert) : wert; }   // nicht auflösbar: der Wert selbst (z. B. '#FF9', wie bisher)
     function melde(regel, art, seite, i, text, hilfe, block, aktion, schluessel) {
       var vorne = i >= 0 ? seitenName(doc, i) + ': ' : '';
       var x = { regel: regel, art: art, text: vorne + text, hilfe: hilfe, seitenId: seite ? seite.id : (seiten[0] && seiten[0].id), id: 'bf-' + regel + '-' + (block ? block.id : (seite ? seite.id : 'doc')) + (schluessel ? '-' + schluessel : '') };
@@ -189,7 +191,8 @@
           }
 
           if (istAbsatz(b)) {
-            var text = textVon(b.html), v = vorl[b.vorlage];
+            /* BUG-13 (A1b): Werte der Vorlage mit Basis aufgelöst (abgeleitete Vorlagen erben Grösse und Farbe), Farbe aus Rolle oder Ton ('@akzent', '~ton') */
+            var text = textVon(b.html), v = werteVon(b.vorlage), vFarbe = v ? farbeVon(v.farbe) : null;
             /* Regel 3: Überschriften */
             var eb = ebeneVon(doc, b);
             if (eb > 0) {
@@ -209,7 +212,7 @@
               }
               /* Regel 7: Kontrast der Textfarbe */
               var k1 = 'v-' + b.vorlage;
-              var kr = B.kontrast(v.farbe, '#FFFFFF'), grenze = gross(v) ? 3 : 4.5;
+              var kr = B.kontrast(vFarbe, '#FFFFFF'), grenze = gross(v) ? 3 : 4.5;
               if (kr != null && kr < grenze && !kontrastGemeldet[k1]) {
                 merkeKontrast(k1);
                 melde('kontrast-text', 'muss', s, i, 'Die Textfarbe der Formatvorlage «' + v.name + '» hat auf Weiss nur den Kontrast ' + zahl(kr) + ':1 (nötig: ' + (grenze === 3 ? '3' : '4.5') + ':1).', 'Wähle eine dunklere Textfarbe für diese Formatvorlage.', b, AKTION_VORL, b.vorlage);
@@ -229,7 +232,7 @@
               while ((mm = rm.exec(String(b.html || '')))) {
                 var mf = MARKER[mm[1].toLowerCase()]; if (!mf) continue;
                 var k3 = 'm-' + b.vorlage + '-' + mm[1].toLowerCase();
-                var kr3 = B.kontrast(v.farbe, mf);
+                var kr3 = B.kontrast(vFarbe, mf);
                 if (kr3 != null && kr3 < grenze && !kontrastGemeldet[k3]) {
                   merkeKontrast(k3);
                   melde('kontrast-marker', 'sollte', s, i, 'Die Textfarbe der Formatvorlage «' + v.name + '» hat auf dem Textmarker «' + (MARKER_NAME[mm[1].toLowerCase()] || mm[1]) + '» nur den Kontrast ' + zahl(kr3) + ':1 (nötig: ' + (grenze === 3 ? '3' : '4.5') + ':1).', 'Nimm eine dunklere Textfarbe oder einen anderen Textmarker.', b, null, k3);
