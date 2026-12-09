@@ -674,6 +674,27 @@ async function u20(browser, ziel) {
 }
 
 /* ================= Lauf ================= */
+/* U2d-21 (Nachtrag 9.12.2026, Fund von B im Vorab-Gegenlesen): Echtes Excel-HTML trägt «mso-»; damit darf der Word-Modus der Säuberung
+   die direkten Stile einer Zelle (Farbe, Schriftgrösse, Schriftart am span) nicht stehen lassen (SPEC Ziel 2: Zellformate aus Excel fallen weg). */
+async function u21(browser, ziel) {
+  const t = await oeffne(browser, ziel.url);
+  try {
+    await neuesDok(t, 'U2d-21');
+    const html = '<html xmlns:x="urn:schemas-microsoft-com:office:excel"><head><style>td{mso-number-format:General;}</style></head><body><table>' +
+      '<tr><td><span style="color:#FF0000;font-size:14pt;font-family:Arial">Rot</span></td><td style="background:#FFFF00;mso-number-format:General">Gelb</td></tr>' +
+      '<tr><td><font color="#00FF00" face="Arial">Gruen</font></td><td>Ende</td></tr></table></body></html>';
+    await einfuegen(t, html);
+    const r = await t.lw(() => {
+      var b = __U.tab()[0]; if (!b) return null;
+      var zellen = []; b.zeilen.forEach(z => z.forEach(c => { if (c && !c.weg) zellen.push(c.html || ''); }));
+      return { zellen, stil: zellen.filter(h => /style=|data-fmt|color|font-family|font-size|<font/i.test(h)) };
+    });
+    if (!r) return { ok: false, text: 'keine Tabelle im Modell' };
+    const texte = r.zellen.map(h => h.replace(/<[^>]+>/g, '')).join('|');
+    const ok = r.stil.length === 0 && texte === 'Rot|Gelb|Gruen|Ende';
+    return { ok, text: r.zellen.length + ' Zellen, Texte «' + texte + '»; Zellen mit Stil aus Excel: ' + r.stil.length + (r.stil.length ? ' («' + r.stil.join('» / «').slice(0, 220) + '»)' : '') };
+  } finally { await t.ctx.close(); }
+}
 const KRITERIEN = [
   ['U2d-1', 'Grundfall: ein Block «tabelle» 2×2 mit den vier Texten', u1],
   ['U2d-2', 'DOM: eine table.lw-tabelle mit 4 Zellen, kein U+2003', u2],
@@ -694,7 +715,8 @@ const KRITERIEN = [
   ['U2d-17', 'Exporte: Word 1 Tabelle 2×2, PDF-Text «Anna» und «5»', u17],
   ['U2d-18', 'Beschriftung: Meldungen von LW.barrierefrei.pruefe wie gelesen', u18],
   ['U2d-19', 'Grosse Tabelle 100×12 in höchstens 10 s', u19],
-  ['U2d-20', 'Massstab (Teilmessung): .bloecke-Zähler nicht über Grundwert (Wächter)', u20]
+  ['U2d-20', 'Massstab (Teilmessung): .bloecke-Zähler nicht über Grundwert (Wächter)', u20],
+  ['U2d-21', 'Excel-Zellformate (Farbe, Schrift am span, font) fallen weg', u21]
 ];
 (async () => {
   const t0 = Date.now(), nur = (process.env.LW_NUR || '').split(',').map(x => x.trim()).filter(Boolean);
