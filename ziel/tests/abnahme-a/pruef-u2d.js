@@ -509,7 +509,7 @@ async function u13(browser, ziel) {
     const e = await einfuegen(t, html);
     const r = await t.lw(() => { var b = __U.tab()[0]; return b ? { h: b.zeilen[0][0].html, zellen: b.zeilen.reduce((a, z) => a + z.filter(c => !c.weg).length, 0), zeilen: b.zeilen.length, sp: b.spalten.length } : null; });
     if (!r) return { ok: false, text: 'keine Tabelle im Modell' };
-    const ok = r.zellen === 4 && r.zeilen === 2 && r.sp === 2 && /Eins\s*<br\s*\/?>\s*Zwei/.test(r.h) && !/EinsZwei/.test(r.h.replace(/<[^>]+>/g, ''));
+    const ok = r.zellen === 4 && r.zeilen === 2 && r.sp === 2 && /Eins\s*<br\s*\/?>\s*Zwei/.test(r.h) && !/EinsZwei/.test(r.h);   // Korrektur 9.12.2026: vorher wurden die Tags entfernt, «Eins<br>Zwei» galt dann fälschlich als «EinsZwei»
     return { ok, text: r.zeilen + '×' + r.sp + ' mit ' + r.zellen + ' Zellen; html der Zelle (0,0): «' + r.h.slice(0, 60) + '»' };
   } finally { await t.ctx.close(); }
 }
