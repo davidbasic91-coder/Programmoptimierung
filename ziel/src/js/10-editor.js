@@ -1271,10 +1271,14 @@
     var nurSeiten = !d.kopf && Array.isArray(d.seitenIds) ? d.seitenIds : null;   // sonst alles
     if (d.ohneRendern) { planeUeberlauf(nurSeiten); return; }
     var m = E.merkeAuswahl(), fl = document.getElementById('lw-arbeitsflaeche'), oben = fl ? fl.scrollTop : 0;
+    /* P1 (BUG-25): Steht der Fokus auf einem Knopf der Statusleiste, holt das Wiederherstellen der Auswahl ihn sonst in den Text.
+       Nur dort: Ein Klick im Band oder in einer Leiste soll den Fokus wie bisher in den Text zurückgeben (Band mit Tastatur: 14-band.js mitFokus). */
+    var fokus = document.activeElement, fokusHalten = fokus && fokus.closest && fokus.closest('#lw-status') ? fokus : null;
     if (d.kopf || !d.seitenIds) { E.zeichne(); if (fl) fl.scrollTop = oben; }
     else d.seitenIds.forEach(zeichneSeiteNeu);
     setzeVorlagenCss();
     if (!(d.marke && E.setzeAuswahl(d.marke))) E.setzeAuswahl(m);
+    if (fokusHalten && fokusHalten.isConnected && document.activeElement !== fokusHalten) fokusHalten.focus({ preventScroll: true });
     planeUeberlauf(nurSeiten);
     if (d.kopf || !d.seitenIds) folgeBreite();   // neues Format: Das Blatt passt sich wieder an die Breite an
   });
