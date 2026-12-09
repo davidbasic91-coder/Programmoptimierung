@@ -1,14 +1,33 @@
 #!/bin/sh
-# Prüft alle JS-Module auf Syntax, baut neu/index.html und legt die Testkopie ab. Aufruf: sh pruefen.sh [Zielordner der Testkopie]
+# Prüft alle JS-Module auf Syntax, CSS auf Klammern, die Vollständigkeit von REIHENFOLGE.json und den .bloecke-Zähler,
+# baut neu/index.html und legt auf Wunsch eine saubere Testkopie ab.
+# Aufruf: sh pruefen.sh [Zielordner der Testkopie]   Mit LW_TESTS=1 laufen danach alle Tests (tests/alle.sh).
 W="$(cd "$(dirname "$0")" && pwd)"; cd "$W" || exit 1
 f=0
-for j in src/js/*.js; do node --check "$j" >/dev/null 2>/tmp/lw-check.txt || { echo "SYNTAX: $j"; head -5 /tmp/lw-check.txt; f=1; }; done
+# Fehlerausgabe von node --check in eine eigene Datei, die am Ende sicher wegkommt (BUG-33, SEC-14: kein fester Pfad unter /tmp)
+LOG="$(mktemp "${TMPDIR:-/tmp}/lw-check.XXXXXX")" || exit 1
+trap 'rm -f "$LOG"' EXIT INT TERM
+for j in src/js/*.js; do node --check "$j" >/dev/null 2>"$LOG" || { echo "SYNTAX: $j"; head -5 "$LOG"; f=1; }; done
 /usr/bin/python3 -I - <<'PY'
 import re,glob,sys
 bad=0
 for p in sorted(glob.glob("src/css/*.css")):
     t=re.sub(r'/\*.*?\*/','',open(p,encoding='utf-8').read(),flags=re.S)
     if t.count("{")!=t.count("}"): print("KLAMMERN:",p,t.count("{"),t.count("}")); bad=1
+sys.exit(bad)
+PY
+[ $? -ne 0 ] && f=1
+# TEST-24: Jede Datei in src/js und src/css muss in REIHENFOLGE.json stehen (sonst fehlt sie still im Ergebnis), und jeder Eintrag muss existieren.
+/usr/bin/python3 -I - <<'PY'
+import json,glob,os,sys
+folge=json.load(open("src/REIHENFOLGE.json",encoding="utf-8"))
+drin=set(folge); bad=0
+for p in sorted(glob.glob("src/js/*.js")+glob.glob("src/css/*.css")):
+    r=os.path.relpath(p,"src").replace(os.sep,"/")
+    if r not in drin: print("REIHENFOLGE: fehlt:",r); bad=1
+for r in folge:
+    if not os.path.isfile(os.path.join("src",r)): print("REIHENFOLGE: Datei gibt es nicht:",r); bad=1
+if len(folge)!=len(drin): print("REIHENFOLGE: doppelte Einträge"); bad=1
 sys.exit(bad)
 PY
 [ $? -ne 0 ] && f=1
@@ -46,6 +65,10 @@ else:
 PY
 [ $? -ne 0 ] && f=1
 /usr/bin/python3 -I bauen.py || f=1
-if [ -n "$1" ]; then mkdir -p "$1/neu" && cp neu/index.html "$1/neu/index.html" && [ -d "$1/neu/lib" ] || cp -R original/lib original/schriften "$1/neu/" 2>/dev/null; fi
-echo "geänderte Dateien: $(diff -rq src-original src | wc -l | tr -d ' ')"
+# BUG-33: Testkopie sauber aus neu/ (index.html mit lib/, schriften/, material/), nicht aus original/
+if [ -n "$1" ]; then
+  { rm -rf "$1/neu" && mkdir -p "$1" && cp -R neu "$1/neu"; } || { echo "TESTKOPIE: konnte nicht nach $1/neu kopieren"; f=1; }
+fi
+if [ -d src-original ]; then echo "geänderte Dateien: $(diff -rq src-original src | wc -l | tr -d ' ')"; else echo "geänderte Dateien: kein Vergleich (Ordner src-original fehlt)"; fi
+if [ "$LW_TESTS" = "1" ]; then LW_KEIN_BAU=1 sh tests/alle.sh || f=1; fi
 exit $f

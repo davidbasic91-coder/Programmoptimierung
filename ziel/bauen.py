@@ -4,6 +4,9 @@ import json,pathlib,hashlib,sys,shutil
 W=pathlib.Path(__file__).resolve().parent
 src=W/"src"; folge=json.loads((src/"REIHENFOLGE.json").read_text(encoding="utf-8"))
 teile=[(src/r).read_text(encoding="utf-8") for r in folge]
+# TEST-24: Dateien, die nicht in REIHENFOLGE.json stehen, fehlen im Ergebnis. Das wird gemeldet (sh pruefen.sh bricht dann ab).
+fehlt=[p.relative_to(src).as_posix() for p in sorted(list((src/"js").glob("*.js"))+list((src/"css").glob("*.css"))) if p.relative_to(src).as_posix() not in set(folge)]
+for r in fehlt: print("WARNUNG: nicht in REIHENFOLGE.json, fehlt im Ergebnis:",r,file=sys.stderr)
 js="\n".join(t for r,t in zip(folge,teile) if r.startswith("js/"))
 if "</script" in js.lower(): sys.exit("FEHLER: '</script' kommt im JavaScript vor.")
 html="\n".join(teile).encode("utf-8")

@@ -60,9 +60,10 @@ Alle Befehle im Ordner `ziel/`. Gebraucht werden Python 3 und Node. Es wird nich
 | Eine Datei prüfen | `node --check src/js/DATEI.js` | keine Ausgabe |
 | Starten | `cd neu && python3 -m http.server 8765`, dann `http://localhost:8765/index.html` | Ansicht «Bibliothek», in der Konsole nur zwei 404 für Schriften |
 | Rauchtest | `node ../docs/etappe-1-messung/rauch.js http://localhost:8765/index.html 5` | `lw: true`, 0 `PAGEERROR`. Braucht Playwright |
+| Tests | `sh tests/alle.sh` | «== alles grün», Exit 0. Aufbau und Regeln: `tests/LIESMICH.md` |
 
 - `neu/` ist das Bauergebnis und wird nicht eingecheckt.
-- Es gibt keine automatischen Tests. Tests entstehen in Etappe 4 unter `ziel/tests/` (Playwright).
+- Tests liegen unter `ziel/tests/` (seit Etappe 4, Paket T1): Node-Tests in `privat/`, Browser-Tests in `browser/`.
 - Im Browser ohne die Laufzeit des Artefakts fehlt `window.claude`: Vault, Claude-Hilfen, Datei-Ablage und Konto-Speicher laufen dann nicht. Gespeichert wird in `localStorage` (Vorsilbe `lw1:`).
 - Nicht «undefiniert»: `LW`, `einfuegenHtml` und die Namen der Bibliotheken (`JSZip`, `PDFLib`, `fontkit`, `PptxGenJS`, `docx`, `mammoth`, `pptxtojson`, `Chart`, `MathJax`, `pdfjsLib`). Sie werden erst bei Bedarf geladen. Liste und Messung: `docs/etappe-1-baseline.md`, Abschnitt 8.
 - Karte des Programms: `docs/etappe-1-karte.md`. Massstab «nicht schlechter als Baseline»: `docs/etappe-1-baseline.md`, Abschnitt 6.

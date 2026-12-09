@@ -1,0 +1,11 @@
+{
+  "name": "lernwerkzeug-tests",
+  "private": true,
+  "description": "Tests des Lernwerkzeugs (Etappe 4, Paket T1). Nur Playwright wird gebraucht; im Cloud-Container ist es vorinstalliert.",
+  "scripts": {
+    "test": "sh alle.sh"
+  },
+  "devDependencies": {
+    "playwright": "1.63.0"
+  }
+}
