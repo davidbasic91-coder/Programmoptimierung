@@ -66,11 +66,11 @@ H.fuehreAus(async t => {
     return o;
   });
   t.pruefe('BUG-01: Hauptrahmen ist verkettet und das Format wurde angewendet', b1.verkettet && b1.formatOk, b1);
-  t.erwarteKonsole(/Cannot read properties of undefined \(reading 'map'\)/);   // BUG-01: heutiger Fehler, nur solange er besteht
-  t.bekannt('BUG-01', 'Objektformat auf verketteten Hauptrahmen: Seiten zeichnen ohne TypeError', b1.rendert, b1.renderFehler);
+  t.pruefe('BUG-01: Objektformat auf verketteten Hauptrahmen: Seiten zeichnen ohne TypeError', b1.rendert, b1.renderFehler);
   t.pruefe('BUG-01: Seitenzahl bleibt', b1.nach === b1.vor, b1);
   t.pruefe('BUG-01: Text der Kette sichtbar', await t.lw(() => LW.rahmenBloecke(LW.zustand.doc.seiten[0].rahmen.filter(r => r.rolle === 'haupt')[0]).length > 0));
   await t.gespeichert();
+  const seitenVorNeuladen = await t.lw(() => LW.zustand.doc.seiten.length);
   const docId = await t.lw(() => LW.zustand.doc.id);
   await p.reload({ waitUntil: 'load' });
   await t.warte(() => window.LW && LW.zustand && LW.zustand.ansicht === 'bibliothek');
@@ -81,7 +81,7 @@ H.fuehreAus(async t => {
     LW.dossier.jederBlockAlle(d, b => { if (b.typ === 'absatz') n++; });
     return { seiten: d.seiten.length, story: Object.keys(d.stories || {}).length, format: !!h.objektformat, absaetze: n };
   });
-  t.pruefe('BUG-01: nach Speichern und Neuöffnen sind alle Seiten, die Kette und das Format da', b1n.seiten === b1.vor && b1n.story === 1 && b1n.format && b1n.absaetze === 8, b1n);
+  t.pruefe('BUG-01: nach Speichern und Neuöffnen sind alle Seiten, die Kette und das Format da', b1n.seiten === seitenVorNeuladen && b1n.story === 1 && b1n.format && b1n.absaetze === 8, b1n);
 
   /* ================= NEU-01 und IDEE-Q07: Kette mit Kasten und Lösung ================= */
   await t.lw(LANG => LW.aendern('Kasten mit Lösung', d => {
@@ -115,9 +115,9 @@ H.fuehreAus(async t => {
     t.pruefe('NEU-01 (' + w + '): Export-Fassung und PDF ohne Ausnahme', !o.fehler, o);
     t.pruefe('NEU-01 (' + w + '): Kasten im PDF', o.kasten, o);
   }
-  t.bekannt('NEU-01', 'Fassung «alle»: Seiten zeichnen ohne TypeError', fassungen.alle.rendert, fassungen.alle.renderFehler);
+  t.pruefe('NEU-01: Fassung «alle»: Seiten zeichnen ohne TypeError', fassungen.alle.rendert, fassungen.alle.renderFehler);
   t.pruefe('NEU-01 (alle): PDF hat so viele Seiten wie der Editor', fassungen.alle.seiten === editorSeiten, { pdf: fassungen.alle.seiten, editor: editorSeiten });
-  t.bekannt('NEU-01', 'Fassung «alle»: keine Lösung im Modell der Kopie', !fassungen.alle.loesungImModell, fassungen.alle);
+  t.pruefe('NEU-01: Fassung «alle»: keine Lösung im Modell der Kopie', !fassungen.alle.loesungImModell, fassungen.alle);
   t.pruefe('NEU-01 (alle): keine Lösung im PDF', !fassungen.alle.loesungImPdf, fassungen.alle);
   t.pruefe('NEU-01 (lern): keine Lösung im Modell und im PDF', !fassungen.lern.loesungImModell && !fassungen.lern.loesungImPdf, fassungen.lern);
   t.pruefe('NEU-01 (lern): PDF hat so viele Seiten wie der Editor', fassungen.lern.seiten === editorSeiten, { pdf: fassungen.lern.seiten, editor: editorSeiten });
@@ -144,7 +144,7 @@ H.fuehreAus(async t => {
     o.einfach = JSON.stringify(LW.kopieDokument(einfach)) === JSON.stringify(einfach);
     return o;
   });
-  t.bekannt('IDEE-Q07', 'LW.kopieDokument gibt es', q7.da, q7);
+  t.pruefe('IDEE-Q07: LW.kopieDokument gibt es', q7.da, q7);
   if (q7.da) {
     t.pruefe('IDEE-Q07: Kopie ist tief und unabhängig vom Original', q7.verschieden && q7.gleichSeiten && q7.unabhaengig, q7);
     t.pruefe('IDEE-Q07: verkettete Rahmen tragen in der Kopie ihre Blöcke', q7.kettenBloecke === q7.original && q7.kettenBloecke > 0, q7);
@@ -169,7 +169,7 @@ H.fuehreAus(async t => {
     return o;
   });
   t.pruefe('SONST-Q07: Speichern läuft (Zustand «speichert»)', q07.zustand === 'speichert', q07);
-  t.bekannt('SONST-Q07', 'beforeunload warnt, solange gespeichert wird', q07.gewarnt, q07);
+  t.pruefe('SONST-Q07: beforeunload warnt, solange gespeichert wird', q07.gewarnt, q07);
   t.pruefe('SONST-Q07: nach dem Speichern keine Warnung mehr', q07.nachher === 'gespeichert' && !q07.gewarntNachher, q07);
 
   /* ================= BUG-06: «Hauptrahmen verbinden», Probe ================= */
@@ -197,7 +197,7 @@ H.fuehreAus(async t => {
   await p.waitForSelector('[role=dialog], .lw-toast', { timeout: 40000 });
   await t.warte(() => !document.body.innerText.includes('Die Vorschau wird berechnet'), null, 40000).catch(() => {});
   const gestoert = await t.lw(() => ({ marke: JSON.stringify(LW.zustand.doc).indexOf('TIPPMARKE') >= 0 || document.body.innerText.includes('TIPPMARKE'), verlauf: LW.verlaufListe().schritte.map(s => s.titel + ':' + s.art) }));
-  t.bekannt('BUG-06', 'Eingabe während der Probe geht nicht verloren (Probe nimmt nur sich selbst zurück)', gestoert.marke, gestoert);
+  t.pruefe('BUG-06: Eingabe während der Probe geht nicht verloren (Probe nimmt nur sich selbst zurück)', gestoert.marke, gestoert);
   await p.keyboard.press('Escape');
 
   /* ================= TEST-17 / BUG-07: Sammlung «bausteine» ================= */
@@ -208,7 +208,7 @@ H.fuehreAus(async t => {
     return { kopf: localStorage.getItem('lw1:sm-bausteine'), teil: localStorage.getItem('lw1:sm-bausteine-t0') };
   });
   const geladen = await t.lw(async () => { var s = await LW.bausteine.laden(); return { fehler: s.fehler, n: s.liste.length }; });
-  t.bekannt('TEST-17', 'Unlesbare Sammlung wird als Fehler gemeldet (nicht wie leer)', !!geladen.fehler, geladen);
+  t.pruefe('TEST-17: Unlesbare Sammlung wird als Fehler gemeldet (nicht wie leer)', !!geladen.fehler, geladen);
   await H.neuesDokumentUeberOberflaeche(t, 'K1 Bausteine');
   await p.locator('#lw-seiten [contenteditable="true"]').first().click();
   await p.keyboard.insertText('Text für den Baustein');
@@ -219,8 +219,8 @@ H.fuehreAus(async t => {
   await p.getByRole('dialog').getByRole('button', { name: 'Sichern' }).click();
   await t.warte(() => !document.querySelector('[role=dialog]') && (document.body.innerText.includes('gesichert') || document.body.innerText.includes('nicht sichern') || document.body.innerText.includes('lassen sich gerade nicht lesen') || document.body.innerText.includes('nicht gelesen')), null, 15000).catch(() => {});
   const nachher = await t.lw(() => ({ kopf: localStorage.getItem('lw1:sm-bausteine'), teil: localStorage.getItem('lw1:sm-bausteine-t0'), text: document.body.innerText }));
-  t.bekannt('TEST-17', 'Beschädigte Sammlung bleibt beim Sichern unverändert', nachher.kopf === kaputt.kopf && nachher.teil === kaputt.teil, { kopf: nachher.kopf, teil: (nachher.teil || '').slice(0, 80) });
-  t.bekannt('TEST-17', 'Beim Sichern erscheint ein Hinweis, nicht «gesichert»', !/Baustein «Mein Baustein» gesichert/.test(nachher.text), nachher.text.slice(0, 200));
+  t.pruefe('TEST-17: Beschädigte Sammlung bleibt beim Sichern unverändert', nachher.kopf === kaputt.kopf && nachher.teil === kaputt.teil, { kopf: nachher.kopf, teil: (nachher.teil || '').slice(0, 80) });
+  t.pruefe('TEST-17: Beim Sichern erscheint ein Hinweis, nicht «gesichert»', !/Baustein «Mein Baustein» gesichert/.test(nachher.text), nachher.text.slice(0, 200));
 
   // BUG-07: ein Schreiben, das mittendrin scheitert, darf die alte Sammlung nicht zerstören
   const bug7 = await t.lw(async () => {
@@ -244,8 +244,8 @@ H.fuehreAus(async t => {
     return o;
   });
   t.pruefe('BUG-07: zweites Schreiben ist gescheitert (Nachbau)', bug7.zweitesScheiterte, bug7);
-  t.bekannt('BUG-07', 'Gescheitertes Schreiben lässt die alte Sammlung vollständig lesbar', bug7.erste === 'a' && !bug7.gemischt && !bug7.ladeFehler, bug7);
-  t.bekannt('BUG-07', 'Teile der Sammlung tragen eine Generation im Schlüssel (sm-<name>-g<n>-t<i>)', bug7.schluesselNach1.some(k => /^lw1:sm-bausteine-g\d+-t0$/.test(k)), bug7.schluesselNach1);
+  t.pruefe('BUG-07: Gescheitertes Schreiben lässt die alte Sammlung vollständig lesbar', bug7.erste === 'a' && !bug7.gemischt && !bug7.ladeFehler, bug7);
+  t.pruefe('BUG-07: Teile der Sammlung tragen eine Generation im Schlüssel (sm-<name>-g<n>-t<i>)', bug7.schluesselNach1.some(k => /^lw1:sm-bausteine-g\d+-t0$/.test(k)), bug7.schluesselNach1);
   t.pruefe('BUG-07: danach gelingendes Speichern liefert den neuen Stand', bug7.dritte === 'c', bug7);
   t.pruefe('BUG-07: Nach dem Aufräumen liegt nur ein Satz Teile da (keine Reste)', bug7.schluesselEnde.filter(k => /-t\d+$/.test(k)).length === 3, bug7.schluesselEnde);
 
@@ -273,6 +273,6 @@ H.fuehreAus(async t => {
     return o;
   }, samen);
   t.pruefe('BUG-04: Datei-Ablage ist aktiv, Übernahme lief ohne Fehler', ue.art === 'datei' && !ue.fehler && ue.uebernahme && !ue.uebernahme.schon, ue);
-  t.bekannt('BUG-04', 'Übernahme kopiert die Sammlung «bausteine»', ue.bausteine, ue);
-  for (const k of ['autotext', 'eigene-woerter', 'sonderzeichen', 'vorlesen']) t.bekannt('BUG-04', 'Übernahme kopiert den Wert «' + k + '»', ue[k], ue.dateien);
+  t.pruefe('BUG-04: Übernahme kopiert die Sammlung «bausteine»', ue.bausteine, ue);
+  for (const k of ['autotext', 'eigene-woerter', 'sonderzeichen', 'vorlesen']) t.pruefe('BUG-04: Übernahme kopiert den Wert «' + k + '»', ue[k], ue.dateien);
 }, 'K1: Abstürze und Datenverlust im Kern');
