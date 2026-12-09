@@ -200,13 +200,14 @@ async function a1a_2(browser, z) {
     const fo = await t.lw(() => {
       var l = Array.prototype.slice.call(document.querySelectorAll('#lw-seiten .lw-fortsetzung'));
       var fok = 'a[href],button,input,select,textarea,[tabindex],[contenteditable="true"]';
-      return { n: l.length, versteckt: l.filter(e => e.getAttribute('aria-hidden') === 'true').length, fokussierbar: l.filter(e => e.querySelector(fok) || e.matches(fok)).length };
+      return { n: l.length, versteckt: l.filter(e => e.getAttribute('aria-hidden') === 'true').length, fokussierbar: l.filter(e => e.querySelector(fok) || e.matches(fok)).length,
+        fokussierbarVersteckt: l.filter(e => e.getAttribute('aria-hidden') === 'true' && (e.querySelector(fok) || e.matches(fok))).length };
     });
     if (!fo.n) throw new Error('Lage nicht hergestellt: keine .lw-fortsetzung gezeichnet.');
     const alle = fo.versteckt === fo.n;
-    const ok = anfang === 1 && ende === 1 && (!alle || fo.fokussierbar === 0) && t.jsFehler.length === 0;
+    const ok = anfang === 1 && ende === 1 && fo.fokussierbarVersteckt === 0 && t.jsFehler.length === 0;
     return { ok, text: 'im Barrierefreiheitsbaum: Marke Anfang ' + anfang + ' ×, Marke Ende ' + ende + ' × (erwartet je 1); Fortsetzungen ' + fo.n + ', davon aria-hidden=true ' + fo.versteckt +
-      (alle ? ', mit fokussierbarem Inhalt ' + fo.fokussierbar : (fo.versteckt ? ' (nicht alle: Alternative, Begründung im PR nicht geprüft)' : ' (keine: Alternative, Begründung im PR nicht geprüft)')) + '; ' + fehlerText(t) };
+      ', davon mit fokussierbarem Inhalt ' + fo.fokussierbarVersteckt + ' (erwartet 0; Fortsetzungen insgesamt mit fokussierbarem Inhalt ' + fo.fokussierbar + ')' + (alle ? '' : (fo.versteckt ? ' (nicht alle: Alternative, Begründung im PR nicht geprüft)' : ' (keine: Alternative, Begründung im PR nicht geprüft)')) + '; ' + fehlerText(t) };
   } finally { await t.ctx.close(); }
 }
 

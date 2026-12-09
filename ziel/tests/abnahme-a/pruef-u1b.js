@@ -193,7 +193,9 @@ async function uebernehmen(d, wahl) {
 const LISTE = () => LW.ablage.liste().then(l => l.map(e => e.id));
 async function ids(t) { return t.lw(LISTE); }
 async function warteNeues(t, vorher, ms) {
-  return t.warte(v => LW.ablage.liste().then(l => l.length > v.length), vorher, ms || 15000).then(() => true, () => false);
+  // Die Bedingung muss synchron sein (ein Promise gilt in waitForFunction sofort als erfüllt): die Abfrage läuft im Hintergrund und setzt window.__n, geprüft wird window.__n.
+  await t.lw(() => { window.__n = -1; });
+  return t.warte(v => { LW.ablage.liste().then(l => { window.__n = l.length; }); return window.__n > v.length; }, vorher, ms || 15000).then(() => true, () => false);
 }
 async function neueId(t, vorher) { const nach = await ids(t); const n = nach.filter(i => vorher.indexOf(i) < 0); return { nach, neu: n }; }
 /* Das neue Dokument laden und auswerten */
@@ -305,28 +307,32 @@ async function u1b_5(browser, ziel) {
     if (!w) return { ok: false, text: 'Wahl «Seite als Bild» im Dialog nicht gefunden' };
     const tw = await wahlElement(d.dialog, 'Text');
     if (!tw) return { ok: false, text: 'Wahl «Text» im Dialog nicht gefunden' };
-    /* Grund eng gelesen (SPEC Ziel 6: «gesperrt, mit Grund in einem Satz»): Er zählt nur, wenn er am gesperrten Eintrag selbst hängt (title, aria-description,
-       aria-describedby-Ziel) oder in dessen eigener Zeile steht (grösster Vorfahre, der den Eintrag, aber nicht die Wahl «Text» enthält) oder als eigener Hinweis-Satz
-       im Dialog steht (Element ohne Knopf, ohne beide Wahlen, dessen Text pdf.js/Seitenzeichner/Seitenbild nennt oder die Sperre mit «nicht»/«ohne»/«kein» begründet).
-       Ein blosser Treffer irgendwo im Dialogtext zählt nicht. Mindestlänge 10 Zeichen (ein Satz, nicht ein Wort). */
+    /* Grund eng gelesen (SPEC Ziel 6: «gesperrt, mit Grund in einem Satz»): Er zählt nur, wenn er am gesperrten Eintrag selbst hängt: (a) als sichtbarer Text der gesperrten
+       Karte selbst (ohne den Namen «Seite als Bild»; die Karte ist das Element, das die gesperrte Wahl, aber nicht die Wahl «Text» enthält), (b) per aria-describedby verknüpft,
+       (c) in data-grund, title oder aria-description (am Eintrag, an seiner Karte oder am aria-disabled-Element). Der Text einer ANDEREN Karte (insbesondere der Karte «Text»)
+       zählt nie; ein Verweis (aria-describedby) auf ein Element in der Karte «Text» zählt ebenfalls nicht. Mindestlänge 10 Zeichen (ein Satz, nicht ein Wort). */
     const g = await w.evaluate((e, tx) => {
       const norm = s => (s || '').replace(/\s+/g, ' ').trim();
       const a = e.closest('[aria-disabled]'), dis = !!e.disabled || e.hasAttribute('disabled');
-      const dlg = e.closest('[role=dialog]'), ref = e.getAttribute('aria-describedby');
-      const refText = ref ? ref.split(/\s+/).map(i => (document.getElementById(i) || {}).textContent || '').join(' ') : '';
-      const eigen = norm(e.textContent);
-      let zeile = e; while (zeile.parentElement && zeile.parentElement !== dlg && !zeile.parentElement.contains(tx)) zeile = zeile.parentElement;
-      const zeilenText = norm(zeile.textContent).replace(eigen, '').trim();
-      const attr = norm([e.getAttribute('title'), e.getAttribute('aria-description'), refText, a && a.getAttribute('title')].filter(Boolean).join(' '));
-      let hinweis = '';
-      if (dlg) Array.prototype.forEach.call(dlg.querySelectorAll('*'), x => {
-        if (hinweis || x.contains(e) || x.contains(tx) || e.contains(x) || x.querySelector('button, [role=radio], [role=option], input') || x.matches('button, label')) return;
-        const tt = norm(x.textContent);
-        if (tt.length >= 10 && /pdf\.js|Seitenzeichner|Seitenbild|\b(nicht|ohne|kein|keine)\b/i.test(tt)) hinweis = tt;
-      });
-      const grund = [attr, zeilenText, hinweis].filter(x => x.length >= 10)[0] || '';
+      // Karten: die Kinder des gemeinsamen Vorfahren, die den gesperrten Eintrag bzw. die Wahl «Text» enthalten
+      let lca = e.parentElement; while (lca && !lca.contains(tx)) lca = lca.parentElement;
+      let karte = e, andere = tx;
+      if (lca) { while (karte.parentElement && karte.parentElement !== lca) karte = karte.parentElement; while (andere.parentElement && andere.parentElement !== lca) andere = andere.parentElement; }
+      const ausserhalb = x => !!x && !andere.contains(x) && !x.contains(andere) && !tx.contains(x);
+      const quellen = [];
+      // (a) sichtbarer Text der Karte selbst, ohne den Namen der Wahl
+      const eigen = norm(karte.innerText || karte.textContent).replace(/Seite als Bild/i, '').trim();
+      if (eigen.length >= 10 && /pdf\.js|Seitenzeichner|Seitenbild|\b(nicht|ohne|kein|keine|fehlt|gesperrt|nur mit)\b/i.test(eigen)) quellen.push(['Text der Karte', eigen]);
+      // (b) aria-describedby (Ziel darf nicht in der anderen Karte stehen)
+      const ref = e.getAttribute('aria-describedby') || (a && a.getAttribute('aria-describedby')) || '';
+      const refText = norm(ref.split(/\s+/).map(i => document.getElementById(i)).filter(x => x && ausserhalb(x)).map(x => x.textContent).join(' '));
+      if (refText.length >= 10) quellen.push(['aria-describedby', refText]);
+      // (c) data-grund, title, aria-description am Eintrag, an der Karte, am aria-disabled-Element
+      const attr = norm([e, karte, a].filter(Boolean).map(x => [x.getAttribute('data-grund'), x.getAttribute('title'), x.getAttribute('aria-description')].filter(Boolean).join(' ')).join(' '));
+      if (attr.length >= 10) quellen.push(['data-grund/title', attr]);
+      const grund = quellen.length ? quellen[0][1] : '';
       const stand = () => [e.checked, e.getAttribute('aria-checked'), e.getAttribute('aria-pressed'), e.getAttribute('aria-selected'), e.className].join('|');
-      return { ariaDisabled: a ? a.getAttribute('aria-disabled') : null, disabled: dis, grund, stand: stand() };
+      return { ariaDisabled: a ? a.getAttribute('aria-disabled') : null, disabled: dis, grund, quelle: quellen.length ? quellen[0][0] : '', stand: stand() };
     }, await tw.elementHandle());
     const gesperrt = g.ariaDisabled === 'true', hatGrund = g.grund.length >= 10;
     /* Klick auf das gesperrte «Seite als Bild» (erzwungen, sonst verweigert Playwright den Klick auf ein gesperrtes Element) darf nichts auslösen:
@@ -344,7 +350,7 @@ async function u1b_5(browser, ziel) {
     const info = neu.length === 1 ? await dokInfo(t, neu[0]) : null;
     const hatA = !!(info && /Alpha/.test(info.text));
     return { ok: gesperrt && hatGrund && klickNichts && da && nach.length === vorher.length + 1 && hatA && t.jsFehler.length === 0,
-      text: 'Art ' + art + '; «Seite als Bild» aria-disabled=' + g.ariaDisabled + (g.disabled ? ' (disabled-Attribut gesetzt)' : '') + ', Grund am Eintrag/in seiner Zeile/als Hinweis «' + g.grund.slice(0, 80) + '»; Klick auf den gesperrten Eintrag löst nichts aus: ' + klickNichts +
+      text: 'Art ' + art + '; «Seite als Bild» aria-disabled=' + g.ariaDisabled + (g.disabled ? ' (disabled-Attribut gesetzt)' : '') + ', Grund (' + (g.quelle || 'keiner am gesperrten Eintrag') + ') «' + g.grund.slice(0, 80) + '»; Klick auf den gesperrten Eintrag löst nichts aus: ' + klickNichts +
         ' (Dokumente ' + vorher.length + ' -> ' + nachKlick.length + ', Dialog offen ' + dialogNoch + ', Zustand gleich ' + (standNach === g.stand) + '); «Text»: Dokumente ' + vorher.length + ' -> ' + nach.length +
         ', enthält Alpha ' + hatA + '; pageerror ' + t.jsFehler.length };
   } finally { await t.ctx.close(); }

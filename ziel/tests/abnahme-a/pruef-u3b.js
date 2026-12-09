@@ -317,7 +317,9 @@ async function u3b_7(browser, z) {
     await t.page.fill('.lw-dialog input.lw-eingabe', name);
     await t.page.click('.lw-dialog button:has-text("Sichern")');
     // gesichert, sobald die Sammlung den Baustein führt
-    const gesichert = await t.warte(n => LW.bausteine.laden().then(s => s.liste.some(b => b.name === n)), name, 15000).then(() => true, () => false);
+    // synchrone Bedingung (ein Promise gilt in waitForFunction sofort als erfüllt): Abfrage im Hintergrund, Ergebnis in window.__u3bGesichert
+    await t.lw(() => { window.__u3bGesichert = false; });
+    const gesichert = await t.warte(n => { LW.bausteine.laden().then(s => { window.__u3bGesichert = s.liste.some(b => b.name === n); }); return window.__u3bGesichert === true; }, name, 15000).then(() => true, () => false);
     if (!gesichert) return { ok: false, text: 'Der Baustein «' + name + '» steht nach «Sichern» nicht in der Sammlung (LW.bausteine.laden)' };
     await t.lw(() => LW.fuehreAus('bausteine.zeigen'));
     await t.warte(n => Array.prototype.some.call(document.querySelectorAll('.lw-bs-eintrag[data-fest="nein"]'), e => e.textContent.indexOf(n) >= 0), name, 10000)

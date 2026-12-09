@@ -287,7 +287,7 @@ async function k1_4(browser, ziel) {
     await feld.fill('K1 Probebaustein');
     await t.page.getByRole('button', { name: 'Sichern', exact: true }).click();
     // Warten, bis ein Ergebnis da ist: ein Hinweis zum Baustein ODER eine Änderung im Speicher
-    await t.warte(async () => {
+    await t.warte(() => {   // synchron: ein async-Prädikat liefert ein Promise, das sofort als erfüllt gilt
       const h = window.__hinweise || [];
       return h.some(x => /Baustein/i.test(x)) || Object.keys(localStorage).some(k => k.indexOf('lw1:sm-bausteine') === 0 && localStorage.getItem(k).indexOf('K1 Probebaustein') >= 0);
     }, null, 20000);

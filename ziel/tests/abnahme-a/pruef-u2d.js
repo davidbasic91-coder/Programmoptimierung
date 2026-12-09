@@ -664,7 +664,13 @@ async function u20(browser, ziel) {
     fs.readFileSync(path.join(src, f), 'utf8').split('\n').forEach(l => { const m = l.match(/\.bloecke\b/g); if (m) summe += m.length; });
   });
   const base = parseInt(fs.readFileSync(gw, 'utf8').split('\n')[0].split(/\s+/)[1], 10);
-  return { ok: summe <= base, text: 'direkte .bloecke-Zugriffe ausserhalb 06b-story.js: ' + summe + ' (Grundwert ' + base + '); nur diese Teilmessung, pruefen.sh/alle.sh/Seitengrösse nicht gemessen' };
+  // Zusätzlich: die Stellen mit «.bloecke» in 10-editor.js selbst (gleiches Zählmuster) dürfen nicht über dem Ausgangswert liegen. Ausgangswert: Umgebungsvariable
+  // LW_BASIS_EDITOR_BLOECKE, sonst 7 (gemessen am Stand s1r2/ziel/src/js/10-editor.js, ohne Runde-2-Pakete). Der Quellordner ist derselbe wie oben (src/js neben der geprüften Datei).
+  const ed = path.join(src, '10-editor.js'), basisEd = process.env.LW_BASIS_EDITOR_BLOECKE !== undefined && process.env.LW_BASIS_EDITOR_BLOECKE !== '' ? parseInt(process.env.LW_BASIS_EDITOR_BLOECKE, 10) : 7;
+  if (!fs.existsSync(ed) || !Number.isFinite(basisEd)) return { ok: false, text: 'Massstab 10-editor.js: Datei ' + ed + ' fehlt oder LW_BASIS_EDITOR_BLOECKE ist keine Zahl; Gesamtsumme ausserhalb 06b-story.js: ' + summe + ' (Grundwert ' + base + ')' };
+  let imEditor = 0;
+  fs.readFileSync(ed, 'utf8').split('\n').forEach(l => { const m = l.match(/\.bloecke\b/g); if (m) imEditor += m.length; });
+  return { ok: summe <= base && imEditor <= basisEd, text: 'direkte .bloecke-Zugriffe ausserhalb 06b-story.js: ' + summe + ' (Grundwert ' + base + '); in 10-editor.js: ' + imEditor + ' (Ausgangswert ' + basisEd + '); nur diese Teilmessung, pruefen.sh/alle.sh/Seitengrösse nicht gemessen' };
 }
 
 /* ================= Lauf ================= */
