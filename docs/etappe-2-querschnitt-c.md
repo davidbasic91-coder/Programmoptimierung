@@ -220,15 +220,16 @@ Stand: 9.12.2026, Code-Stand `main` 5d5fc7d (Quelle `ziel/src/js`, Build 4541e95
 
 ## Gegenprüfung durch B
 
-B trägt bei SONST-Q01 bis SONST-Q08 das Ergebnis ein: `bestätigt`, `verworfen` oder `unklar`.
+B trägt bei SONST-Q01 bis SONST-Q08 das Ergebnis ein: `bestätigt`, `verworfen` oder `unklar` (neutral gebriefter, frischer lesender Gegenprüfer + Querschnitts-Scan von B, 9.12.2026).
 
-| ID | Gegenprüfung (B) |
-|---|---|
-| SONST-Q01 | offen |
-| SONST-Q02 | offen |
-| SONST-Q03 | offen |
-| SONST-Q04 | offen |
-| SONST-Q05 | offen |
-| SONST-Q06 | offen |
-| SONST-Q07 | offen |
-| SONST-Q08 | offen |
+| ID | Gegenprüfung (B) | Begründung (gelesen/gemessen, B) |
+|---|---|---|
+| SONST-Q01 | **bestätigt** (`hoch`) | **gelesen:** `37-serie.js:191,210-223,447-461` vergibt neue Story-IDs und ruft `LW.pdf.bytes` ohne Editor-Messung auf; `10d-fluss.js:24-31` weist unbekannten Stories alle Blöcke dem ersten Rahmen zu → Folgeseiten leer. |
+| SONST-Q02 | **bestätigt** (`mittel` bis `hoch`) | **gelesen:** `45-export-word.js:1104-1108` und `42-export-pptx.js:678-684` exportieren `p.loesung` ohne Fassungs-Metadaten; `44-import-word.js` / `46-import-pptx.js` stellen keine Lösungen/Fassungen her (`LW.fassung.hat` wird `false`). |
+| SONST-Q03 | **bestätigt** (`kritisch`) | **gelesen (B):** `34-fassungen.js:278` verwirft SVG/GIF/WebP und `medienAblegen` (`:284-305`) schreibt weder `doc.muster`, `doc.lernpfad.medien`, `master.posterId` noch `doc.stories`-Medien-IDs um. Trifft genau den Sicherungs-/Gerätewechsel-Fall → Einschätzung `kritisch`. |
+| SONST-Q04 | **bestätigt** (`hoch`) | **gelesen:** `umbruch` (u. a. aus `44-import-word.js:902-903`, `06b-story.js:226-229`) und `vonMuster` (`67b-muster.js:161`) fehlen in `BLOCK_BEKANNT`/`RAHMEN_BEKANNT` (`60-bilder.js:11-12`) → Bildwerkzeuge gesperrt. |
+| SONST-Q05 | **bestätigt** (`hoch`) | **gemessen (B):** Projektweiter Scan über alle 153 JS-Dateien: 0 Treffer für `clipboardData.items`/`getAsFile`. `10-editor.js:1080-1088` liest nur Text/HTML und verwirft Bilder aus der Zwischenablage still. |
+| SONST-Q06 | **bestätigt** (`mittel` bis `hoch`) | **gelesen:** `10-editor.js:1022-1031` prüft nur direkte Kinder auf `BLOCKTAGS`; `<b style="font-weight:normal">` um `<p>` wird nicht zerlegt, `00-kern.js:124` behält `<b>` → ein fetter Absatz mit `<br>`. |
+| SONST-Q07 | **bestätigt** (`mittel`, App-Teil `unklar`) | **gelesen:** `16-rahmen.js:569` setzt `ungespeichert = false` vor Abschluss, `:722-729` prüft weder `speichertGerade` noch `speicher === 'speichert'` und kehrt bei `LW.app.da()` sofort zurück. Ob die native App-Hülle das Schliessen abfängt, ist ohne App-Code **unklar**. |
+| SONST-Q08 | **bestätigt** (`hoch`) | **gelesen:** `34-fassungen.js:49-52,179-181` speichert ohne Grössenprüfung (Videos als Base64 via `08-medien.js:110`), `:314,317` lehnt beim Laden >40 MB (>54 MB verschlüsselt) ab. |
+| NEU-01 (aus #9) | **bestätigt** (`hoch`) | **gelesen:** `59-kasten.js:153-157` erzeugt via `JSON.parse(JSON.stringify(doc))` eine Kopie ohne den nicht-aufzählbaren `r.bloecke`-Getter (`06b-story.js:77-81`), sodass `10-editor.js:110` beim PDF-Export einer Präsentation mit Kasten+Lösung in einer Kette (`alle`) abstürzt. |
