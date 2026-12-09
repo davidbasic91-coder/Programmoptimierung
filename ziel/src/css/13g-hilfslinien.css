@@ -24,7 +24,7 @@ html.lw-hl-zieht,html.lw-hl-zieht *{cursor:grabbing !important}
 html.lw-hl-zieht[data-hl-achse="x"] *{cursor:ew-resize !important}
 html.lw-hl-zieht[data-hl-achse="y"] *{cursor:ns-resize !important}
 /* senkrechtes Lineal (79-lineal.js) */
-#lw-lineal-v{position:fixed;z-index:5;width:22px;overflow:hidden;background-color:rgba(var(--aussen),.88);color:var(--text);font-size:10px;line-height:12px;cursor:ew-resize;user-select:none;-webkit-user-select:none}
+#lw-lineal-v{position:fixed;z-index:5;width:22px;overflow:hidden;background-color:rgba(var(--aussen),.88);color:var(--text);font-size:12px;line-height:14px;cursor:ew-resize;user-select:none;-webkit-user-select:none}
 #lw-lineal-v[hidden]{display:none}
 #lw-lineal-v .lw-lv-seite{position:absolute;left:3px;width:16px;background-color:rgba(var(--sand),.10)}
 #lw-lineal-v .lw-lv-strich{position:absolute;right:0;height:1px;width:6px;background:var(--text)}

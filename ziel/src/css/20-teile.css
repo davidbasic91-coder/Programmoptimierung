@@ -73,6 +73,9 @@ input[type="color"].lw-eingabe{padding:3px 8px;cursor:pointer}
 .lw-eingabe[aria-invalid="true"],.lw-auswahl[aria-invalid="true"]{border-color:var(--sperre);box-shadow:var(--t-feld-schatten),inset 0 0 0 1.5px var(--sperre)}
 .lw-eingabe:disabled,.lw-auswahl:disabled,.lw-band-feld:disabled{color:var(--t-aus);background-color:transparent;border:1px dashed var(--linie);box-shadow:none;cursor:not-allowed}
 .lw-eingabe--klein,.lw-auswahl--klein{min-height:26px;padding:0 10px}
+/* U2c (UX-06): Auswahlfeld und Knopf in einer Reihe (Dialog «Neues Dokument», 16-rahmen.js): das Feld gibt nach, der Knopf behält seine Breite */
+.lw-neu-vorlage-reihe>.lw-auswahl{flex:1 1 auto;min-width:0;width:auto}
+.lw-neu-vorlage-reihe>.lw-knopf{flex:0 0 auto}
 .lw-eingabe--zahl{width:72px}
 /* Auswahl: eigener Pfeil in Sand; die Liste bleibt lesbar */
 .lw-auswahl,select.lw-band-feld{appearance:none;-webkit-appearance:none;padding-right:30px;cursor:pointer;text-overflow:ellipsis;background-image:var(--t-pfeil);background-repeat:no-repeat;background-position:right 9px center}

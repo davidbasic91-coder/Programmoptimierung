@@ -27,7 +27,8 @@ body.lw-status-neu .lw-status-rechts{flex:0 0 auto;gap:8px}
 #lw-status :focus-visible{outline-offset:-2px}
 .lw-st-btn[aria-disabled="true"]{opacity:var(--aus);cursor:not-allowed}
 
-.lw-st-regler{width:84px;height:18px;margin:0 2px;accent-color:var(--sand-farbe);cursor:pointer}
+/* U2c (SOLL-05): 24 px hoch (Trefferfläche), die Leiste bleibt 28 px */
+.lw-st-regler{width:84px;height:24px;margin:0 2px;accent-color:var(--sand-farbe);cursor:pointer}
 .lw-st-prozent{height:24px;min-width:44px;padding:0 5px;border:0;border-radius:var(--r-pille);background:transparent;color:var(--text);font-family:var(--schrift);font-size:var(--fs-mini);font-weight:600;font-variant-numeric:tabular-nums;cursor:pointer}
 .lw-st-prozent:hover{background-color:var(--flaeche-erhoeht)}
 

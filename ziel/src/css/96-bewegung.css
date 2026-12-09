@@ -6,7 +6,7 @@
 .lw-uebergang-schwarz{position:absolute;inset:0;z-index:4;background:#000;pointer-events:none;opacity:0}
 
 /* Zeichen in der Anzeige: nur im Bearbeiten, nie im Druck */
-.lw-seite .lw-ueb-marke,.lw-seite .lw-ani-marke{position:absolute;top:2mm;z-index:3;padding:0 6px;border-radius:var(--r1);background:var(--rahmen);color:var(--rahmen-text);font:600 9px/16px var(--schrift);letter-spacing:.02em;pointer-events:none;opacity:.88}
+.lw-seite .lw-ueb-marke,.lw-seite .lw-ani-marke{position:absolute;top:2mm;z-index:3;padding:0 6px;border-radius:var(--r1);background:var(--rahmen);color:var(--rahmen-text);font:600 12px/16px var(--schrift);letter-spacing:.02em;pointer-events:none;opacity:.88}
 .lw-seite .lw-ueb-marke{right:2mm}
 .lw-seite .lw-ani-marke{left:2mm}
 @media print{.lw-ueb-marke,.lw-ani-marke{display:none !important}}

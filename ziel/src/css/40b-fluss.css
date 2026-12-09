@@ -8,6 +8,8 @@
 .lw-fluss-plus{position:absolute;z-index:4;transform:translate(-50%,-50%);width:calc(20px * var(--gz,1));height:calc(20px * var(--gz,1));padding:0;border:0;
   border-radius:calc(4px * var(--gz,1));background:var(--bordeaux);color:var(--auf-bordeaux);box-shadow:0 0 0 calc(2px * var(--gz,1)) var(--weiss);
   font:700 calc(16px * var(--gz,1))/calc(20px * var(--gz,1)) var(--schrift);text-align:center;cursor:pointer}
+/* U2c (SOLL-05, WCAG 2.5.8): sichtbar 20 px, Trefferfläche 24 x 24 px (zoomfest über --gz, wie 13d-ketten.css) */
+.lw-fluss-plus::before{content:"";position:absolute;inset:calc(-2px * var(--gz,1))}
 .lw-fluss-plus:focus-visible{outline:2px solid var(--fokus-auf-sand);outline-offset:2px}
 @media print{.lw-fluss-plus{display:none !important}}
 /* Vorschau Lernende: kein Bearbeitungszeichen */

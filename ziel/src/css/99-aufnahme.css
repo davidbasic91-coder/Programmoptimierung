@@ -16,7 +16,7 @@
 .lw-aufnahme-ton{display:none}
 
 /* ---------- Zeichen an der Folie im Editor ---------- */
-.lw-seite .lw-aufnahme-marke{position:absolute;bottom:2mm;right:2mm;z-index:3;padding:0 6px;border-radius:var(--r1);background:var(--rahmen);color:var(--rahmen-text);font:600 9px/16px var(--schrift);letter-spacing:.02em;pointer-events:none;opacity:.88}
+.lw-seite .lw-aufnahme-marke{position:absolute;bottom:2mm;right:2mm;z-index:3;padding:0 6px;border-radius:var(--r1);background:var(--rahmen);color:var(--rahmen-text);font:600 12px/16px var(--schrift);letter-spacing:.02em;pointer-events:none;opacity:.88}
 @media print{.lw-aufnahme-marke{display:none !important}}
 
 /* ---------- Dialoge ---------- */

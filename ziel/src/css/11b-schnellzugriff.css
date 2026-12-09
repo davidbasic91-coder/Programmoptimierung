@@ -13,7 +13,8 @@
 
 .lw-sz-rueck-kombi{display:inline-flex;align-items:center;border-radius:var(--r-pille)}
 .lw-sz-rueck-kombi:hover{background-color:var(--flaeche-erhoeht)}
-.lw-sz-pfeil{display:inline-flex;align-items:center;justify-content:center;width:16px;height:24px;padding:0;border:0;border-radius:var(--r-pille);background:transparent;color:var(--text);font-size:var(--fs-mini);cursor:pointer}
+/* U2c (SOLL-05): 24 statt 16 px breit, damit die Trefferfläche 24 x 24 px ist (davor und danach liegen Knöpfe nur 1 px entfernt) */
+.lw-sz-pfeil{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;padding:0;border:0;border-radius:var(--r-pille);background:transparent;color:var(--text);font-size:var(--fs-mini);cursor:pointer}
 .lw-sz-pfeil:hover{background-color:var(--auswahl)}
 
 .lw-sz-anpassen{width:24px;height:28px;font-size:var(--fs-mini);border-left:1px solid var(--linie-leise);border-radius:0 var(--r-pille) var(--r-pille) 0;margin-left:2px}
