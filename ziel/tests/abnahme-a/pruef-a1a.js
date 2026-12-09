@@ -200,8 +200,10 @@ async function a1a_2(browser, z) {
     const fo = await t.lw(() => {
       var l = Array.prototype.slice.call(document.querySelectorAll('#lw-seiten .lw-fortsetzung'));
       var fok = 'a[href],button,input,select,textarea,[tabindex],[contenteditable="true"]';
-      return { n: l.length, versteckt: l.filter(e => e.getAttribute('aria-hidden') === 'true').length, fokussierbar: l.filter(e => e.querySelector(fok) || e.matches(fok)).length,
-        fokussierbarVersteckt: l.filter(e => e.getAttribute('aria-hidden') === 'true' && (e.querySelector(fok) || e.matches(fok))).length };
+      /* Auch geerbtes contenteditable zählt (Hinweis von B): Steht die Fortsetzung in einem editierbaren Rahmen, kann die Schreibmarke hinein. */
+      var erreichbar = e => !!(e.querySelector(fok) || e.matches(fok) || e.isContentEditable);
+      return { n: l.length, versteckt: l.filter(e => e.getAttribute('aria-hidden') === 'true').length, fokussierbar: l.filter(erreichbar).length,
+        fokussierbarVersteckt: l.filter(e => e.getAttribute('aria-hidden') === 'true' && erreichbar(e)).length };
     });
     if (!fo.n) throw new Error('Lage nicht hergestellt: keine .lw-fortsetzung gezeichnet.');
     const alle = fo.versteckt === fo.n;
