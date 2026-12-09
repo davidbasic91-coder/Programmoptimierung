@@ -1,0 +1,157 @@
+# Etappe 2, Welle 1: Funde von A (#4 Sicherheit, #5 Testlücken, #16 Performance)
+
+Stand 9.12.2026, Branch `claude/quirky-cannon-tbkewm`. Orchestrator A. Diese Datei ist die Leitfassung für die Gegenprüfung #8 (B) und den Querschnitt #18 (C).
+
+**Kennzeichnung:** **gemessen** = von A per Befehl oder im Testbrowser ausgeführt. **gelesen** = von A im Code gesehen. Alles andere ist der Befund des Subagenten und von A **nicht nachgeprüft**. Das Feld «Gegenprüfung» ist bei allen Funden offen, es gehört B.
+
+**Wo der volle Wortlaut steht:** Jeder Fund steht im Befundformat des Plans (Ort, Schwere, Symptom und Beleg, Vorschlag) unverändert im Rohbericht des Prüfers:
+- #4: `docs/etappe-2-rohberichte/a-04-sicherheit-sonnet.md` (15 Funde `SEC-`, 7 `IDEE-`, 6 `SONST-`)
+- #5: `docs/etappe-2-rohberichte/a-05-testluecken-sonnet.md` (24 Funde `TEST-`, Testplan mit 17 Tests in Abschnitt 4)
+- #16: `docs/etappe-2-rohberichte/a-16-performance-sonnet.md` (19 Funde `PERF-`, 8 `IDEE-`)
+
+Die IDs `SEC-`, `TEST-` und `PERF-` sind eindeutig. `IDEE-` und `SONST-` sind je Rohbericht nummeriert und werden mit der Prüfernummer zitiert, z. B. «IDEE-03 (#16)».
+
+## 1. Kurzfassung
+
+- **58 Funde:** 15 Sicherheit, 24 Testlücken, 19 Performance. Von A an mindestens einer Stelle nachgeprüft: 22. Bei keinem nachgeprüften Fund war das Code-Zitat falsch. Bei einem stimmt die Schwere nicht (PERF-08).
+- **Sicherheit:** kein Fund «kritisch» oder «hoch». Drei «mittel»: weites Recht `full-access` ohne Trennung und ohne CSP (SEC-01), Bibliotheken ohne Prüfsummen (SEC-02), Lernpfad-Rohblöcke mit Sperrliste statt Abschottung (SEC-03).
+- **Testlücken:** Im Auszug gibt es keine Tests, im privaten Repo aber 163 Testdateien (TEST-02). Speichern/Laden, Rückgängig, Import und Export sind im Auszug ungesichert (TEST-06 bis TEST-10). Der Massstab der Baseline war zu schwach (TEST-04), der Auftraggeber hat ihn erweitert.
+- **Performance:** Die Baseline lief im Ruhemodus (TEST-05, gemessen). Mit voller Bewegung fällt die Bildrate im Container auf rund ein Viertel. Ursache ist gemessen der bewegte Hintergrund unter Flächen mit Unschärfe-Filter (PERF-01, PERF-02). Ob das auf dem Mac des Auftraggebers stört, ist **nicht gemessen**. Alles, was mit der Dokumentgrösse wächst (PERF-06, 07, 09, 10, 11), ist nur gelesen, weil kein grosses Dokument vorliegt.
+
+## 2. Messungen von A zu den Performance-Funden
+
+Umgebung wie Baseline Abschnitt 1 (Cloud-Container, Chrome headless **ohne Grafikkarte**). Skripte und Rohdaten: `docs/etappe-1-messung/glas.js`, `glas-ab.js`, `glas-lauf1.json`, `glas-lauf2.json`, `glas-ab.json`. Dokument mit 10 Seiten Text. Je zwei Läufe, beide Werte angegeben.
+
+| Zustand | Bilder/s Bibliothek | Bilder/s Editor | Tippen je Zeichen, 200 ms Abstand | Längste Ereignisdauer beim Tippen |
+|---|---|---|---|---|
+| Ruhemodus (wie Baseline) | 62 / 62 | 62 / 62 | 6,7 / 4,1 ms | 96 / 88 ms |
+| Volle Bewegung (`?glas=voll`) | 16 / 16 | 27 / 24 | 4,5 / 4,3 ms | 208 / 208 ms |
+| Volle Bewegung, Animation angehalten (`body.lw-still`) | 45 / 46 | 61 / 62 | nicht gemessen | nicht gemessen |
+| Volle Bewegung, «Deckende Flächen» (`LW.glas.setzeDeckend(true)`) | 62 / 61 | 61 / 59 | 4,4 / 4,0 ms | 64 / 88 ms |
+
+Weitere Werte:
+- Rechtschreibung laden (`LW.sprache.ladezeitRechtschreibung`): 72 bis 116 ms in 8 Läufen, ungedrosselt.
+- Lange Aufgaben beim Tippen von 40 Zeichen: 0 in allen Läufen, mit 0 ms und mit 200 ms Abstand.
+- Vierfach gedrosselt (Baseline 5.4): Tippen 64 bis 81 ms je Zeichen, auch im Ruhemodus. Dieser Wert enthält noch laufenden Umbruch und ist kein sauberer Tippwert.
+
+Was daraus folgt:
+- **PERF-01 und PERF-02 sind im Container bestätigt.** Ohne Unschärfe-Filter oder ohne bewegten Hintergrund ist die Bildrate wieder voll. In der Bibliothek reicht das Anhalten nicht ganz (45 statt 62), dort bleibt ein Rest.
+- **Grenze:** Ohne Grafikkarte rechnet der Browser die Filter auf dem Prozessor. Die Zahlen überschätzen die Kosten auf einem Mac vermutlich stark. Sie taugen für den Vergleich im selben Lauf, nicht als Aussage über das Gerät des Auftraggebers.
+- **PERF-08 ist in der Schwere nicht bestätigt:** rund 0,1 s statt der geschätzten 0,3 bis 2 s.
+- **PERF-05 ist für kleine Dokumente nicht bestätigt:** auch bei menschlichem Tippabstand keine langen Aufgaben. Für grosse Dokumente offen.
+
+## 3. Tests im privaten Repo (zu TEST-02)
+
+Mit Zustimmung des Auftraggebers hat A das private Repo `davidbasic91-coder/lernwerkzeug` zum Lesen angehängt (Stand a0798e7). Gemessen:
+- 163 Dateien `test-*.js` (17 in `werkzeuge/`, 146 in `material-bau/werkzeug/`), dazu `werkzeuge/gold/` mit den goldenen Dokumenten.
+- Gegen den Code **des privaten Repos** ausgeführt: 131 laufen durch, 16 schlagen fehl (5 davon mit «kein Chrome gefunden»), 16 wurden übersprungen, weil sie Playwright nennen.
+- `src/` im privaten Repo und `ziel/src/` im Auszug sind nicht gleich: `diff -rq` meldet 194 Abweichungen. Ob die Tests gegen `ziel/src` laufen, ist **nicht geprüft**.
+- 29 Dateien in den zwei Testordnern enthalten `/Users/…`-Pfade. Es liegen PDFs und grosse HTML-Proben dabei.
+
+Kopiert wurde nichts. Ob und welche Tests ins öffentliche Repo kommen, entscheidet der Auftraggeber (Rückfrage offen).
+
+## 4. Alle Funde mit Stand der Nachprüfung
+
+| ID | Prüfer | Ort (erster) | Schwere laut Prüfer | Fund | Nachprüfung durch A |
+|---|---|---|---|---|---|
+| SEC-01 | #4 | `ziel/src/rest/00-kopf.html:8` | mittel | Weites Recht, ein Skriptraum, keine CSP | Zitat des Manifests stimmt (`00-kopf.html:8`, gelesen). Ausnutzung nicht geprüft |
+| SEC-02 | #4 | `ziel/bauen.py:12-13` | mittel | Lieferkette: keine Prüfsummen, Herkunft nicht nachvollziehbar | JSZip 3.7.1 in mammoth per Suche gefunden (gemessen). Die genannte CVE nicht nachgeschlagen |
+| SEC-03 | #4 | `ziel/src/js/59-lp-zeichner.js:125,133,169-198,655-658,1241` | mittel | Lernpfad-Rohblöcke: Sperrliste in der Hauptseite, ohne Isolierung | Sperrliste `59-lp-zeichner.js:125` und `48-lp-import.js:643` gelesen, Zitate stimmen. Randlücken nicht nachgestellt |
+| SEC-04 | #4 | `ziel/src/js/48-lp-import.js:396,410-411` | niedrig | SVG-Symbol aus ungeprüften Attributwerten | `48-lp-import.js:396` gelesen, `nurAttrs` prüft dort nur Namen. Ausbruch nicht nachgestellt |
+| SEC-05 | #4 | `ziel/src/js/00-kern.js:190-192` | niedrig | `LW.saeubern` übernimmt alle `data-*` von `<span>` und kann an einem Attributnamen scheitern | `00-kern.js:190-192` gelesen, Zitat stimmt. Fehlverhalten nicht nachgestellt |
+| SEC-06 | #4 | `ziel/src/js/34-fassungen.js:269-273` | niedrig | Ids aus Dateien gehen ungeprüft in Selektoren | `34-fassungen.js:269-273` gelesen, Zitat stimmt |
+| SEC-07 | #4 | `ziel/src/js/84b-mermaid.js:432-436` (Einstellungen `:161` … | niedrig | Mermaid-Vorschau hängt SVG als DOM in die Hauptseite | nicht nachgeprüft |
+| SEC-08 | #4 | `ziel/src/js/96-kommentare.js:64-73,374` | niedrig | Konto-Name als Kommentar-Autor in Projektdatei und Word-Datei | nicht nachgeprüft |
+| SEC-09 | #4 | `ziel/src/js/07-dossier.js:411-419` | niedrig | Export-Voreinstellung «Alles» nimmt «Nur Lehrperson»-Stellen, Notizen und Kommentare mit | nicht nachgeprüft |
+| SEC-10 | #4 | `ziel/src/js/95-vorlesen.js:5,52-68,277-280` | niedrig | Vorlesen: Netzstimmen nicht ausgeschlossen, Kopfkommentar sagt das Gegenteil | nicht nachgeprüft |
+| SEC-11 | #4 | `ziel/src/js/03-ablage-datei.js:9,163` | niedrig | Ablage nicht je Nutzerin getrennt (ausser im Konto-Modus) | nicht nachgeprüft |
+| SEC-12 | #4 | `ziel/src/js/80-pruefregeln-daten.js:11` | niedrig | Lokaler Benutzername und Ordner in ausgelieferten Daten | Die drei Stellen kennt A aus dem Secrets-Check (Baseline 10, per Suche gemessen) |
+| SEC-13 | #4 | `ziel/src/js/44-import-word.js:7,583` | niedrig | Schutz vor Zip-Bomben stützt sich auf Kopfangaben | nicht nachgeprüft |
+| SEC-14 | #4 | `ziel/pruefen.sh:5` | niedrig | `pruefen.sh` schreibt in festen Pfad unter `/tmp` | nicht nachgeprüft |
+| SEC-15 | #4 | `ziel/src/js/16-rahmen.js:216-224` | niedrig | Dokumentschutz und Modus «Lernende» sind keine Zugriffskontrolle | nicht nachgeprüft |
+| TEST-01 | #5 | `ziel/pruefen.sh:5`, `:6-14`, `:17-47`, `:48` | hoch | `pruefen.sh` prüft nur Syntax, Klammern und einen Zähler | nicht nachgeprüft |
+| TEST-02 | #5 | `13-objekte.js:95`, `13e-umfluss.js:23`, `13i-anker.js:36` … | hoch | Tests des Originals fehlen im Auszug, obwohl der Code auf sie verweist | Bestätigt und erweitert: `STAND-altes-repo.md:574` gelesen. Im privaten Repo `lernwerkzeug` liegen 163 Testdateien, 131 laufen dort durch (gemessen, siehe Abschnitt 3) |
+| TEST-03 | #5 | `docs/etappe-1-messung/rauch.js:19-21`, `:40`, `ablauf2.js` … | hoch | Der «Rauchtest» ist ein Messskript ohne Pass/Fail und deckt nur den Start | nicht nachgeprüft |
+| TEST-04 | #5 | `docs/etappe-1-baseline.md:128-137`, `:100-112` | hoch | Der Massstab «nicht schlechter als Baseline» berührt keinen Ablauf | Stimmt, betrifft die Baseline von A. Auftraggeber hat die Erweiterung entschieden (Baseline 6, Nachtrag) |
+| TEST-05 | #5 | `ziel/src/js/03-glas.js:23-27`, `docs/etappe-1-baseline.md:80-122` | mittel | Die Baseline wurde im Ruhemodus gemessen, nicht mit der Bewegung des echten Programms | **Bestätigt (gemessen):** `navigator.webdriver` ist im Testbrowser `true`, Klasse `lw-ruhig` gesetzt. Folgen siehe Abschnitt 2 |
+| TEST-06 | #5 | `ziel/src/js/04-ablage.js:404-451`, `:146-206`, `:237-246`, `:274-290` | kritisch | Speichern und Laden ohne jede Absicherung | nicht nachgeprüft |
+| TEST-07 | #5 | `ziel/src/js/00-kern.js:484-607`, `:541` | hoch | Rückgängig ohne Absicherung | nicht nachgeprüft |
+| TEST-08 | #5 | `12c-nummerierung.js:162`, `13i-objektformate.js:24`, `:33`, `:36` … | hoch | Überschreibketten: Ein Wrapper wird still nicht installiert, wenn der Vorgänger fehlt | nicht nachgeprüft |
+| TEST-09 | #5 | `44-import-word.js:1484`, `46-import-pptx.js:449` … | hoch | Import ohne Testmaterial | nicht nachgeprüft |
+| TEST-10 | #5 | `docs/etappe-1-baseline.md:109-111`, `ablauf4.js:23` | hoch | Der Export wurde nur an der Dateigrösse gemessen | nicht nachgeprüft |
+| TEST-11 | #5 | `10-editor.js:1080-1105`, `00-kern.js:244`, `:185-187` … | mittel | Einfügen und Säubern ohne Tabellenprüfung | nicht nachgeprüft |
+| TEST-12 | #5 | `docs/etappe-1-baseline.md:76-78` … | mittel | Seitenumbruch hängt an der Schrift, die im Testlauf fehlt | nicht nachgeprüft |
+| TEST-13 | #5 | `34-fassungen.js:231`, `35-htmldossier.js:71` | mittel | Projektdatei: Das Laden lehnt die Art `htmldossier` ab | `34-fassungen.js:231` und `35-htmldossier.js:71` gelesen, Zitate stimmen. Folge nicht nachgestellt |
+| TEST-14 | #5 | `06d-migrationen.js:16-34`, `06-modell.js:5`, `06-modell.js:258` | mittel | Die Migrationstabelle ist leer. Wer sie nutzt, hat keine Sicherung | nicht nachgeprüft |
+| TEST-15 | #5 | ganzer Code, siehe Abschnitt 5 | mittel | Stille Fehler: Zählung | nicht nachgeprüft |
+| TEST-16 | #5 | `00-kern.js:674`, `:680` | mittel | Ein werfendes `aktiv()` gilt als «aktiv», auch bei geschütztem Dokument | `00-kern.js:672-681` gelesen, Zitat stimmt. Wirkung nicht nachgestellt |
+| TEST-17 | #5 | `57-bausteine.js:119-123`, `:125` | mittel | Unlesbare Bausteine-Sammlung gilt als leer, das nächste Speichern überschreibt sie | `57-bausteine.js:119-123` gelesen, Zitat stimmt. Überschreiben nicht nachgestellt |
+| TEST-18 | #5 | `04-ablage.js:104`, `:215`, `:461`, `:643`, `:672`, `:691` | niedrig | Beim Aufräumen werden Löschfehler verschluckt (Waisen in der Ablage) | nicht nachgeprüft |
+| TEST-19 | #5 | `59-lernpfad.js:285`, `43-pdfwerkstatt-kern.js:205` … | niedrig | Kaputte Daten werden stillschweigend weggelassen oder leer gelassen (Lernpfad, PDF-Felder, Bild) | nicht nachgeprüft |
+| TEST-20 | #5 | `00-kern.js:6`, `:313`, `:707`, `:723`, `04-ablage.js:115` … | mittel | Zustand lässt sich nicht zurücksetzen | nicht nachgeprüft |
+| TEST-21 | #5 | `00-kern.js:724-740`, `04-ablage.js:36-56`, `:574` … | hoch | Fünf Pfade laufen ohne `window.claude` nie | nicht nachgeprüft |
+| TEST-22 | #5 | `ablauf2.js:15`, `ablauf3.js:16`, `:20`, `ablauf4.js:13` … | mittel | Kein gemeinsames «fertig»-Signal. Die Messskripte warten fest | nicht nachgeprüft |
+| TEST-23 | #5 | `50-funktionen.js:11`, `:146`, `00-kern.js:694-696`, `:669-672` | niedrig | Das Funktionsverzeichnis und die Befehls-IDs werden nicht abgeglichen | nicht nachgeprüft |
+| TEST-24 | #5 | `ziel/bauen.py:5-7` | niedrig | Eine Datei, die nicht in `REIHENFOLGE.json` steht, fehlt still im Ergebnis | nicht nachgeprüft |
+| PERF-01 | #16 | `ziel/src/css/05-glas.css:7-19, 21` | hoch | Hintergrund bewegt sich dauernd hinter allen Glasflächen | **Bestätigt im Container (gemessen):** Animation anhalten hebt den Editor von 24-27 auf 61-62 Bilder/s. Auf einem Mac nicht gemessen |
+| PERF-02 | #16 | `ziel/src/js/03-glas.js:167-220` | hoch | SVG-Lichtbrechung im Backdrop-Filter, dazu Neuaufbau der Karte bei Grössenänderung | **Bestätigt im Container (gemessen):** «Deckende Flächen» hebt Bibliothek von 16 auf 61-62 und Editor auf 59-61 Bilder/s. Kartenbau nicht gemessen |
+| PERF-03 | #16 | `ziel/src/js/03-glas.js:83-114` | mittel | Mauslicht setzt vererbte Variablen auf der Platte, die das ganze Dokument enthält | `20-geruest.html:111` gelesen (`lw-ed-mitte lw-glas`). Wirkung nicht gemessen |
+| PERF-04 | #16 | `ziel/src/css/05-glas.css:194-195` | mittel | Jeder Dialog filtert die ganze App | `05-glas.css:194-195` gelesen, Zitat stimmt. Wirkung nicht gemessen |
+| PERF-05 | #16 | `10-editor.js:1160-1166` (80 ms nach `selectionchange` `LW.melde('a … | mittel bis hoch | Auswahl und Tippen lösen einen breiten Hörer-Fächer aus (und in der Baseline nicht gemessen) | Teilweise gemessen: Tippen mit 200 ms Abstand in 10 Seiten ergibt 4,0-6,7 ms je Zeichen und keine langen Aufgaben. Bei kleinen Dokumenten also nicht spürbar. Grosse Dokumente nicht gemessen |
+| PERF-06 | #16 | - `13i-anker.js:224-225` (je `tippt` im rAF und je `doc-geaendert`) … | niedrig bei kleinen Dokumenten, mittel bis hoch bei Dossiers | Mehrere Vollscans des DOM bei jeder Auswahländerung und jedem Tastendruck | `13i-anker.js:224-225` gelesen, Zitat stimmt. Kosten nicht gemessen |
+| PERF-07 | #16 | `72-uebergaenge.js:149-151`, `73-animationen.js:238-240` … | mittel | Drei gleiche MutationObserver auf `#lw-seiten`, Hilfslinien doppelt, und `LW.seite` ist linear | nicht nachgeprüft |
+| PERF-08 | #16 | `98-wellen.js:9-12, 93-112, 291-301` | hoch | Erste Rechtschreibprüfung blockiert den Hauptthread | **Schwere nicht bestätigt (gemessen):** `LW.sprache.ladezeitRechtschreibung` 72-116 ms in 8 Läufen, ungedrosselt. A stuft auf «mittel» herab. Gedrosselt nicht gemessen |
+| PERF-09 | #16 | `04-ablage.js:67-77, 116-124, 127-206, 274-290, 404-451, 489-521` | hoch bei Dossiers, niedrig bei kleinen Dokumenten | Speichern, Laden und Fassungen sind O(Dokument) auf dem Hauptthread | nicht nachgeprüft |
+| PERF-10 | #16 | `00-kern.js:350-361, 365-376, 484-565` | mittel | `LW.aendern` bildet vor und nach jeder Änderung ein Abbild des Dokuments | nicht nachgeprüft |
+| PERF-11 | #16 | `10-editor.js:266-281, 1176-1186` | mittel | Öffnen zeichnet alle Seiten, jede Kopfänderung zeichnet alle Seiten neu, und `E.rendereSeite` trägt eine Kette von Aufsätzen | `12c-nummerierung.js:164` gelesen, Zitat stimmt. Kosten nicht gemessen |
+| PERF-12 | #16 | `10-editor.js:832-848, 881-896` | mittel | Zoom-Gleiten: je Bild Layout und mehrere Hörer | nicht nachgeprüft |
+| PERF-13 | #16 | `48-lp-import.js:1598-1660, 238-268, 1652-1654` | hoch | HTML-Dossier-Import: alles synchron, eigener Parser, eigenes SHA-256, «Frei gestalten» pro Element mit Stilabfrage | nicht nachgeprüft |
+| PERF-14 | #16 | `59-lp-pdf.js:28-32, 173-182, 186, 206-223` | mittel | PDF-Weg für Lernpfad: Schriften im SVG pro Seite als Base64, dann erneut als Data-URL | nicht nachgeprüft |
+| PERF-15 | #16 | `bauen.py` (nicht gelesen) | mittel | Start: 7,9 MB Inline-Skript, Wörterbuch im Skript, Schriften doppelt angemeldet, Wartezeit auf die Laufzeit | `LW.faehigkeit` (`00-kern.js:724-740`) gelesen: kein Dauerpoll, wie #16 schreibt. Start im Artefakt nicht messbar |
+| PERF-16 | #16 | `31-vault-suche.js:24-25, 286-341` | niedrig bis mittel | Vault-Einlesen (nur gelesen, nicht eingeordnet) | nicht nachgeprüft |
+| PERF-17 | #16 | `60-absatzmarken.js:513-541, 625-636, 689-694` | niedrig | Absatzmarken, wenn eingeschaltet | nicht nachgeprüft |
+| PERF-18 | #16 | `12c-nummerierung.js:173-182` | niedrig | Nummerierung nachführen bei jedem Lesen (nur mit `doc.nummerierungen`) | nicht nachgeprüft |
+| PERF-19 | #16 | `44-import-word.js:1334` | niedrig | Kleine Leckstelle: Hörer ohne Abmeldung | nicht nachgeprüft |
+
+## 5. Hinweise von B aus Ü3a (Issue #7), von A eingeordnet
+
+| Hinweis von B | Ergebnis |
+|---|---|
+| `SONST-05`: `71-referent.js:142` setzt `lt.innerHTML = info.html` ungesäubert | **Von A nicht bestätigt (gelesen):** `info.html` kommt aus `LW.notizen.loesungen` (`70-notizen.js:32-45`), das `LW.kasten.teile` aufruft. Dort läuft die Lösung durch `rein()` (`59-kasten.js:24-25`, `:71`), das `LW.saeubern` aufruft. #4 hatte die Stelle nicht eigens genannt |
+| `ARCH-07`: vier verschiedene Bereiniger | Deckt sich mit SEC-03 (Sperrliste im Lernpfad-Zeichner gegen Positivliste `LW.saeubern`). Die übrigen zwei von A nicht geprüft |
+| `ARCH-03`: `/Users/davidbasic/…` im Produktivcode | Deckt sich mit SEC-12 und Baseline 10 |
+| `SONST-03`: `H.liesSync` blockiert | Von #16 bestätigt (PERF-13, gelesen). Dauer nicht gemessen |
+| `BUG-20`: Schriften je Seite neu als Base64 | Von #16 teilweise bestätigt (PERF-14): Schrift-Base64 ist zwischengespeichert, das SVG samt Schrift wird je Seite neu kodiert |
+| `ARCH-04`: vier `MutationObserver` auf `#lw-seiten` | Von #16 bestätigt (PERF-07) |
+| `BUG-25`: DOM-Neubau bei jedem Tastendruck | Von #16 abgewandelt bestätigt (PERF-05): je Auswahländerung und je `doc-geaendert`, nicht je Zeichen |
+| `ARCH-09`: `LW.faehigkeit` pollt alle 1,5 s | **Von #16 verworfen, von A gelesen:** höchstens 15 Versuche zu 100 ms, einmal je Fähigkeit, Ergebnis gemerkt (`00-kern.js:724-740`) |
+
+## 6. Was mir ausserdem aufgefallen ist
+
+- `SONST` (#4, SONST-01): Die Projektdatei erlaubt als Medientyp nur PNG, JPEG, Video und Audio (`34-fassungen.js:278`), Lernpfad-Symbole sind SVG. Möglicher Verlust beim Speichern und Zurückladen. Nicht nachgeprüft, Kandidat für `BUG-`, an B und C.
+- `SONST` (#16): Sechs Bibliotheken liegen als «Datei neben der Seite». Ob das Artefakt sie ausliefert, ist unklar. Fehlen sie, fallen Word, PowerPoint, Diagramme, Formeln und PDF-Vorschau aus. Deckt sich mit `BUG-03` von B (Mermaid fehlt).
+- `SONST` (A): Die Messskripte unter `docs/etappe-1-messung/` haben die Adresse fest eingebaut und keinen Exit-Code (TEST-03). Sie sind Messwerkzeuge, keine Tests.
+- `SONST` (A): Zwei Subagenten schlossen ihren Bericht mit einem Abschnitt «zum Speichern in die Notizen». A hat nichts davon gespeichert.
+- `IDEE` (#16, IDEE-07): Messhaken im Programm und ein Menüpunkt «Leistungsbericht». Das würde das Hauptproblem dieser Prüfung lösen: Gemessen wird bisher nur im Container, nie auf dem Mac des Auftraggebers.
+- `IDEE` (#16, IDEE-08): Testdokumente für Etappe 4: ein Dossier mit rund 10 000 freien Rahmen und ein Textdokument mit 100 Seiten.
+- `IDEE` (#5): Die Tests des privaten Repos beschaffen, bevor neue geschrieben werden.
+- Alle weiteren `IDEE-` und `SONST-` stehen in den Rohberichten (#4 Abschnitte 4 und 5, #5 Abschnitte 7 und 8, #16 Abschnitte 4 und 5).
+
+## 7. Was ich nicht geprüft habe
+
+- **36 der 58 Funde hat A nicht nachgeprüft.** Sie sind Befund des Subagenten. Bei den nachgeprüften hat A meist nur das Code-Zitat gelesen, nicht die behauptete Folge nachgestellt.
+- **Abdeckung der Subagenten** (deren eigene Angabe): #4 hat rund 100 der 153 JS-Dateien nie geöffnet, nur mit Mustern abgesucht. #5 hat fünf JS-Dateien ganz gelesen, rund 25 in Teilen, den Rest nur über Suchtreffer. #16 hat acht JS-Dateien ganz gelesen, rund 40 in Teilen, die Export- und Importmodule ausser Lernpfad gar nicht. Der «Gesamtcheck über den ganzen Code» ist damit für keine der drei Dimensionen zeilenweise erfüllt.
+- **Kein Sicherheitsfund wurde im Browser nachgestellt.** Weder die Randlücken in SEC-03 noch SEC-04, SEC-05, SEC-06.
+- **Nichts auf dem Gerät des Auftraggebers:** installierte App, Grafikkarte, `window.claude`, Vault, Claude-Hilfen, Konto-Speicher.
+- **Kein grosses Dokument:** PERF-06, 07, 09, 10, 11, 12 und die Import- und Exportfunde PERF-13, PERF-14 sind nicht gemessen. Es gibt kein Testmaterial im Repo.
+- **Die CVE zu JSZip 3.7.1** (SEC-02) stammt aus dem Wissen des Subagenten und ist nicht nachgeschlagen.
+- **Leserechte der Subagenten waren nicht technisch erzwungen.** Für #4, #5 und #16 gab es keine geladenen Agenten-Dateien, das Leseverbot stand im Auftrag. `git status` zeigte nach jedem Lauf keine fremde Änderung (gemessen). #4 hat entgegen dem Auftrag ein Gedächtnis-Werkzeug lesend aufgerufen.
+
+## 8. Was ich für unklar halte
+
+- Ob die Glas-Bewegung auf dem Mac des Auftraggebers die erlebte Langsamkeit erklärt. Schnelltest für ihn: «Ruhiger Modus» und «Deckende Flächen» im Hilfe-Menü, oder «Bewegung reduzieren» in macOS.
+- Wobei der Auftraggeber die Langsamkeit erlebt und mit welchen Dokumenten (Grösse, Art). Davon hängt ab, ob PERF-09 bis PERF-11 zählen. Die Frage ist gestellt und offen.
+- Ob die Laufzeit des Artefakts die Seite abschottet und was `full-access` genau erlaubt (SEC-01).
+- Ob die Tests des privaten Repos gegen `ziel/src` laufen (Abschnitt 3).
+- Ob die Ablehnung der Art `htmldossier` beim Laden der Projektdatei gewollt ist (TEST-13).
+- Ob eine unlesbare Bausteine-Sammlung beim nächsten Speichern wirklich überschrieben wird (TEST-17).
