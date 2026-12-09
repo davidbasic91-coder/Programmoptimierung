@@ -240,7 +240,7 @@
     serie = serie || doc.serie;
     pruefeSerie(serie);
     var g = grenze(doc, serie); if (g) throw new Error(g);
-    var neu = JSON.parse(JSON.stringify(doc));
+    var neu = LW.kopieDokument(doc);   // K1 (IDEE-Q07)
     delete neu.nurLesen; delete neu.stories;   // X-06c: die Stories der Vorlage gehören zu ihren Rahmen; jede Kopie bekommt eigene (storiesBilden)
     neu.id = LW.neueId('d');
     neu.titel = (doc.titel || 'Ohne Titel') + ' (Serie)';

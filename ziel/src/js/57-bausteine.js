@@ -118,7 +118,7 @@
   function nacheinander(fn) { var p = reihe.then(fn); reihe = p.catch(function () {}); return p; }
   function lade() {
     return LW.ablage.sammlungLaden('bausteine').then(function (roh) { return { liste: sauberSammlung(roh), fehler: null }; }, function (e) {
-      if (e instanceof SyntaxError) return { liste: [], fehler: null };   // unlesbarer Inhalt: wie leer
+      /* K1 (TEST-17): Auch unlesbarer Inhalt (SyntaxError) ist ein Fehler, nicht «leer»: sonst überschreibt das nächste Sichern die beschädigte Sammlung */
       return { liste: [], fehler: (LW.fehlerText ? LW.fehlerText(e, 'Die gespeicherten Bausteine lassen sich gerade nicht lesen') : 'Die gespeicherten Bausteine lassen sich gerade nicht lesen.') };
     });
   }

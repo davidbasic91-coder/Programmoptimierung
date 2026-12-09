@@ -480,7 +480,7 @@
     const hatAk = istObj(av[fr]);
     const hatAuftrag = (Array.isArray(d.teile) ? d.teile : []).some((t) => (Array.isArray(t.auftraege) ? t.auftraege : []).some((a) => istObj(a.varianten) && Object.prototype.hasOwnProperty.call(a.varianten, fr)));
     if (!hatAk && !hatAuftrag) return null;
-    const f = JSON.parse(JSON.stringify(d));
+    const f = LW.kopieDokument(d);   // K1 (IDEE-Q07): d ist ein Dossier ohne seiten, also eine reine JSON-Kopie
     f.fachrichtung = fr;
     if (hatAk) f.ankerfall = JSON.parse(JSON.stringify(av[fr]));
     else if (istObj(f.ankerfall)) delete f.ankerfall.varianten;

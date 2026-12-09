@@ -299,6 +299,16 @@
     d.seiten.forEach(function (s) { s.rahmen.forEach(function (r) { r.bloecke.forEach(function (b, i) { fn(b, r, s, i); }); }); });
   };
 
+  /* ---------- Dokument kopieren (K1, IDEE-Q07) ----------
+     Die eine Stelle für «tiefe Kopie eines Dokuments». Eine reine JSON-Kopie verliert bei verketteten Rahmen den Text (rahmen.bloecke ist dort eine
+     nicht aufzählbare Ansicht, 06b-story.js). Darum trägt in der Kopie jeder verkettete Rahmen seinen sichtbaren Anteil als echtes Feld bloecke.
+     Das Original bleibt unverändert. Auch für Objekte ohne seiten (z. B. ein Lernpfad-Dossier) brauchbar: dann eine reine JSON-Kopie. */
+  LW.kopieDokument = function (doc) {
+    var k = JSON.parse(JSON.stringify(doc));
+    if (LW.story && LW.story.anteileEintragen) LW.story.anteileEintragen(doc, k);
+    return k;
+  };
+
   /* ---------- Sperre: Lässt sich das offene Dokument ändern? false oder der Grund als Satz ---------- */
   LW.gesperrt = function () {
     var d = LW.zustand.doc;

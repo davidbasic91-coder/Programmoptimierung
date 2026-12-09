@@ -593,7 +593,10 @@
     ungespeichert = true; aenderungenSeitFassung += 1;
     if (LW.zustand.speicher !== 'konflikt') setzeSpeicher('offen');
     clearTimeout(speicherTimer);
-    speicherTimer = setTimeout(function () { if (LW.zustand.speicher !== 'konflikt') jetztSpeichern(); }, 1500);
+    speicherTimer = setTimeout(function autoSpeichern() {
+      if (LW.story && LW.story.probeLaeuft && LW.story.probeLaeuft()) { speicherTimer = setTimeout(autoSpeichern, 500); return; }   // K1 (BUG-06): nie den Stand mitten in der Probe speichern
+      if (LW.zustand.speicher !== 'konflikt') jetztSpeichern();
+    }, 1500);
     if (LW.zustand.ansicht !== 'bibliothek') zeichnePfad();   // Titel und Seitenzahl; die Knöpfe bleiben stehen
   });
   LW.an('tippt', function () { if (LW.zustand.speicher === 'gespeichert') setzeSpeicher('offen'); });
@@ -722,7 +725,7 @@
   window.addEventListener('beforeunload', function (e) {
     var doc = LW.zustand.doc;
     var dossier = !!(LW.htmlDossier && typeof LW.htmlDossier.ungespeichert === 'function' && LW.htmlDossier.ungespeichert());   // M-01: Original 1:1 mit Änderung
-    var offen = dossier || (!!doc && !doc.nurLesen && (ungespeichert || LW.zustand.speicher === 'fehler' || LW.zustand.speicher === 'konflikt'));
+    var offen = dossier || (!!doc && !doc.nurLesen && (ungespeichert || !!speichertGerade || LW.zustand.speicher === 'speichert' || LW.zustand.speicher === 'fehler' || LW.zustand.speicher === 'konflikt'));
     if (ungespeichert) jetztSpeichern();
     if (!offen || (LW.app && typeof LW.app.da === 'function' && LW.app.da())) return;
     e.preventDefault(); e.returnValue = '';

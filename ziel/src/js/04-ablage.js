@@ -45,11 +45,14 @@
   });
   /* Datei-Ablage (Paket «Ablage Datei»): nur in der installierten App mit dem Recht «Dateien und Programme»; sonst bleibt alles wie bisher.
      Beim ersten Start fragt die App einmal nach dem Recht (David 27.11.2026: «ja»); danach nie wieder von selbst. */
+  /* K1 (BUG-04): Was nicht im Index steht, muss die Übernahme mit Namen kennen (03-ablage-datei.js, schluesselListe). Neue Sammlung oder Einstellung: hier eintragen. */
+  var UEBERNAHME_SAMMLUNGEN = ['bausteine'];
+  var UEBERNAHME_WERTE = ['autotext', 'eigene-woerter', 'sonderzeichen', 'vorlesen'];
   A.bereit = kontoStand.then(function (art) {
     if (!LW.ablageDatei) return art;
     return LW.faehigkeit('desktop').then(function (D) { return LW.ablageDatei.ersteFrage(D).then(function () { return LW.ablageDatei.bereit(D); }); }).then(function (dkv) {
       if (!dkv) return art;
-      var davor = art === 'konto' ? LW.ablageDatei.uebernahme(kv, { fortschritt: function (x) { LW.melde('ablage-uebernahme', x); } }) : Promise.resolve(null);
+      var davor = art === 'konto' ? LW.ablageDatei.uebernahme(kv, { fortschritt: function (x) { LW.melde('ablage-uebernahme', x); }, sammlungen: UEBERNAHME_SAMMLUNGEN, werte: UEBERNAHME_WERTE }) : Promise.resolve(null);
       return davor.then(function (r) { A.uebernahme = r; kv = dkv; A.art = 'datei'; return 'datei'; },
         function (e) { A.uebernahmeFehler = e; console.warn('Übernahme in die Datei-Ablage ging nicht, es bleibt bei «' + art + '»:', e && e.message); return art; });
     }, function () { return art; });
@@ -654,11 +657,14 @@
   /* ---------- Sammlungen: Inhalt, der zu keinem einzelnen Dokument gehört (z. B. Bausteine) ----------
      Eintrag 'sm-<name>' = { teile, zeit }, Daten als JSON-Text in Teilen 'sm-<name>-tN'. name: nur Kleinbuchstaben. */
   function sammlungName(name) { if (!/^[a-z]{1,24}$/.test(String(name))) throw new Error('Ungültiger Name der Sammlung.'); return 'sm-' + name; }
+  /* K1 (BUG-07): Teile liegen unter 'sm-<name>-g<gen>-t<i>'; ein Schlüssel wird nie mit anderem Inhalt überschrieben, der Kopf schaltet um.
+     Köpfe ohne 'gen' (altes Format) lesen ihre Teile unter 'sm-<name>-t<i>'. Ältere Programmfassungen können das neue Format nicht lesen (wie bei 'tg' der Dokumente). */
+  function sammlungPraefix(k, kopf) { return kopf && kopf.gen ? k + '-g' + kopf.gen : k; }
   A.sammlungLaden = function (name) {
     var k; try { k = sammlungName(name); } catch (e) { return Promise.reject(e); }
     return A.bereit.then(function () { return kv.get(k); }).then(function (kopf) {
       if (!kopf) return null;
-      return leseTeile(k, kopf.teile).then(function (text) { return JSON.parse(text); });
+      return leseTeile(sammlungPraefix(k, kopf), kopf.teile).then(function (text) { return JSON.parse(text); });
     });
   };
   A.sammlungSpeichern = function (name, daten) {
@@ -666,11 +672,10 @@
     var text = JSON.stringify(daten);
     return nacheinander(function () {
       return kv.get(k).then(function (alt) {
-        return schreibeTeile(k, text).then(function (n) {
-          return kv.set(k, { teile: n, zeit: LW.jetzt() }).then(function () {
-            var p = Promise.resolve();   // überzählige alte Teile entfernen
-            for (var i = n; alt && i < alt.teile; i++) (function (i) { p = p.then(function () { return kv.del(k + '-t' + i).catch(function () {}); }); })(i);
-            return p;
+        var gen = (alt && +alt.gen > 0 ? +alt.gen : 0) + 1;
+        return schreibeTeile(k + '-g' + gen, text).then(function (n) {
+          return kv.set(k, { teile: n, gen: gen, zeit: LW.jetzt() }).then(function () {
+            return alt ? loescheTeile(sammlungPraefix(k, alt), alt.teile) : null;   // erst nach dem Umschalten des Kopfs: die alten Teile entfernen (Reste stören nicht)
           });
         });
       });
