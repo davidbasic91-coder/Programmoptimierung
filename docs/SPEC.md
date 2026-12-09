@@ -40,9 +40,10 @@ Erweitert gemäss `TEST-04` (Entscheid des Auftraggebers). Ein Arbeitspaket best
 | 6 | Ladezeit `load` (Median aus 5 Läufen) | Höchstens **+20 %** gegenüber Vorher-Stand **auf derselben Maschine in derselben Sitzung** |
 
 ### Performance-Messwert für Paket `P1` (`PERF-20` & `PERF-21`)
-- **Messdokument:** Synthetisches 50-Seiten-Textfluss-Dokument (ca. 1 500 Absätze, automatisch erzeugt von `ziel/tests/perf-fluss.spec.js`), gemessen auf derselben Maschine vorher und nachher (je 3 Läufe, Median):
-  - **Tippen (200 ms Abstand, 40 Zeichen mit Zeilenumbruch):** Median **≤ 50 ms je Zeichen** ODER mindestens **−70 %** gegenüber dem Vorher-Stand derselben Sitzung (Referenz A: 232–324 ms).
-  - **`E.auswahl`-Aufrufe je Tastendruck:** Höchstens **1 Berechnung je Auswahländerung** (Cache bis zur nächsten Auswahländerung).
+- **Messdokument (fest vorgegeben, Korrektur A in Issue #18):** `ziel/tests/abnahme-a/tippen-gross.js` (erzeugt ein 50-Seiten-Textfluss-Dokument **mit HTML-Auszeichnung** wie `<b>` und `&amp;`, Exit 0/1; reiner Text ohne Auszeichnung ist bereits bei ~4,6 ms und als Messdokument ungeeignet). Gemessen auf derselben Maschine vorher und nachher (je 3 Läufe, Median):
+  - **Pflichtbedingung vor `P1`:** Der Test muss **vor** der Umsetzung von `P1` nachweislich **rot** sein (Vorher-Median **> 100 ms je Zeichen**; Referenz A: 162,7 ms).
+  - **Ziel nach `P1` (Tippen, 200 ms Abstand):** Median **≤ 50 ms je Zeichen** ODER mindestens **−70 %** gegenüber dem Vorher-Median derselben Sitzung (die −70 %-Regel gilt nur bei Vorher-Median > 100 ms).
+  - **`PERF-21` (`E.auswahl`-Cache):** Höchstens **1 Berechnung je Auswahländerung** (unabhängig vom Dossier prüfbar); zusätzlich misst A nach `P1` im Review #14 am echten 162-Seiten-Dossier des Auftraggebers nach.
 
 ---
 
@@ -206,7 +207,7 @@ Reihenfolge: `T1` zuerst als Sicherheitsnetz; danach laut Konflikt-Matrix (Absch
   5. **`PERF-07` / `ARCH-04` / `BUG-15` / `BUG-22`:** `LW.an` gibt Abmeldefunktion zurück (fixt Leaks in `81-stilsuche.js:274` und `44-import-word.js:1334`); `13g-hilfslinien.js:175` nicht doppelt zeichnen; `LW.seite` (`00-kern.js:260`) über Index/Cache; die 4–5 `MutationObserver` auf `#lw-seiten` bündeln.
   6. **`BUG-25` / `PERF-05`:** `16-rahmen.js:597` (`zeichnePfad`) nur bei Titeländerung; `19b-statusleiste.js:29-76` baut Ansichtsknöpfe nicht bei jedem Tastendruck neu.
 - **Ja/Nein-Prüfkriterien:**
-  - [ ] Synthetisches 50-Seiten-Fluss-Dokument: Tippen (200 ms Abstand) ≤ 50 ms Median je Zeichen oder ≥ 70 % schneller als Vorher-Messung derselben Sitzung (`PERF-20`, `PERF-21`).
+  - [ ] `ziel/tests/abnahme-a/tippen-gross.js` (50-Seiten-Fluss mit HTML-Auszeichnung, 3 Läufe Median): **vor `P1` nachweislich rot (> 100 ms/Zeichen)**, **nach `P1` grün (≤ 50 ms/Zeichen oder ≥ 70 % schneller)** (`PERF-20`, `PERF-21`); Nachmessung durch A am 162-Seiten-Dossier im Review #14.
   - [ ] `E.auswahl`-Zähler bei einem Tastendruck mit aktivem Band = 1 statt >30 (`PERF-21`).
   - [ ] Stilsuche 10× öffnen/schliessen → Listener-Zahl in `LW.an` bleibt konstant (`BUG-15`).
   - [ ] Fokus auf Statusleisten-Knopf bleibt beim Tippen/Auswahlwechsel erhalten (`BUG-25`).
