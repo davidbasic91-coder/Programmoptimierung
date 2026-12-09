@@ -111,6 +111,20 @@ async function teilMitPdfjs(t) {
   t.pruefe('«Text»: neues A4-Dokument (Art «dokument»)', !!dt && dt.art === 'dokument' && dt.format.b === 210 && dt.format.h === 297, dt && dt.format);
   t.pruefe('Werkstatt bleibt offen, die Meldung hat einen Knopf «Öffnen»', await t.lw(() => !!document.querySelector('.lw-dialog--pw') && [...document.querySelectorAll('.lw-toast')].some(x => /liegt als neues Dokument/.test(x.innerText) && [...x.querySelectorAll('button')].some(b => b.innerText.trim() === 'Öffnen'))));
 
+  /* Hinweis von A (#19): wirft die Meldung nach dem Speichern, darf das gespeicherte Dokument nicht gelöscht werden und kein «liess sich nicht anlegen» kommen */
+  const n2 = await anzahl(t), alt2 = await ids(t);
+  t.erwarteKonsole(/U1B-TOAST/);
+  await t.lw(() => { const alt = LW.ui.toast; window.__u1bToast = alt; LW.ui.toast = function (txt) { if (/liegt als neues Dokument/.test(txt)) { LW.ui.toast = alt; throw new Error('U1B-TOAST'); } return alt.apply(this, arguments); }; });
+  await oeffneDialog(t);
+  await uebernehme(t, 'text');
+  await warteAnzahl(t, n2 + 1);
+  await t.warte(() => LW.ui.toast === window.__u1bToast, null, 30000);
+  t.pruefe('Wirft die Meldung nach dem Speichern: das Dokument bleibt in der Bibliothek', (await anzahl(t)) === n2 + 1);
+  t.pruefe('Wirft die Meldung nach dem Speichern: kein «liess sich nicht anlegen»', await t.lw(() => ![...document.querySelectorAll('.lw-toast')].some(x => /liess sich nicht anlegen/.test(x.innerText))));
+  /* aufräumen: das Zusatz-Dokument wieder weg, damit die folgenden Zählungen stimmen */
+  await t.lw(async alt => { for (const e of (await LW.ablage.liste()).filter(x => !alt.includes(x.id))) await LW.ablage.loeschen(e.id); }, alt2);
+  await warteAnzahl(t, n2);
+
   /* Kriterium 3: «Seite als Bild» mit Seite 2 */
   alt = await ids(t);
   await p.locator('.lw-dialog--pw .lw-pw-karte[data-n="2"]').click();

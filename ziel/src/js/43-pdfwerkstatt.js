@@ -449,10 +449,14 @@
       if (!doc) return null;
       lauf.id = doc.id;
       return LW.ablage.speichern(doc).then(function () {
+        /* Gespeichert: ein Fehler beim Melden oder Neuzeichnen darf das Dokument nicht mehr löschen */
+        lauf.id = null;
         if (fort) { fort.weg(); fort = null; }
-        ui.toast('«' + doc.titel + '» liegt als neues Dokument in der Bibliothek (' + seitenWort(seiten) + (wahl === 'bild' ? ' als Bild' : ' als Text') + ').', 'ok',
-          { knoepfe: [{ text: 'Öffnen', aktion: function () { if (api) api.schliessen(); LW.oeffne(doc.id); } }] });
-        if (LW.zustand.ansicht === 'bibliothek' && LW.zeichneBibliothek) LW.zeichneBibliothek();
+        try {
+          ui.toast('«' + doc.titel + '» liegt als neues Dokument in der Bibliothek (' + seitenWort(seiten) + (wahl === 'bild' ? ' als Bild' : ' als Text') + ').', 'ok',
+            { knoepfe: [{ text: 'Öffnen', aktion: function () { if (api) api.schliessen(); LW.oeffne(doc.id); } }] });
+          if (LW.zustand.ansicht === 'bibliothek' && LW.zeichneBibliothek) LW.zeichneBibliothek();
+        } catch (e) { console.error('LW pdfwerkstatt: Meldung nach dem Anlegen', e); }
         return doc;
       });
     }).then(function (doc) { if (fort) fort.weg(); return doc; }, function (e) {
