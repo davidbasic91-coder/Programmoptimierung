@@ -460,7 +460,11 @@
       seiten.forEach(function (s) {
         var out = [];
         walk(s, ctx, out, hat(s, 'cover') ? { titel: true } : {});
-        abschnitte.push({ id: s.getAttribute('id') || '', bloecke: out });
+        /* F3b (Ziel 6): Lösungsseite (LW.fassung.istLoesungsKnoten) gehört nur zur Lehrperson. Blockmarke statt Seitenmarke, weil der Text danach
+           durch alle Seiten fliesst (H.fertigstellen); die leere Seite im Export der Lernenden nimmt LW.fassung.filtere weg (07-dossier.js). */
+        var loesung = !!(LW.fassung && LW.fassung.istLoesungsKnoten && LW.fassung.istLoesungsKnoten(s));
+        if (loesung) out.forEach(function (b) { b.fassung = 'lehr'; });
+        abschnitte.push({ id: s.getAttribute('id') || '', bloecke: out, loesung: loesung });
       });
       ctx.quelle = quelle;
     } else {
@@ -476,6 +480,7 @@
     d.seiten = [];
     abschnitte.forEach(function (a) {
       if (!a.bloecke.length) { leer++; return; }
+      if (a.loesung) ctx.n.loesungsSeiten = (ctx.n.loesungsSeiten || 0) + 1;
       var s = LW.neueSeite(d, 'text'); s.rahmen[0].bloecke = a.bloecke; d.seiten.push(s);
       a.seite = s;
       var kopf = null;
@@ -538,6 +543,7 @@
     if (n.feldAndere) nicht.push(wort(n.feldAndere, 'andere Eingabe-Element', 'andere Eingabe-Elemente') + ' (Auswahllisten, Knöpfe u. a.): nicht übernommen.');
     if (n.linksWeg) nicht.push(wort(n.linksWeg, 'Link', 'Links') + ' auf eine Stelle ausserhalb des Dokuments oder mit unzulässiger Adresse: nur der Text bleibt.');
     if (z.verweiseText) nicht.push(wort(z.verweiseText, 'Seitenverweis', 'Seitenverweise') + ' auf eine Seite, die es nicht mehr gibt (leere Seite): nur der Text bleibt.');
+    if (n.loesungsSeiten) ok.push(wort(n.loesungsSeiten, 'Lösungsseite', 'Lösungsseiten') + ' als «Nur Lehrperson» markiert: Sie fehlen in der Fassung für Lernende (Export, Schau, Ansicht «Lernende»).');
     if (n.leereSeiten) nicht.push(wort(n.leereSeiten, 'Seite', 'Seiten') + ' ohne übernehmbaren Inhalt: weggelassen.');
     // Kontrolle gegen das Original
     var gefunden = z.mehrzeilig + z.textInZellen, gk = z.ankreuz - z.radioBlock + z.kaestchenInZellen, gr = z.radioBlock + z.radioInZellen;

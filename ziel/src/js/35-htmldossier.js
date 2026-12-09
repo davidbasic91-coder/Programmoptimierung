@@ -83,11 +83,50 @@
     Array.prototype.forEach.call(fd.querySelectorAll('textarea'), function (a) { a.textContent = a.value; });
     Array.prototype.forEach.call(fd.querySelectorAll('select option'), function (o) { if (o.selected) o.setAttribute('selected', ''); else o.removeAttribute('selected'); });
   }
+  /* ---------- F3b: Lösungsseiten in der Fassung «Lernende» ----------
+     Die Ansicht und die gespeicherte Datei (doc.html, «Speichern») bleiben vollständig. Nur die zwei Ausgabewege lassen die Lösungsseiten weg:
+     «Als HTML speichern» gibt eine gefilterte Kopie ab (LW.fassung.htmlFiltere), «Als PDF drucken» blendet sie nur für den Druck aus (Marken im Rahmen,
+     die htmlAusRahmen vor dem Speichern wieder entfernt). Schalter «Mit Lösungsseiten» im Kopf, nur wenn es Lösungsseiten gibt: setzt dieselbe Wahl
+     wie das Export-Panel (LW.zustand.exportFassung) und fällt beim Schliessen auf «aus» zurück. */
+  var DRUCK_STIL = 'lw-druck-loesung', MARKE = 'data-lw-loesung', OHNE = 'data-lw-ohne-loesung';
+  function lernFassung() { return !(LW.fassung && LW.fassung.wahl) || LW.fassung.wahl() === 'lern'; }
+  function druckMarken(fd) {   // Lösungsseiten im Rahmen markieren und die Druckregel einsetzen
+    if (!fd || !fd.head || !LW.fassung || !LW.fassung.istLoesungsKnoten) return;
+    Array.prototype.forEach.call(fd.querySelectorAll('section.page'), function (sx) { if (LW.fassung.istLoesungsKnoten(sx)) sx.setAttribute(MARKE, ''); });
+    if (!fd.getElementById(DRUCK_STIL)) {
+      var st = fd.createElement('style'); st.id = DRUCK_STIL;
+      st.textContent = '@media print{html[' + OHNE + '] section.page[' + MARKE + ']{display:none!important}}';
+      fd.head.appendChild(st);
+    }
+    druckWahl(fd);
+  }
+  function druckWahl(fd) { if (fd && fd.documentElement) { if (lernFassung()) fd.documentElement.setAttribute(OHNE, ''); else fd.documentElement.removeAttribute(OHNE); } }
+  function ohneDruckMarken(fd, fn) {   // fn() ohne die Marken im Rahmen ausführen (sie gehören nie in die Datei)
+    var st = fd.getElementById(DRUCK_STIL), stOrt = st && st.parentNode, stNach = st && st.nextSibling;
+    var markiert = Array.prototype.slice.call(fd.querySelectorAll('[' + MARKE + ']')), ohne = fd.documentElement.hasAttribute(OHNE);
+    if (st) stOrt.removeChild(st);
+    markiert.forEach(function (x) { x.removeAttribute(MARKE); });
+    fd.documentElement.removeAttribute(OHNE);
+    try { return fn(); } finally {
+      if (st) stOrt.insertBefore(st, stNach && stNach.parentNode === stOrt ? stNach : null);
+      markiert.forEach(function (x) { x.setAttribute(MARKE, ''); });
+      if (ohne) fd.documentElement.setAttribute(OHNE, '');
+    }
+  }
+  function zeigeSchalter() {
+    if (!offen || !offen.schalter) return;
+    offen.schalter.setAttribute('aria-pressed', lernFassung() ? 'false' : 'true');
+    druckWahl(offen.frame.contentDocument);
+  }
+  function schalterZurueck() {   // beim Schliessen: wieder Fassung «Lernende»
+    if (offen && offen.loesN && !lernFassung()) LW.zustand.exportFassung = 'lern';
+  }
+  function satzLoesung(n, was) { return n + (n === 1 ? ' Lösungsseite ist ' : ' Lösungsseiten sind ') + was + ' Mit Lösungsseiten: Schalter im Kopf.'; }
   function htmlAusRahmen() {
     var fd = offen.frame.contentDocument;
     if (!fd || !fd.documentElement) return offen.doc.html;
     fd.designMode = 'off'; feldwerteZurueck(fd);
-    var h = '<!DOCTYPE html>\n' + fd.documentElement.outerHTML;
+    var h = '<!DOCTYPE html>\n' + ohneDruckMarken(fd, function () { return fd.documentElement.outerHTML; });
     if (offen.bearbeiten) fd.designMode = 'on';
     return D.bereinige(h).html;   // nochmals bereinigen: was beim Bearbeiten eingefügt wurde, gilt wie eine fremde Datei
   }
@@ -116,13 +155,21 @@
   }
   D.drucken = function () {
     if (!offen) return;
+    var fd = offen.frame.contentDocument;
+    if (offen.loesN) {
+      druckWahl(fd);
+      if (lernFassung()) ui.toast(satzLoesung(offen.loesN, 'im Druck nicht dabei.'), 'hinweis');
+    }
     try { offen.frame.contentWindow.focus(); offen.frame.contentWindow.print(); }
     catch (e) { fehl('Das Dossier liess sich hier nicht drucken. Lade das HTML herunter und drucke es im Browser', e); }
   };
   D.herunterladen = function () {
     if (!offen) return;
-    var h = offen.geaendert ? htmlAusRahmen() : offen.doc.html;
-    return LW.herunterladen(offen.doc.titel + '.html', new Blob([h], { type: 'text/html' }));
+    var h = offen.geaendert ? htmlAusRahmen() : offen.doc.html, weg = 0;
+    if (offen.loesN && lernFassung() && LW.fassung && LW.fassung.htmlFiltere) { var f = LW.fassung.htmlFiltere(h, 'lern'); h = f.html; weg = f.weg; }
+    var r = LW.herunterladen(offen.doc.titel + '.html', new Blob([h], { type: 'text/html' }));
+    if (weg) ui.toast(satzLoesung(weg, 'nicht in der Datei.'), 'hinweis', { dauer: 8000 });
+    return r;
   };
   D.schliessen = function (nichtFragen) {
     if (!offen) return Promise.resolve(true);
@@ -130,6 +177,7 @@
     return weiter.then(function (ok) {
       if (ok === false) return false;   // Speichern ging nicht: offen lassen, nichts verlieren
       if (offen && offen.geaendert) LW.melde('htmldossier-stand', false);   // ohne Speichern geschlossen: Statuszeile nicht auf «Nicht gespeichert» stehen lassen
+      schalterZurueck();
       if (offen && offen.huelle.parentNode) offen.huelle.parentNode.removeChild(offen.huelle);
       offen = null; document.documentElement.classList.remove('lw-hd-offen');
       LW.zeigeAnsicht('bibliothek');
@@ -139,6 +187,7 @@
   D.wegnehmen = function () {   // sofort und ohne Ansichtswechsel (ungespeicherte Änderungen gehen verloren: nur aufrufen, wenn nichts offen ist oder es gewollt ist)
     if (!offen) return;
     if (offen.geaendert) LW.melde('htmldossier-stand', false);
+    schalterZurueck();
     if (offen.huelle.parentNode) offen.huelle.parentNode.removeChild(offen.huelle);
     offen = null; document.documentElement.classList.remove('lw-hd-offen');
   };
@@ -162,18 +211,32 @@
     var frame = el('iframe', { class: 'lw-hd-rahmen', title: 'Dossier «' + doc.titel + '» im Original', sandbox: 'allow-same-origin allow-modals' });
     var knBearb = ui.knopf('Text ändern', 'ghost', function () { setzeBearbeiten(!offen.bearbeiten); }, 'stift');
     knBearb.setAttribute('aria-pressed', 'false');
+    var loesN = 0;
+    try { loesN = LW.fassung && LW.fassung.htmlFiltere ? LW.fassung.htmlFiltere(doc.html, 'lern').weg : 0; } catch (e) { loesN = 0; }
+    var schalter = null;
+    if (loesN) {
+      schalter = ui.knopf('Mit Lösungsseiten', 'ghost', function () {
+        LW.zustand.exportFassung = lernFassung() ? 'lehr' : 'lern';
+        zeigeSchalter();
+      }, 'auge');
+      schalter.classList.add('lw-hd-schalter');
+      schalter.setAttribute('aria-pressed', 'false');
+      schalter.setAttribute('data-tipp', loesN + (loesN === 1 ? ' Lösungsseite' : ' Lösungsseiten') + ': aus = «Als HTML speichern» und «Als PDF drucken» für Lernende, an = mit Lösungen');
+    }
     var kopf = el('div', { class: 'lw-hd-kopf' }, [
       el('div', { class: 'lw-hd-titel' }, [el('strong', { text: doc.titel }), el('span', { class: 'lw-text-leise', text: ' · Original 1:1 · ' + (doc.seitenZahl || 1) + ' Seiten' })]),
       el('span', { class: 'lw-hd-stand lw-text-leise', text: 'Gespeichert' }),
       knBearb,
       ui.knopf('Speichern', 'ghost', function () { D.speichern(); }, 'download'),
+      schalter,
       ui.knopf('Als PDF drucken', 'ghost', function () { D.drucken(); }, 'pdf'),
       ui.knopf('Als HTML speichern', 'ghost', function () { D.herunterladen(); }, 'export'),
       ui.knopf('Schliessen', 'haupt', function () { D.schliessen(); }, 'schliessen')
     ]);
     var hinweis = el('p', { class: 'lw-hd-hinweis lw-text-leise', text: 'Dieses Dossier bleibt genau wie das Original. Das Skript der Datei läuft nicht (z. B. das Verkleinern langer Eingaben). Prüfregeln, Formatvorlagen und der Export nach Word oder PowerPoint gelten hier nicht.' });
     var huelle = el('div', { class: 'lw-hd', role: 'region', 'aria-label': 'Dossier im Original' }, [kopf, hinweis, frame]);
-    offen = { doc: doc, frame: frame, huelle: huelle, geaendert: false, bearbeiten: false };
+    offen = { doc: doc, frame: frame, huelle: huelle, geaendert: false, bearbeiten: false, loesN: loesN, schalter: schalter };
+    zeigeSchalter();
     function setzeBearbeiten(an) {
       offen.bearbeiten = an; knBearb.setAttribute('aria-pressed', an ? 'true' : 'false');
       knBearb.classList.toggle('lw-aktiv', an);
@@ -182,6 +245,7 @@
     D.setzeBearbeiten = setzeBearbeiten;
     frame.addEventListener('load', function () {
       var fd = frame.contentDocument; if (!fd) return;
+      if (offen && offen.frame === frame && offen.loesN) druckMarken(fd);
       var merke = function () { if (offen && !offen.geaendert) { offen.geaendert = true; zeigeStand(); LW.melde('htmldossier-stand', true); } };   // Statuszeile (16-rahmen.js): «Nicht gespeichert»
       fd.addEventListener('input', merke, true); fd.addEventListener('change', merke, true);
       fd.addEventListener('click', function (e) {
