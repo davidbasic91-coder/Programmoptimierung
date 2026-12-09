@@ -268,6 +268,30 @@
     return { ab: ab, versatz: t ? (t.klemme || t.schnitt || 0) : 0 };
   };
   function startKey(st, pos, vl) { return (pos < st.bloecke.length ? st.bloecke[pos].id : '') + (vl ? '|' + st.bloecke[vl.idx].id + ':' + Math.round(vl.versatz) : ''); }
+  /* A1a (SONST-Q30): Jede Fortsetzung ist eine ganze Kopie des Absatzes. Damit Vorlesehilfen ihn nur einmal lesen, ist sie gesperrt
+     (aria-hidden, nicht beschreibbar, fokussierbare Nachfahren mit tabindex=-1), solange ihr Rahmen nicht den Fokus hat. Bekommt der Rahmen
+     den Fokus (Klick, Tab, Schreibmarke über die Seitengrenze), fällt die Sperre, bevor die Schreibmarke gesetzt wird; Fokus in einem anderen
+     Rahmen sperrt wieder. Alte tabindex-Werte stehen in einer WeakMap, nicht im DOM; nichts davon gelangt ins Modell. */
+  var FOKUSSIERBAR = 'a[href],button,input,select,textarea,iframe,[tabindex],[contenteditable]';
+  var altTab = new WeakMap();
+  function gesperrt(f) { return f.getAttribute('aria-hidden') === 'true'; }
+  function sperre(f) {
+    if (gesperrt(f)) return;
+    f.setAttribute('aria-hidden', 'true'); f.setAttribute('contenteditable', 'false');
+    Array.prototype.forEach.call(f.querySelectorAll(FOKUSSIERBAR), function (k) { altTab.set(k, k.getAttribute('tabindex')); k.setAttribute('tabindex', '-1'); });
+  }
+  function entsperre(f) {
+    if (!gesperrt(f)) return;
+    f.removeAttribute('aria-hidden'); f.removeAttribute('contenteditable');
+    Array.prototype.forEach.call(f.querySelectorAll(FOKUSSIERBAR), function (k) {
+      if (!altTab.has(k)) return;
+      var w = altTab.get(k); altTab.delete(k);
+      if (w == null) k.removeAttribute('tabindex'); else k.setAttribute('tabindex', w);
+    });
+  }
+  function sperreNachFokus(rEl) {   // Fortsetzungen im Rahmen rEl frei, alle anderen gesperrt
+    Array.prototype.forEach.call(document.querySelectorAll('#lw-seiten .lw-fortsetzung'), function (f) { if (f.parentNode === rEl) entsperre(f); else sperre(f); });
+  }
   /* K-04b: geteilte Absätze zeichnen (nach jedem Verteilen; das Neuzeichnen einer Seite durch den Editor entfernt sie) */
   function zeichneTeile(id, st, liste) {
     var teile = (F.stand[id] && F.stand[id].teile) || {}, eintraege = null, stelle = null;
@@ -297,6 +321,7 @@
         e.style.marginTop = (-t.vorlauf.versatz) + 'px';
         e.style.clipPath = 'inset(' + t.vorlauf.versatz + 'px 0 0 0)';
         if (t.klemme) { e.style.height = t.klemme + 'px'; e.style.overflow = 'hidden'; }
+        if (document.activeElement !== rEl) sperre(e);   // A1a: frei nur im Rahmen mit dem Fokus (Neuzeichnen beim Tippen)
         rEl.insertBefore(e, LW.umfluss ? LW.umfluss.hinter(rEl) : rEl.firstChild);   // K-07: hinter den Umfluss-Platzhaltern
         vergiss();
       }
@@ -337,6 +362,10 @@
     schiebt = true; try { setzeZeichen(ziel, z); } finally { schiebt = false; }
   }
   if (typeof document !== 'undefined' && document.addEventListener) {
+    document.addEventListener('focusin', function (ev) {   // A1a: vor dem Setzen der Schreibmarke (Klick, Tab, setzeZeichen)
+      var rEl = ev.target && ev.target.closest && ev.target.closest('#lw-seiten .lw-rahmen');
+      if (rEl && document.querySelector('#lw-seiten .lw-fortsetzung')) sperreNachFokus(rEl);
+    }, true);
     document.addEventListener('selectionchange', function () { if (document.querySelector('#lw-seiten .lw-fortsetzung')) schreibmarkeSichtbar(); });
     /* Getippt in der Fortsetzung: Inhalt in den Absatz übernehmen, dem der Block gehört (dessen Seite wird gelesen); Enter verdoppelt die
        Fortsetzung: Die zweite Hälfte wird ein gewöhnlicher neuer Absatz im Rahmen. */
@@ -346,7 +375,8 @@
       var fs = rEl.querySelectorAll(':scope > .lw-fortsetzung'); if (!fs.length) return;
       var f = fs[0], id = f.getAttribute('data-block');
       vergiss();
-      for (var i = 1; i < fs.length; i++) { fs[i].classList.remove('lw-fortsetzung'); fs[i].removeAttribute('data-block'); fs[i].style.marginTop = ''; fs[i].style.clipPath = ''; fs[i].style.height = ''; fs[i].style.overflow = ''; }
+      entsperre(f);   // A1a: getippt wird nur im freien Rahmen; sicherheitshalber, bevor der Inhalt kopiert wird
+      for (var i = 1; i < fs.length; i++) { entsperre(fs[i]); fs[i].classList.remove('lw-fortsetzung'); fs[i].removeAttribute('data-block'); fs[i].style.marginTop = ''; fs[i].style.clipPath = ''; fs[i].style.height = ''; fs[i].style.overflow = ''; }
       var o = document.querySelector('#lw-seiten .lw-geteilt[data-block="' + id + '"]');
       if (!o || o.innerHTML === f.innerHTML) return;
       o.innerHTML = f.innerHTML;

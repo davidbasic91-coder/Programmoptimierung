@@ -52,6 +52,39 @@
     setzeFassung(e, block);
     return e;
   }
+  /* A1a (SONST-Q31, IDEE-Q11): Rollen, Namen und Sprache für Vorlesehilfen. Nur Attribute am gezeichneten DOM, nichts Sichtbares.
+     Ins Modell kommen sie nicht: Gelesen wird der Inhalt (innerHTML) der Absätze, nicht ihre eigenen Attribute. */
+  var SPRACHE_RE = /^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$/;
+  E.sprache = function (doc) { var s = doc && doc.sprache; return typeof s === 'string' && SPRACHE_RE.test(s) ? s : 'de-CH'; };   // SEC-81: Wert ist ungeprüft
+  function setzeAttr(e, n, w) { if (w == null) { if (e.hasAttribute(n)) e.removeAttribute(n); } else if (e.getAttribute(n) !== w) e.setAttribute(n, w); }
+  /* Absatz mit Gliederungsebene (Vorlage, auch geerbt) = Überschrift der Stufe min(Ebene, 6); sonst gewöhnlicher Absatz */
+  function rolleAbsatz(p, doc) {
+    var v = LW.vorlageWerte && doc ? LW.vorlageWerte(doc, p.getAttribute('data-vorlage')) : null, eb = v && +v.ebene > 0 ? Math.min(6, Math.floor(+v.ebene)) : 0;
+    setzeAttr(p, 'role', eb ? 'heading' : null); setzeAttr(p, 'aria-level', eb ? String(eb) : null);
+  }
+  /* Seite: role=group, Name «Seite 2 von 5» (Präsentation «Folie 2 von 5»), lang aus doc.sprache; beschreibbare Textrahmen: «Text, Seite 2» bzw. «Textrahmen 1, Seite 2» */
+  function seiteSemantik(s, seite, doc) {
+    var z = LW.seitenZaehlung ? LW.seitenZaehlung(doc, seite.id) : null, wort = doc.art === 'praesentation' ? 'Folie' : 'Seite', nr, name;
+    if (z && z.muster) { nr = 'Musterseite ' + z.mnr; name = nr + ' von ' + z.mn; }
+    else {
+      var i = z && z.nr ? z.nr : doc.seiten.indexOf(seite) + 1;
+      nr = wort + ' ' + (i > 0 ? i : 1); name = nr + ' von ' + (z && z.n ? z.n : doc.seiten.length || 1);
+    }
+    setzeAttr(s, 'role', 'group'); setzeAttr(s, 'aria-label', name); setzeAttr(s, 'lang', E.sprache(doc));
+    var tb = s.querySelectorAll(':scope > .lw-rahmen[role="textbox"]');
+    Array.prototype.forEach.call(tb, function (r, k) { setzeAttr(r, 'aria-label', (tb.length === 1 ? 'Text' : 'Textrahmen ' + (k + 1)) + ', ' + nr); });
+  }
+  /* Nach Änderungen: Seitennamen (Zahl und Anzahl ändern sich), Sprache und, auf den geänderten Seiten, Überschriften (Vorlage gewechselt, Enter in einer Überschrift) */
+  function semantikNachziehen(b, doc, nurSeiten) {
+    var nach = {}; doc.seiten.forEach(function (x) { nach[x.id] = x; });
+    Array.prototype.forEach.call(b.querySelectorAll('.lw-seite[data-seite]'), function (sEl) {
+      var id = sEl.getAttribute('data-seite'), seite = nach[id];
+      if (!seite) return;
+      seiteSemantik(sEl, seite, doc);
+      if (nurSeiten && nurSeiten.indexOf(id) < 0) return;
+      Array.prototype.forEach.call(sEl.querySelectorAll('.lw-rahmen:not(.lw-master) > p.lw-b[data-vorlage]'), function (p) { rolleAbsatz(p, doc); });
+    });
+  }
   function setzeFassung(e, block) { if (block.fassung === 'lehr' || block.fassung === 'lern') e.setAttribute('data-fassung', block.fassung); }
   function zeichneBlock(block, eintraege, i, kontext) {
     if (block.typ === 'tabelle') return zeichneTabelle(block);
@@ -62,6 +95,7 @@
     if (block.ausrichtung) p.setAttribute('data-aus', block.ausrichtung);
     if (block.zeilenhoehe) { p.setAttribute('data-zh', String(block.zeilenhoehe)); p.style.lineHeight = String(block.zeilenhoehe); }   // direkter Zeilenabstand dieses Absatzes
     setzeFassung(p, block);
+    rolleAbsatz(p, (kontext && kontext.doc) || LW.zustand.doc);   // A1a: Überschrift für Vorlesehilfen
     if (LW.verankerung) LW.verankerung.blockAnwenden(p, block, kontext);   // Runde 7 (13i-anker.js): Platz für verankerte Objekte «über dem Text» und «in der Zeile»
     return p;
   }
@@ -198,6 +232,7 @@
     /* K-08a: Zeichenfolge nach Ebene, dann nach Stapelfolge (ohne doc.ebenen: seite.rahmen wie bisher); ausgeblendet/gesperrt markiert 13f-ebenen.js */
     (LW.ebenen ? LW.ebenen.zeichenfolge(doc, seite) : seite.rahmen).forEach(function (r) { var rEl = zeichneRahmen(r, !!opt.bearbeitbar, doc); if (LW.ebenen) LW.ebenen.markiere(rEl, r, doc); s.appendChild(rEl); if (LW.umfluss && r.typ === 'text') LW.umfluss.setze(rEl, r, seite, doc); });   // K-07a: Umfluss-Platzhalter
     E.nummernSetzen(s, doc);
+    seiteSemantik(s, seite, doc);   // A1a
     if (!opt.ohneSchmuck && LW.objekte) { try { LW.objekte.schmuecke(s, seite, { doc: doc }); } catch (e) { console.error('LW Objekte', e); } }
     /* Kopf- und Fusszeile, Fussnoten, Verweise, Verzeichnisse (07-dossier.js) */
     if (!opt.ohneSchmuck) { try { LW.dossier.schmuecke(s, seite, { doc: doc }); } catch (e) { console.error('LW Dossier', e); } }
@@ -239,6 +274,7 @@
     var b = seitenBehaelter(); if (!b || !LW.zustand.doc) return;
     var nur = d && !d.kopf && Array.isArray(d.seitenIds) && gezeigt === LW.zustand.doc ? d.seitenIds : null;   // gefilterte Sicht (Lernende): immer alles
     E.nummernSetzen(b, E.gezeigtesDoc(), nur);
+    semantikNachziehen(b, E.gezeigtesDoc(), nur);   // A1a
   });
   /* Im Modus «Lernende» zeigt der Editor die Lernendenfassung (nichts ist dort beschreibbar). */
   var gezeigt = null;
