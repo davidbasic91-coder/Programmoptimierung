@@ -550,6 +550,33 @@ async function u4_6(browser, z) {
 // Lage wie U4-6; markiert wird der ganze Absatz «Vorn NURLEHR hinten». Gemessen wird auch, ob die Markierung beim Klick auf «Senden …» noch gilt
 // (LW.editor.auswahl().text vor dem Füllen des Felds und danach). Grün = «NURLEHR» steht weder im Kontext aus «Kontext kopieren» (Weg 1)
 // noch im Sende-Dialog oder im gesendeten Text (Weg 2). Ob der Abschnitt «AUSWAHL» erscheint, wird gemeldet und zählt nicht.
+/* U4-12 (Nachtrag 9.12.2026, Entscheid des Auftraggebers «ich fände diese Korrektur wichtig»): Beim freien Auftrag geht die Markierung mit,
+   auch auf dem Mausweg: Text mit der Maus markieren, mit der Maus ins Feld klicken, tippen, mit der Maus auf «Senden …» klicken.
+   Grün: Der gezeigte und der gesendete Text enthalten den Abschnitt «AUSWAHL» mit dem markierten Text. */
+async function u4_12(browser, z) {
+  const t = await oeffne(browser, z.url);
+  try {
+    const ids = await lage(t, { bloecke: [ { typ: 'absatz', html: 'SICHTBAR1 bleibt.' }, { typ: 'absatz', html: 'MARKIERT2' } ] });
+    await oeffnePanel(t);
+    const f = await finde(t);
+    if (!f.feld || !f.senden) return { ok: false, text: 'NICHT GEMESSEN (' + FEHLT(f) + ')' };
+    await t.page.locator('#lw-seiten [data-block="' + ids[1] + '"]').click({ clickCount: 3 });   // echte Maus: Absatz markieren
+    const vorher = await t.lw(() => LW.editor.auswahl().text);
+    if (!/MARKIERT2/.test(vorher || '')) throw new Error('Lage nicht hergestellt: Markierung per Dreifachklick ergab ' + JSON.stringify(vorher));
+    await t.page.locator('[data-u4="feld"]').click();                                              // echte Maus ins Feld
+    await t.page.keyboard.type('Kürze das');
+    await t.page.locator('[data-u4="senden"]').click();                                            // echte Maus auf «Senden …»
+    try { await t.warte(() => document.querySelector('[data-hilfe="gesendet"]') && document.querySelector('[data-knopf="senden"]'), null, 8000); }
+    catch (e) { return { ok: false, text: 'kein Sende-Dialog nach «Senden …»' }; }
+    const gezeigt = await t.lw(() => document.querySelector('[data-hilfe="gesendet"]').textContent + '\n' + ((document.querySelector('[data-hilfe="auftrag"]') || {}).textContent || ''));
+    await klickeSenden(t);
+    await t.warte(() => window.__claude.n >= 1, null, 8000).catch(() => {});
+    const raus = await t.lw(() => window.__claude.aufrufe.map(a => a.auftrag).join('\n'));
+    const re = /AUSWAHL[^\n]*\n[^\n]*MARKIERT2/;
+    const inGezeigt = re.test(gezeigt), inRaus = re.test(raus);
+    return { ok: inGezeigt && inRaus, text: 'Markierung per Maus: «' + kurz(vorher, 30) + '»; Abschnitt «AUSWAHL» mit «MARKIERT2» im Sende-Dialog: ' + (inGezeigt ? 'ja' : 'NEIN') + ', im gesendeten Text: ' + (inRaus ? 'ja' : 'NEIN') + ' (hinausgegangen ' + raus.length + ' Zeichen)' };
+  } finally { await t.ctx.close(); }
+}
 async function u4_6b(browser, z) {
   const t = await oeffne(browser, z.url);
   try {
@@ -807,7 +834,8 @@ const KRITERIEN = [
   ['U4-8',  'IDEE-01/02    ', 'Vorlage «Musterlösung»: nur Kasten ohne Lösung', u4_8],
   ['U4-9',  'UX-14 T2      ', 'Ohne Claude: Auftrag gesperrt mit Grund, manuelle Wege gehen', u4_9],
   ['U4-10', 'SOLL-01       ', 'Text über 12 000 Zeichen: Meldung «zu lang»', u4_10],
-  ['U4-11', 'IDEE-02       ', 'test-kontext-claude.js grün und mit Kasten-Feldern', u4_11]
+  ['U4-11', 'IDEE-02       ', 'test-kontext-claude.js grün und mit Kasten-Feldern', u4_11],
+  ['U4-12', 'Nachtrag      ', 'Freier Auftrag: Markierung geht auf dem Mausweg mit', u4_12]
 ];
 (async () => {
   const t0 = Date.now(), nur = (process.env.LW_NUR || '').split(',').map(x => x.trim()).filter(Boolean);
