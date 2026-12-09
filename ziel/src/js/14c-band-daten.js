@@ -142,19 +142,9 @@
     ];
   }
 
+  /* BUG-08: die vier Feldarten, die 36-felder.js wirklich anbietet (felder.einfuegen.<art>); Titel und Sperre kommen aus dem Befehl selbst. */
   function menuFelder() {
-    var arten = [
-      ['linie', 'Schreiblinie'],
-      ['kasten', 'Textfeld (mehrzeilig)'],
-      ['check', 'Kontrollkästchen'],
-      ['radio', 'Auswahlkreis (eine Option)'],
-      ['auswahl', 'Auswahlliste'],
-      ['zahl', 'Zahlenfeld'],
-      ['datum', 'Datumsfeld']
-    ];
-    var e = arten.filter(function (a) { return !!LW.befehle['felder.einfuegen.' + a[0]]; }).map(function (a) {
-      return { text: a[1] + ' einfügen', aktion: function () { LW.fuehreAus('felder.einfuegen.' + a[0]); } };
-    });
+    var e = ['text', 'mehrzeilig', 'ankreuz', 'auswahl'].map(function (a) { return befehlsEintrag('felder.einfuegen.' + a); }).filter(Boolean);
     if (e.length) e.push('trenner');
     e.push({ text: 'Alle Ausfüllfelder …', aktion: function () { LW.fuehreAus('felder.zeigen'); } });
     return e;
