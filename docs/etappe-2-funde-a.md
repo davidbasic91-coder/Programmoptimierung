@@ -40,6 +40,25 @@ Was daraus folgt:
 - **PERF-08 ist in der Schwere nicht bestätigt:** rund 0,1 s statt der geschätzten 0,3 bis 2 s.
 - **PERF-05 ist für kleine Dokumente nicht bestätigt:** auch bei menschlichem Tippabstand keine langen Aufgaben. Für grosse Dokumente offen.
 
+### 2.1 Nachtrag: grosse Dokumente (Antwort des Auftraggebers zur Langsamkeit)
+
+Antwort des Auftraggebers auf die Frage, wobei es langsam ist: «Bei Lernpfaddossiers mit mehreren Seiten z.b. oder bei grösseren html.»
+
+Darauf **gemessen** (Skripte `docs/etappe-1-messung/gross.js` und `gross-profil.js`, Ruhemodus, headless Chromium ohne GPU, Stand `ziel/src` dieses Branches). Die Probedateien stammen aus dem privaten Repo und liegen nicht in diesem Repo.
+
+| Dokument | Seiten | Öffnen/Import | Tippen je Zeichen | lange Aufgaben beim Tippen |
+|---|---|---|---|---|
+| Projektdatei Lernpfad-Probe (18 KB, 16 Seiten, Ersatz, kein echtes Dossier) | 16 | 0,4 s | 2,9–3,0 ms | 0 |
+| Projektdatei 60 Seiten Satzspiegel (175 KB) | 60 | 0,4 s | 3,0–4,5 ms | 0 |
+| HTML-Import, 103 KB, 1667 Absätze | 50 (ein Textfluss über 50 Rahmen) | 3,2 s Import, dabei eine Aufgabe von 3,1 s | **232–324 ms** | 37–55, bis 841 ms |
+| HTML-Import, 5,2 MB («gross-155») | – | bricht ab: «Verlust: Seiten-ID «r1_cover» ist nicht übernehmbar» (die Probe gehört zum neueren privaten Stand) | – | – |
+
+Profil beim Tippen von 82 Zeichen im importierten HTML (**gemessen**): 1990 ms in `F.verteile` (`10d-fluss.js:338`), davon 1893 ms Eigenzeit in `messe` (`10d-fluss.js:163`), dazu 1275 ms Browser-Arbeit (Layout). `messe` legt je Rahmen eine unsichtbare Kopie an und liest `clientHeight`, `offsetTop` und Zeilenlagen (**gelesen**). Ein kurzer Text ohne Zeilenwechsel (12 Zeichen) kostete dagegen nur rund 7 ms je Zeichen (**gemessen**): Teuer wird es, sobald sich der Umbruch ändert und der Fluss neu auf die folgenden Rahmen verteilt wird.
+
+Folgerung von A: Das ist der erste Fund, der die erlebte Langsamkeit im Test nachstellt, ohne Glas-Bewegung. Neuer Fund **PERF-20** (Tabelle Abschnitt 4). Nicht die Seitenzahl allein ist der Auslöser (60 Seiten ohne Fluss sind schnell), sondern ein langer Textfluss über viele Rahmen, wie ihn der HTML-Import anlegt.
+
+Grenzen: kein echtes Lernpfad-Dossier gemessen (im privaten Repo liegt nur die kleine Ersatz-Probe); PERF-13 (Lernpfad-Import) und PERF-14 (Lernpfad-PDF) bleiben ungemessen. Rückgängig wurde nicht gemessen (mein Aufruf war falsch). Nur ein Lauf je Dokument.
+
 ## 3. Tests im privaten Repo (zu TEST-02)
 
 Mit Zustimmung des Auftraggebers hat A das private Repo `davidbasic91-coder/lernwerkzeug` zum Lesen angehängt (Stand a0798e7). Gemessen:
@@ -49,6 +68,19 @@ Mit Zustimmung des Auftraggebers hat A das private Repo `davidbasic91-coder/lern
 - 29 Dateien in den zwei Testordnern enthalten `/Users/…`-Pfade. Es liegen PDFs und grosse HTML-Proben dabei.
 
 Kopiert wurde nichts. Ob und welche Tests ins öffentliche Repo kommen, entscheidet der Auftraggeber (Rückfrage offen).
+
+### 3.1 Nachtrag: Lauf gegen `ziel/src` (ausserhalb dieses Repos)
+
+In einer Kopie im Scratchpad **gemessen**, je Testdatei `node`, Frist 120 s, 24 Dateien mit Browser-Bedarf nicht gestartet:
+
+| Quelle | grün | rot | übersprungen (Browser) |
+|---|---|---|---|
+| privates `src` (Stand a0798e7, 5.12.2026) | 128 | 11 | 24 |
+| `ziel/src` | **44** | 95 | 24 |
+
+Grund für die 84 zusätzlich roten: Das private Repo ist weiter als der Auszug. 89 Dateien gibt es nur im privaten `src`, 105 weichen ab (**gemessen**, `diff -rq`). 54 Tests brechen ab, weil eine Datei oder ein Modul fehlt, die übrigen prüfen Funktionen, die es in `ziel/src` noch nicht gibt (z. B. `LW.normTabs`, `LW.docxExport.linkXml`).
+
+Die 44 gegen `ziel/src` grünen Tests (536 KB, alle aus `material-bau/werkzeug/`, keine enthält `/Users/…`) decken ab: Ablage, Abschnitte, Anker, Druckbogen, Ebenen, Textfluss, Hilfslinien, HTML-Import mit Fluss, PowerPoint-Import und -Export, Lernpfad (frei, ziehen, Nachlauf), Muster, Nummerierung, Objektformate, Papierformat, Seitengestalt, Story-Modell, Umfluss, Vaults, Rückgängig-Verlauf, Word-Export und -Import. Die Liste liegt dem Auftraggeber zur Freigabe vor. Bis dahin ist nichts kopiert.
 
 ## 4. Alle Funde mit Stand der Nachprüfung
 
@@ -112,6 +144,7 @@ Kopiert wurde nichts. Ob und welche Tests ins öffentliche Repo kommen, entschei
 | PERF-17 | #16 | `60-absatzmarken.js:513-541, 625-636, 689-694` | niedrig | Absatzmarken, wenn eingeschaltet | nicht nachgeprüft |
 | PERF-18 | #16 | `12c-nummerierung.js:173-182` | niedrig | Nummerierung nachführen bei jedem Lesen (nur mit `doc.nummerierungen`) | nicht nachgeprüft |
 | PERF-19 | #16 | `44-import-word.js:1334` | niedrig | Kleine Leckstelle: Hörer ohne Abmeldung | nicht nachgeprüft |
+| PERF-20 | A | `10d-fluss.js:163`, `:338` | hoch | Tippen in einem langen Textfluss (HTML-Import, 50 Rahmen): 232–324 ms je Zeichen, sobald der Umbruch wechselt. Die Verteilung misst die folgenden Rahmen mit erzwungenem Layout neu. Vorschlag: Verteilung beim Tippen aufschieben und bündeln, früh abbrechen, sobald ein Rahmen unverändert endet, Messkopien wiederverwenden | **gemessen** von A (Abschnitt 2.1) |
 
 ## 5. Hinweise von B aus Ü3a (Issue #7), von A eingeordnet
 
@@ -150,7 +183,8 @@ Kopiert wurde nichts. Ob und welche Tests ins öffentliche Repo kommen, entschei
 ## 8. Was ich für unklar halte
 
 - Ob die Glas-Bewegung auf dem Mac des Auftraggebers die erlebte Langsamkeit erklärt. Schnelltest für ihn: «Ruhiger Modus» und «Deckende Flächen» im Hilfe-Menü, oder «Bewegung reduzieren» in macOS.
-- Wobei der Auftraggeber die Langsamkeit erlebt und mit welchen Dokumenten (Grösse, Art). Davon hängt ab, ob PERF-09 bis PERF-11 zählen. Die Frage ist gestellt und offen.
+- Die Langsamkeit erlebt der Auftraggeber «bei Lernpfaddossiers mit mehreren Seiten z.b. oder bei grösseren html». Für grösseres HTML ist ein Auslöser gemessen (PERF-20). Für echte Lernpfad-Dossiers fehlt eine Probedatei: Ob dort derselbe Weg oder der Lernpfad-Zeichner bremst, ist offen.
+- Ob `F.verteile` wirklich früh abbricht, wenn die folgenden Rahmen unverändert bleiben (es gibt `opt.ab` und Zeitscheiben, **gelesen**), und warum es im Test trotzdem so teuer ist.
 - Ob die Laufzeit des Artefakts die Seite abschottet und was `full-access` genau erlaubt (SEC-01).
 - Ob die Tests des privaten Repos gegen `ziel/src` laufen (Abschnitt 3).
 - Ob die Ablehnung der Art `htmldossier` beim Laden der Projektdatei gewollt ist (TEST-13).
