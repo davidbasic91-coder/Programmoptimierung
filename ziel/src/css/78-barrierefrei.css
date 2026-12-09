@@ -1,0 +1,18 @@
+/* == 78-barrierefrei.css == */
+/* == 78-barrierefrei.css: Dialoge «Alternativtext» und «Barrierefreiheit prüfen» (nur Abstände, Farben aus den Werten) == */
+.lw-bf-dialog .lw-dialog-inhalt{max-height:70vh;overflow:auto}
+.lw-bf-vorschau-rahmen{display:flex;justify-content:center;padding:var(--a3);margin-bottom:var(--a3);border-radius:var(--r-karte);background-color:var(--tief)}
+.lw-bf-vorschau{max-width:100%;max-height:160px;object-fit:contain}
+.lw-bf-alt-dialog>*+*{margin-top:var(--a3)}
+.lw-bf-alt-dialog .lw-feld>*+*{margin-top:var(--a1)}
+.lw-bf-alt-dialog .lw-zaehlmarke{display:block;text-align:right}
+.lw-bf>*+*{margin-top:var(--a4)}
+.lw-bf-summe{font-weight:600}
+.lw-bf-liste,.lw-bf-regeln ul,.lw-bf-nicht ul{margin:0;padding:0;list-style:none}
+.lw-bf-liste>li+li{margin-top:var(--a2)}
+.lw-bf-regeln ul,.lw-bf-nicht ul{padding-left:var(--a4);list-style:disc}
+.lw-bf-regeln li+li,.lw-bf-nicht li+li{margin-top:var(--a1)}
+.lw-bf h3{margin:0 0 var(--a2)}
+.lw-bf-hilfe{display:block;margin-top:var(--a1)}
+.lw-bf-knoepfe{display:flex;flex-direction:column;gap:var(--a1);flex:none}
+.lw-bf-fund .lw-bf-knoepfe .lw-knopf{align-self:stretch}

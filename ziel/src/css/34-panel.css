@@ -1,0 +1,100 @@
+/* == 34-panel.css == */
+/* 34-panel: rechter Bereich (Eigenschaften, Hinweise). Besitzer: Paket Panel.
+   Lage, Breite, Fixieren und Zuklappen des Bereichs gehören der Leitung (.lw-sb in 05-glas, 10-rahmen); hier steht nur das Innere. */
+
+/* Schutz: 92-symbole.css benutzt den Namen .lw-sb auch (Raster im Schaubild-Dialog) und kommt später. Hier gilt die Spalte der Leitung. */
+#lw-panel{display:flex;flex-direction:column;gap:0;align-items:stretch}
+
+/* ===== Umschalter Eigenschaften / Hinweise: Pille; die Sandmarkierung gleitet von selbst (03-glas.js) ===== */
+#lw-panel-reiter,.lw-panel-reiter{flex:none;display:flex;align-items:stretch;gap:2px;margin:4px 7px 2px;padding:2px;border-radius:var(--r-pille);min-width:0}
+#lw-panel-reiter:empty{display:none}
+#lw-panel-reiter>button[role="tab"],.lw-panel-reiter>button[role="tab"]{flex:1 1 0;min-width:0;min-height:26px;padding:5px 4px;border-radius:var(--r-pille);font-size:12px;line-height:16px;gap:5px;white-space:nowrap;background-color:transparent;box-shadow:none}
+#lw-panel-reiter>button[role="tab"]::after,.lw-panel-reiter>button[role="tab"]::after{content:none}
+#lw-panel-reiter>button[role="tab"]:not(.lw-angekommen),.lw-panel-reiter>button[role="tab"]:not(.lw-angekommen){color:var(--text)}
+#lw-panel-reiter>button[role="tab"][aria-selected="true"],.lw-panel-reiter>button[role="tab"][aria-selected="true"]{font-weight:700}
+#lw-panel-reiter>button[role="tab"].lw-angekommen,.lw-panel-reiter>button[role="tab"].lw-angekommen{color:var(--auf-sand)}
+#lw-panel-reiter>button[role="tab"]:hover,.lw-panel-reiter>button[role="tab"]:hover{background-color:transparent}
+#lw-panel-reiter>button[role="tab"]:focus-visible{outline:2px solid var(--fokus);outline-offset:2px}
+/* Zähler bei «Hinweise»: Bordeaux mit heller Zahl, feiner Sandrand (so steht er auch auf Braun) */
+#lw-panel-reiter .lw-zaehlmarke,.lw-panel-zaehler{flex:none;min-width:18px;height:16px;padding:0 6px;border-radius:var(--r-pille);background:var(--bordeaux);color:var(--auf-bordeaux);font-size:var(--fs-mini,12px);line-height:16px;font-weight:700;box-shadow:0 0 0 1px rgba(var(--sand),.7)}
+
+/* ===== Inhalt: flache Kacheln untereinander ===== */
+#lw-panel-inhalt{display:block}
+#lw-panel-inhalt:empty{padding:0}
+.lw-panel-blatt{display:flex;flex-direction:column;gap:6px;min-width:0}
+.lw-panel-blatt>.lw-kachel{min-width:0}
+.lw-panel-blatt>p.lw-kachel{margin:0}
+.lw-panel-titel{font-size:var(--fs-lead);line-height:var(--lh-lead);font-weight:700}
+/* Kachel für das Gewählte: Symbol, darunter in zwei Zeilen «Seite 3 · Layout» und «Dokument «Titel»» */
+.lw-panel-wahl{display:flex;align-items:center;gap:9px}
+.lw-panel-wahl>.lw-sym{flex:none;width:18px;height:18px}
+.lw-panel-wahl>div{min-width:0;display:flex;flex-direction:column}
+.lw-panel-wahl b{font-weight:700}
+.lw-panel-wahl b,.lw-panel-wahl span{overflow-wrap:anywhere}
+
+/* ===== Feldgruppen und Felder (auch in Dialogen benutzt) ===== */
+.lw-feldgruppe{display:flex;flex-direction:column;gap:var(--a3);min-width:0;border:0;padding:0}
+.lw-feldgruppe>h2,.lw-feldgruppe>h3,.lw-feldgruppe>legend,.lw-feldgruppe-titel{font-size:var(--fs-lead);line-height:var(--lh-lead);font-weight:700;padding:0;color:var(--text)}
+.lw-feld{display:flex;flex-direction:column;gap:var(--a1);min-width:0}
+.lw-feld>label,.lw-feld>span:first-child{font-weight:500;color:var(--text)}
+.lw-feld-reihe{display:flex;align-items:flex-end;gap:var(--a2)}
+.lw-feld-reihe>.lw-feld{flex:1}
+/* Beschriftung links, Feld rechts (kurze Beschriftungen) */
+.lw-feld.lw-paar{display:grid;grid-template-columns:52px minmax(0,1fr);align-items:center;gap:8px}
+.lw-feld.lw-paar>:last-child{min-width:0;width:100%}
+
+/* im Panel: Kachel = Feldgruppe, eng gesetzt; nichts ragt über 230 px hinaus */
+#lw-panel-inhalt .lw-kachel.lw-feldgruppe{padding:10px;gap:7px}
+#lw-panel-inhalt .lw-kachel.lw-feldgruppe>h2,#lw-panel-inhalt .lw-kachel.lw-feldgruppe>h3{font-size:12.5px;line-height:18px;font-weight:700;margin:0}
+#lw-panel-inhalt .lw-feld>span:first-child{font-size:12px;line-height:16px}
+#lw-panel-inhalt .lw-eingabe,#lw-panel-inhalt .lw-auswahl{width:100%;min-width:0}
+#lw-panel-inhalt .lw-auswahl{text-overflow:ellipsis}
+#lw-panel-inhalt .lw-segment{display:flex;width:100%;min-width:0}
+#lw-panel-inhalt .lw-segment>button{flex:1 1 0;min-width:0;padding:5px 2px;font-size:12px;line-height:16px;white-space:nowrap}
+#lw-panel-inhalt .lw-feld-reihe{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px 8px;align-items:end}
+#lw-panel-inhalt .lw-feld-reihe>.lw-feld>span:first-child{white-space:nowrap}
+#lw-panel-inhalt .lw-text-leise{margin:0;overflow-wrap:anywhere}
+#lw-panel-inhalt .lw-knopf{max-width:100%}
+#lw-panel-inhalt .lw-kachel.lw-feldgruppe>.lw-knopf{align-self:flex-start}
+
+/* ===== Meldung als Kachel: Symbol, Art, Text, darunter «Zeigen» (Panel und Ansicht «Export») ===== */
+.lw-kachel.lw-hinweis{display:grid;grid-template-columns:18px minmax(0,1fr);align-items:start;gap:4px 8px;min-height:0;padding:10px;border-radius:var(--r-karte);background:var(--kachel);box-shadow:var(--schatten-karte);color:var(--text)}
+.lw-kachel.lw-hinweis>.lw-sym{grid-column:1;grid-row:1;width:18px;height:18px;margin:0}
+.lw-kachel.lw-hinweis--sperre>.lw-sym{color:var(--sperre)}
+.lw-kachel.lw-hinweis--hinweis>.lw-sym{color:var(--hinweis)}
+.lw-kachel.lw-hinweis>.lw-hinweis-text{grid-column:2;min-width:0;overflow-wrap:anywhere;color:var(--text)}
+.lw-kachel.lw-hinweis .lw-hinweis-art{font-weight:700}
+.lw-kachel.lw-hinweis>.lw-knopf{grid-column:2;justify-self:start;align-self:start;height:auto;min-height:24px;min-width:0;margin-left:-8px;padding:2px 8px;border-radius:var(--r-pille);background-color:transparent;box-shadow:none;color:var(--text);font-weight:700;text-decoration:underline;text-underline-offset:2px;white-space:normal;text-align:left}
+.lw-kachel.lw-hinweis>.lw-knopf:hover{background-color:var(--flaeche-erhoeht)}
+
+/* ===== B5: keine Hinweise: ehrlicher Satz und die Liste der geprüften Punkte (Panel und Ansicht «Export») ===== */
+.lw-keine-hinweise{display:flex;flex-direction:column;gap:4px;min-width:0}
+.lw-keine-hinweise>p{margin:0}
+.lw-keine-hinweise .lw-geprueft{margin:0;padding:0 0 0 18px;color:var(--text)}
+.lw-keine-hinweise .lw-geprueft li{line-height:var(--lh)}
+
+/* ===== M19, M20, O-07: rechte Leiste schmal (190 px), Dinge untereinander, Symbol-Reiter ===== */
+#lw-panel-reiter>button[role="tab"]{display:flex;align-items:center;justify-content:center;gap:4px;min-width:24px;min-height:28px;padding:4px 2px}
+#lw-panel-reiter>button[role="tab"]>.lw-sym{flex:none;width:15px;height:15px}
+#lw-panel-reiter .lw-panel-reiter-name{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+#lw-panel-reiter .lw-zaehlmarke{min-width:15px;padding:0 3px}
+.lw-panel-kopfzeile{margin:2px 3px 0;font-size:13px;line-height:18px;font-weight:700;color:var(--text)}
+#lw-panel #lw-panel-inhalt .lw-feld-reihe{grid-template-columns:minmax(0,1fr)}
+#lw-panel-inhalt .lw-kachel.lw-feldgruppe{padding:9px 8px}
+#lw-panel-inhalt .lw-segment>button{padding:5px 1px;font-size:11.5px;letter-spacing:-.01em}
+#lw-panel-inhalt .lw-feld.lw-paar{grid-template-columns:minmax(0,1fr);gap:var(--a1)}
+#lw-panel-inhalt p,#lw-panel-inhalt .lw-text-leise{overflow-wrap:anywhere}
+/* Reiter «Claude-Hilfen»: je Hilfe eine Zeile zum Anklicken */
+.lw-hilfe-p-knopf{display:flex;flex-direction:column;align-items:stretch;gap:4px;width:100%;padding:9px 9px;text-align:left;cursor:pointer;color:var(--text);font:inherit}
+.lw-hilfe-p-knopf:hover{background-color:var(--flaeche-erhoeht)}
+.lw-hilfe-p-knopf:focus-visible{outline:2px solid var(--fokus);outline-offset:2px}
+.lw-hilfe-p-knopf[aria-disabled="true"]{opacity:var(--aus,.5);cursor:default}
+.lw-hilfe-p-kopf{display:flex;align-items:center;gap:7px;min-width:0}
+.lw-hilfe-p-kopf>.lw-sym{flex:none;width:16px;height:16px}
+.lw-hilfe-p-kopf>strong{font-weight:700;overflow-wrap:anywhere}
+.lw-hilfe-p-was,.lw-hilfe-p-zu{font-size:12px;line-height:16px;overflow-wrap:anywhere}
+.lw-hilfe-p-zu{font-weight:600}
+.lw-hilfe-p-grund{display:flex;align-items:flex-start;gap:7px;margin:0;font-size:12px;line-height:16px}
+.lw-hilfe-p-grund>.lw-sym{flex:none;width:14px;height:14px;margin-top:1px}
+.lw-hilfe-p-hinweis{margin:2px 3px;font-size:12px;line-height:16px}
+.lw-hilfe-p-schalter{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 9px;cursor:pointer}

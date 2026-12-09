@@ -1,0 +1,37 @@
+/* == 83-diagramme-formeln.css == */
+/* 83-diagramme-formeln.css: Dialoge für Diagramme (W33/P10) und Formeln (W34/P16). Nur CSS-Variablen aus 00-werte.css. */
+
+/* Gemeinsam */
+.lw-gf{gap:var(--a3)}
+.lw-gf h3{font-size:var(--fs-lead);line-height:var(--lh);font-weight:var(--fett-titel);margin:var(--a2) 0 0}
+.lw-gf-zeile{display:flex;flex-direction:column;gap:var(--a1);min-width:0}
+.lw-gf-zeile>span{font-weight:500;color:var(--text)}
+.lw-gf-zeile--schmal .lw-eingabe,.lw-gf-zeile--schmal .lw-auswahl{max-width:128px}
+.lw-gf-paar{display:grid;grid-template-columns:1fr 1fr;gap:var(--a3)}
+.lw-gf-paar[hidden]{display:none}
+.lw-gf-knoepfe{display:flex;flex-wrap:wrap;gap:var(--a2)}
+
+/* Diagramm: links Eingabe, rechts Vorschau */
+.lw-dg{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:var(--a5);align-items:start}
+.lw-dg .lw-gf-links{display:flex;flex-direction:column;gap:var(--a3);min-width:0}
+.lw-dg .lw-gf-rechts{display:flex;flex-direction:column;gap:var(--a3);min-width:0;position:sticky;top:0}
+.lw-dg-gitter-rahmen{max-height:264px;overflow:auto;border-radius:var(--r-karte);background-color:var(--kachel);box-shadow:var(--schatten-karte);padding:var(--a2)}
+.lw-dg-gitter{border-collapse:separate;border-spacing:var(--a1);width:100%}
+.lw-dg-gitter th{text-align:left;font-weight:500;color:var(--text-2);white-space:nowrap}
+.lw-dg-gitter td:first-child,.lw-dg-gitter th:first-child{min-width:128px}
+.lw-dg-zelle{width:100%;min-width:72px}
+/* Vorschau = Papier (Klasse lw-hell im Code): weiss wie das Blatt, Schrift dunkel */
+.lw-dg-vorschau-rahmen{background:var(--weiss);color:var(--text);border-radius:var(--r-karte);box-shadow:var(--schatten-karte);padding:var(--a2);min-height:160px;display:flex;flex-direction:column;justify-content:center}
+.lw-dg-vorschau{width:100%;height:auto;display:block}
+.lw-dg-vorschau[hidden]{display:none}
+.lw-dg-vorschau-text{margin:0;padding:var(--a2)}
+.lw-dg-vorschau-text:empty{display:none}
+
+/* Formel */
+.lw-fm{display:flex;flex-direction:column}
+.lw-fm-latex{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;resize:vertical;width:100%}
+.lw-fm-bausteine{display:flex;flex-wrap:wrap;gap:var(--a1)}
+.lw-fm-vorschau{background:var(--weiss);color:var(--text);border-radius:var(--r-karte);box-shadow:var(--schatten-karte);padding:var(--a4);min-height:88px;display:flex;align-items:center;justify-content:center;overflow:auto;font-size:var(--fs-titel)}
+.lw-fm-vorschau svg{max-width:100%;height:auto}
+.lw-fm-stand{margin:0}
+.lw-fm-stand:empty{display:none}

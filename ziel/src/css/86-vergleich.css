@@ -1,0 +1,39 @@
+/* == 86-vergleich.css == */
+/* 86-vergleich.css: Dokumente vergleichen (Paket D, Etappe 6). Nur Bildschirm; nichts davon kommt in einen Export.
+   Glas-Design: Der Dialog ist Oberfläche. Der Text mit den Änderungen (.lw-vg-text) und die Legende zeigen Dokumentinhalt:
+   Sie tragen die Klasse lw-hell (93-vergleich.js) und sehen aus wie vor dem Umbau. */
+.lw-vg-wahlen{display:flex;flex-direction:column;gap:var(--a4)}
+.lw-vg-gruppe{display:flex;flex-direction:column;gap:var(--a2);border:0;padding:0;margin:0;min-width:0}
+.lw-vg-gruppe legend{font-weight:var(--fett-titel);padding:0;margin-bottom:var(--a2)}
+.lw-vg-wahl{display:flex;align-items:flex-start;gap:var(--a2);cursor:pointer}
+.lw-vg-wahl input{flex:none;width:16px;height:16px;margin:1px 0 0;accent-color:var(--sand-farbe)}
+.lw-vg-wahl input:focus-visible{outline:2px solid var(--fokus);outline-offset:2px}
+.lw-vg-gruppe select{margin-left:var(--a6);width:calc(100% - var(--a6))}
+.lw-vg-gruppe select:disabled{opacity:var(--aus,.5)}
+
+.lw-vg{display:flex;flex-direction:column;gap:var(--a3);min-height:0;--vg-fokus:var(--fokus)}
+.lw-vg-wer{margin:0;color:var(--text-2)}
+.lw-vg-kopf{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:var(--a3) var(--a6)}
+.lw-vg-zahlen p{margin:0}
+.lw-vg-zaehler{font-size:var(--fs-lead);line-height:var(--lh-lead);font-weight:var(--fett-titel)}
+.lw-vg-weitere{color:var(--text-2)}
+.lw-vg-knoepfe{display:flex;gap:var(--a2)}
+.lw-vg-legende.lw-hell{align-self:flex-start;padding:var(--a1) var(--a3);border-radius:var(--r-pille);background-color:var(--weiss);color:var(--text-2)}
+.lw-vg-legende,.lw-vg-stand{margin:0;font-size:var(--fs-klein);line-height:var(--lh-klein);color:var(--text-2)}
+.lw-vg-stand{min-height:var(--lh-klein)}
+.lw-vg-text{overflow:auto;min-height:calc(var(--a12) * 3);max-height:48vh;padding:var(--a4) var(--a5);background-color:var(--weiss);color:var(--text);border:0;border-radius:var(--r-karte);box-shadow:var(--schatten-seite);font-size:var(--fs-lead);line-height:var(--lh-lead)}
+.lw-vg-text:focus-visible{outline:2px solid var(--vg-fokus);outline-offset:2px}
+.lw-vg-absatz{margin:0 0 var(--a2);white-space:pre-wrap;overflow-wrap:anywhere}
+.lw-vg-seite{margin:var(--a3) 0 var(--a2);font-size:var(--fs-klein);line-height:var(--lh-klein);font-weight:700;color:var(--text-3);text-transform:none}
+.lw-vg-seite:first-child{margin-top:0}
+.lw-vg-ort{font-size:var(--fs-klein);color:var(--text-3)}
+/* Neu und gelöscht unterscheiden sich durch die Linie (unten oder durch den Text), die Farbe kommt nur dazu. */
+.lw-vg-neu{color:var(--text);background:var(--mk-gruen);text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:2px;border-radius:var(--r1)}
+.lw-vg-weg{color:var(--text-2);background:var(--mk-rosa);text-decoration:line-through;border-radius:var(--r1)}
+.lw-vg-stelle.lw-vg-aktuell{outline:2px solid var(--fokus);outline-offset:1px;border-radius:var(--r1)}
+.lw-vg-gleich{margin:0 0 var(--a2);border-top:1px dashed var(--linie-leise);border-bottom:1px dashed var(--linie-leise);padding:var(--a1) 0}
+.lw-vg-gleich summary{cursor:pointer;color:var(--text-2);font-size:var(--fs-klein);line-height:var(--lh);padding:var(--a1) 0}
+.lw-vg-gleich summary:focus-visible{outline:2px solid var(--fokus);outline-offset:2px}
+.lw-vg-gleich[open] summary{margin-bottom:var(--a2)}
+.lw-vg-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap}
+@media print{.lw-vg{display:none}}

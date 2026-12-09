@@ -1,0 +1,31 @@
+/* == 74-schreibhilfen.css == */
+/* 74-schreibhilfen.css: Stilsuche, AutoText, Sonderzeichen, Lineal (79, 81, 82, 94). Farben nur aus 00-werte.css. */
+.lw-zeichen-gitter{display:flex;flex-wrap:wrap;gap:var(--a1)}
+.lw-zeichen{min-width:36px;font-size:var(--fs-lead);padding:0 var(--a2)}
+.lw-feldgruppe mark{background-color:var(--sand-aktiv);color:var(--auf-sand);border-radius:4px;padding:0 3px}
+[data-stil="fund"],[data-autotext="eintrag"]{flex-wrap:wrap;padding:var(--a1) 0;border-bottom:1px solid var(--linie-leise)}
+[data-stil="fund"]:last-child,[data-autotext="eintrag"]:last-child{border-bottom:0}
+[data-stil="fund"] .lw-knopf,[data-autotext="eintrag"] .lw-knopf{margin-left:auto}
+[data-stil="fund"] .lw-chip{flex:none}
+.lw-stil-arten{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 var(--a4)}
+.lw-stil-arten .lw-schalter-zeile{font-size:var(--fs-klein)}
+.lw-stil-text{order:5;flex:1 1 100%;min-width:0;overflow-wrap:anywhere}
+[data-stil="fund"] .lw-knopf+.lw-knopf,[data-autotext="eintrag"] .lw-knopf+.lw-knopf{margin-left:0}
+[data-autotext="eintrag"] .lw-text-leise{flex:1 1 160px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* Lineal: klebt oben links in der Arbeitsfläche, ändert die Seiten nicht (nur Anzeige) */
+#lw-lineal{position:sticky;top:0;left:0;z-index:5;height:44px;width:100%;overflow:hidden;border-radius:var(--r2);background-color:rgba(var(--aussen),.88);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 8px 18px -12px rgba(0,0,0,.6);color:var(--text);font-size:11px;line-height:14px;pointer-events:none}
+#lw-lineal[hidden]{display:none}
+.lw-lineal-seite{position:absolute;top:3px;height:18px;border-radius:5px;background-color:rgba(var(--sand),.08)}
+.lw-lineal-text{position:absolute;top:3px;height:18px;background-color:rgba(var(--sand),.20)}
+.lw-lineal-strich{position:absolute;top:15px;width:1px;height:6px;background:var(--text)}
+.lw-lineal-strich--gross{top:11px;height:10px}
+.lw-lineal-zahl{position:absolute;top:4px;transform:translateX(-50%);color:var(--text-2);font-size:12px;line-height:14px}
+.lw-lineal-marke{position:absolute;top:1px;width:0;height:22px;border-left:2px solid var(--auswahl-strich)}
+.lw-lineal-spalte{position:absolute;top:12px;width:0;height:10px;border-left:1px dashed var(--text)}
+.lw-lineal-info{font-size:var(--fs-mini,12px);line-height:1.2;position:absolute;left:var(--a3);top:25px;white-space:nowrap;color:var(--text)}
+/* AutoText-Dialog: leere Fehlerzeile belegt keinen Platz, «Speichern» ist ein Knopf und kein Balken */
+[data-autotext="fehler"]:empty{display:none}
+[data-autotext="speichern"]{align-self:flex-start}
+/* Sonderzeichen: runde Zeichenknöpfe, Codepunkte als Pille */
+.lw-zeichen{min-width:32px;justify-content:center}

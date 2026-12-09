@@ -1,0 +1,85 @@
+/* == 50-ansichten.css == */
+/* 50-ansichten: Bibliothek, Funktionen. Besitzer: Paket Ansichten. Glas-Design (docs/GLAS.md).
+   Jede Ansicht liegt in einer Glasplatte (.lw-platte, 10-rahmen.css); die section darin scrollt (Bibliothek)
+   oder gibt das Scrollen an .lw-tabelle-rahmen weiter (Funktionen). Kein eigener deckender Hintergrund.
+   Felder und Knöpfe in diesen zwei Ansichten sind hier auf die Formen aus GLAS.md §3 festgelegt (Pille, 30/32 px). */
+#ansicht-bibliothek,#ansicht-funktionen{--an-rand:26px}
+#ansicht-bibliothek{padding:20px var(--an-rand) var(--a8);gap:var(--a3)}
+#ansicht-bibliothek>*{width:100%;flex:none}
+
+/* ===== gemeinsam in beiden Ansichten (Knöpfe, Felder, Umschalter, Chips: 20-teile.css) ===== */
+/* Kopfzeile: Titel, Zähler, Suche, Knöpfe */
+.lw-bib-kopf,.lw-fn-zeile{display:flex;flex-wrap:wrap;align-items:center;gap:var(--a2) var(--a3);min-height:var(--knopf-h)}
+.lw-bib-kopf h1,.lw-fn-kopf h1{font-size:var(--fs-titel);line-height:var(--lh-titel);font-weight:var(--fett-titel);letter-spacing:-.01em}
+:is(#ansicht-bibliothek,#ansicht-funktionen) .lw-suche{width:auto;flex:1 1 220px;max-width:340px;min-width:160px}
+:is(#ansicht-bibliothek,#ansicht-funktionen) .lw-auswahl{width:auto}
+/* Zähler neben einem Titel: eine leise Zahl, keine Marke */
+:is(#ansicht-bibliothek,#ansicht-funktionen) .lw-zaehlmarke{min-width:0;height:auto;padding:0;border-radius:0;background:transparent;box-shadow:none;color:var(--text-3);font-size:var(--fs);line-height:var(--lh);font-weight:var(--fett-grund);font-variant-numeric:tabular-nums}
+/* Feld mit Wort davor */
+.lw-an-paar{display:inline-flex;align-items:center;gap:var(--a2);color:var(--text-3);white-space:nowrap}
+
+/* ===== Bibliothek ===== */
+.lw-bib-kopf h1{margin-right:0}
+.lw-bib-kopf .lw-zaehlmarke{margin-right:auto}
+.lw-bib-kopf .lw-status-chip{min-height:24px;padding:0 var(--a3);border-radius:var(--r-pille);background:var(--sperre-f);color:var(--sperre);box-shadow:inset 0 0 0 1px var(--linie-leise);font-size:max(var(--fs-klein),var(--fs-mini,12px));line-height:var(--lh-klein)}
+.lw-bib-raster{display:grid;grid-template-columns:repeat(auto-fill,minmax(196px,1fr));gap:var(--a3)}
+/* Karte: eine Kachel (18 px). Der Knopf füllt die Karte, damit die ganze Kachel sich hebt und das Licht trägt. */
+.lw-karte{position:relative;display:flex;min-width:0;color:var(--text)}
+.lw-karte-offen{display:flex;flex-direction:column;gap:2px;width:100%;min-width:0;padding:9px 9px 12px;text-align:left;color:inherit;border-radius:var(--r-karte);background-color:var(--kachel);box-shadow:var(--schatten-karte)}
+.lw-karte-offen:hover{background-color:var(--flaeche-erhoeht)}
+.lw-karte-offen:focus-visible{outline:2px solid var(--fokus);outline-offset:2px}
+/* Vorschau: ein helles Blatt (Papier) in einer eingelassenen Mulde */
+.lw-karte-bild{position:relative;display:flex;align-items:center;justify-content:center;aspect-ratio:16/10;overflow:hidden;margin-bottom:var(--a2);border-radius:10px;background-color:var(--tief);box-shadow:inset 0 2px 6px var(--tief)}
+.lw-karte-bild>.lw-sym{width:auto;height:62%;aspect-ratio:1;padding:6%;border-radius:3px;background:var(--weiss);box-shadow:var(--schatten-seite)}
+.lw-karte-blatt{position:relative;display:block;height:80%;aspect-ratio:210/297;border-radius:2px;background-color:var(--weiss);box-shadow:var(--schatten-seite);
+  background-image:linear-gradient(var(--text-3),var(--text-3)),repeating-linear-gradient(var(--linie-leise) 0 2px,transparent 2px 7px);
+  background-repeat:no-repeat;background-size:46% 4px,74% 44%;background-position:13% 14%,50% 62%}
+.lw-karte-blatt--folie{height:auto;width:62%;aspect-ratio:16/9;background-size:52% 5px,62% 30%;background-position:14% 24%,32% 68%}
+.lw-karte-titel{font-weight:var(--fett-titel);padding:0 3px;overflow-wrap:anywhere}
+.lw-karte-meta{padding:0 38px 0 3px;font-size:max(var(--fs-klein),var(--fs-mini,12px));line-height:var(--lh-klein);color:var(--text-3)}
+/* Mehr-Knopf: rund, 32 px, liegt als Nachbar über der Karte (nicht verschachtelt) */
+.lw-karte-mehr{position:absolute;right:7px;bottom:7px;z-index:3;width:32px;height:32px;border-radius:50%}
+/* leerer Zustand */
+.lw-leer{display:flex;flex-direction:column;align-items:center;gap:var(--a3);margin:auto;padding:var(--a8) var(--a6);max-width:460px;text-align:center;color:var(--text)}
+#ansicht-bibliothek>.lw-leer{width:auto;margin:auto}
+.lw-leer h2{font-size:var(--fs-titel);line-height:var(--lh-titel);font-weight:var(--fett-titel);color:var(--text)}
+.lw-leer .lw-knopf{margin-top:var(--a2)}
+.lw-leer-logo{display:block;width:112px;height:112px;margin-bottom:var(--a3);border-radius:var(--r-platte);box-shadow:0 0 0 1px var(--linie),var(--tiefe-2)}
+
+/* ===== Funktionen ===== */
+#ansicht-funktionen{overflow:hidden;padding:20px var(--an-rand) var(--a3);gap:var(--a3)}
+#ansicht-funktionen>*{flex:none}
+.lw-fn-kopf{display:flex;flex-direction:column;gap:var(--a2)}
+.lw-fn-zeile h1{margin-right:var(--a1)}
+.lw-fn-zeile #lw-fn-haupt{margin-left:auto}
+.lw-fn-zeile #lw-fn-zahl{margin-left:auto;font-variant-numeric:tabular-nums}
+/* Tabelle: eine Kachel, darin scrollt die Liste; kaum Linien, die Kopfzeile klebt */
+#ansicht-funktionen .lw-tabelle-rahmen{flex:1 1 0!important}
+.lw-tabelle-rahmen{min-height:0;overflow:auto;border-radius:var(--r-karte);background-color:var(--kachel);box-shadow:var(--schatten-karte);padding:0 6px 6px}
+.lw-tabelle-ui{width:100%;border-collapse:separate;border-spacing:0;font-size:var(--fs);line-height:var(--lh)}
+.lw-tabelle-ui th{position:sticky;top:0;z-index:2;height:36px;padding:0 10px;text-align:left;vertical-align:middle;font-size:max(var(--fs-klein),var(--fs-mini,12px));line-height:var(--lh-klein);font-weight:var(--fett-titel);letter-spacing:.02em;color:var(--text-3);white-space:nowrap;
+  background-color:var(--grund);box-shadow:inset 0 -1px 0 var(--linie-leise)}
+.lw-tabelle-ui td{height:36px;padding:3px 10px;vertical-align:middle;transition:background-color var(--t-schnell,180ms) var(--gleit)}
+.lw-tabelle-ui tbody tr:first-child td{border-top:4px solid transparent}
+.lw-tabelle-ui td:first-child{border-radius:var(--r1) 0 0 var(--r1)}
+.lw-tabelle-ui td:last-child{border-radius:0 var(--r1) var(--r1) 0}
+.lw-tabelle-ui tbody tr:hover td{background-color:var(--flaeche-erhoeht)}
+.lw-tabelle-ui tbody tr[data-funktion]{cursor:pointer}
+.lw-tabelle-ui .lw-spalte-zahl{text-align:right;font-variant-numeric:tabular-nums}
+.lw-tabelle-ui .lw-spalte-id{white-space:nowrap;font-weight:var(--fett-titel);font-variant-numeric:tabular-nums}
+.lw-tabelle-ui td.lw-spalte-id{color:var(--text-3)}
+.lw-fn-etappe{white-space:nowrap}
+/* Name der Funktion: ein Knopf, der wie Text in der Zeile steht */
+#ansicht-funktionen .lw-tabelle-ui td .lw-knopf{height:auto;min-height:28px;margin-left:-11px;padding:3px 10px;justify-content:flex-start;text-align:left;white-space:normal;border-radius:var(--r2);font-weight:650}
+#ansicht-funktionen .lw-tabelle-ui td .lw-knopf+.lw-text-leise{font-size:max(var(--fs-klein),var(--fs-mini,12px));line-height:var(--lh-klein);padding-bottom:3px}
+/* Marken «echt» / «noch gespielt» und Chips der drei Programme (Farben und Ränder: 20-teile.css): gleich hoch, immer mit Wort */
+#ansicht-funktionen :is(.lw-marke-stand,.lw-chip){height:22px;min-height:22px;font-size:max(var(--fs-klein),var(--fs-mini,12px));line-height:var(--lh-klein)}
+.lw-fn-leer{padding:var(--a6) var(--a1);color:var(--text)}
+.lw-fn-fuss{font-size:max(var(--fs-klein),var(--fs-mini,12px));line-height:var(--lh-klein);padding:0 var(--a1)}
+
+/* schmales Fenster (1080 px): engere Ränder, damit die Tabelle ohne Querscrollen passt */
+@media (max-width:1240px){
+  #ansicht-bibliothek,#ansicht-funktionen{--an-rand:18px}
+  .lw-tabelle-ui th,.lw-tabelle-ui td{padding-left:7px;padding-right:7px}
+  #ansicht-funktionen :is(.lw-marke-stand,.lw-chip){padding:0 7px}
+}

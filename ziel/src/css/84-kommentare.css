@@ -1,0 +1,67 @@
+/* == 84-kommentare.css == */
+/* 84-kommentare.css: Kommentare (Paket C, Etappe 6). Nur CSS-Variablen aus 00-werte.css. Alles nur am Bildschirm, nie im Druck.
+   Glas-Design: Die Spalte ist Oberfläche (dunkles Glas), die Marken im Text liegen im Blatt (hell wie vorher). */
+
+@media screen{
+  /* Spalte: eine schwebende Glasplatte rechts in der Dokumentfläche (eigenes Element in .lw-ed-mitte). Die Arbeitsfläche macht ihr Platz,
+     die untere Leiste bleibt in der Mitte des Blatts. Die Platte scrollt nicht selbst, nur ihre Liste. */
+  body[data-lw-kommentare="an"] .lw-ed-mitte{padding-right:304px}
+  body[data-lw-kommentare="an"] #lw-zoomleiste{left:calc(50% - 152px)}
+  .lw-kommentare{position:absolute;top:var(--abstand);right:var(--abstand);bottom:var(--abstand);width:296px;box-sizing:border-box;display:flex;flex-direction:column;min-height:0;border-radius:var(--r-karte);color:var(--text);z-index:40}
+  .lw-kommentare[hidden]{display:none}
+  /* schmales Fenster: Die Spalte wird schmaler, damit das Blatt und die untere Leiste Platz behalten */
+  @media (max-width:1240px){
+    body[data-lw-kommentare="an"] .lw-ed-mitte{padding-right:268px}
+    body[data-lw-kommentare="an"] #lw-zoomleiste{left:calc(50% - 134px)}
+    .lw-kommentare{width:260px}
+    .lw-km-kopf{padding-left:var(--a3)}
+    .lw-km-kopfzeile{gap:0}
+  }
+
+  /* Stelle im Text: dezent hinterlegt, nur in der Arbeitsfläche und nur, wenn die Spalte offen ist. Liegt im Blatt: helle Werte wie vor dem Umbau. */
+  body[data-lw-kommentare="an"] #lw-seiten span[data-lw-kommentar]{background-color:var(--hinweis-f);box-shadow:inset 0 -1.5px 0 var(--akzent-rahmen);border-radius:1px}
+}
+@media print{
+  .lw-kommentare{display:none !important}
+}
+::highlight(lw-kommentar-entwurf){background-color:var(--auswahl);color:var(--text)}
+
+.lw-km-kopf{flex:none;display:flex;flex-direction:column;gap:var(--a1);padding:var(--a2) var(--a2) var(--a2) var(--a4)}
+.lw-km-kopfzeile{display:flex;align-items:center;gap:var(--a1)}
+.lw-km-titel{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin:0;font-size:var(--fs);line-height:var(--lh);font-weight:var(--fett-titel)}
+.lw-km-stand{display:flex;align-items:center;gap:var(--a2);flex-wrap:wrap}
+.lw-km-zahl{flex:none;white-space:nowrap}
+.lw-km-luft{flex:1}
+.lw-km-seite{margin:0;font-size:var(--fs-klein);line-height:var(--lh-klein)}
+.lw-km-liste{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:var(--a2);padding:var(--a1) var(--a2) var(--a2)}
+.lw-km-leer{margin:var(--a2) var(--a1);font-size:var(--fs-klein);line-height:var(--lh)}
+
+.lw-km-karte{flex:none;display:flex;flex-direction:column;gap:var(--a1);padding:var(--a3);border-radius:var(--r-karte);background-color:var(--kachel);box-shadow:var(--schatten-karte);cursor:pointer;font-size:var(--fs-klein);line-height:var(--lh)}
+.lw-km-karte:hover{background-color:var(--flaeche-erhoeht)}
+.lw-km-karte:focus-visible{outline:2px solid var(--fokus);outline-offset:1px}
+/* gewählt: leise aufgehellt mit Sandrand; die Schrift bleibt Sand, weil in der Karte Knöpfe und ein Schreibfeld liegen */
+.lw-km-karte[aria-current="true"]{background-color:var(--auswahl);box-shadow:inset 0 0 0 1.5px var(--auswahl-strich),var(--schatten-karte)}
+.lw-km-karte--neu{cursor:default;box-shadow:inset 0 0 0 1.5px var(--auswahl-strich),var(--schatten-karte)}
+.lw-km-karte--neu:hover{background-color:var(--kachel)}
+.lw-km-karte[data-erledigt="ja"]{background-color:var(--tief);box-shadow:none;color:var(--text-3)}
+.lw-km-karte[data-erledigt="ja"][aria-current="true"]{box-shadow:inset 0 0 0 1.5px var(--auswahl-strich)}
+.lw-km-karte[data-erledigt="ja"] .lw-km-text,.lw-km-karte[data-erledigt="ja"] .lw-km-autor{color:var(--text-3)}
+.lw-km-wer{display:flex;align-items:baseline;justify-content:space-between;gap:var(--a2)}
+.lw-km-autor{font-weight:700;color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lw-km-zeit{flex:none;color:var(--text-2);font-variant-numeric:tabular-nums}
+.lw-km-marke{align-self:flex-start;padding:0 var(--a2);border-radius:var(--r-pille);background-color:var(--flaeche-erhoeht);box-shadow:inset 0 0 0 1px var(--linie-leise);color:var(--text-2);font-weight:700}
+.lw-km-stelle{margin:0;color:var(--text-2);overflow-wrap:anywhere}
+.lw-km-stelle b{color:var(--hinweis)}
+.lw-km-zitat{font-style:italic}
+.lw-km-text{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;color:var(--text);font-size:var(--fs)}
+.lw-km-antworten{display:flex;flex-direction:column;gap:var(--a2);margin-top:var(--a1);padding-left:var(--a3);box-shadow:inset 2px 0 0 var(--linie-leise)}
+.lw-km-antwort{display:flex;flex-direction:column;gap:2px;align-items:stretch}
+.lw-km-antwort>.lw-knopf{align-self:flex-start}
+.lw-km-knoepfe{display:flex;flex-wrap:wrap;gap:0;margin:var(--a1) calc(-1 * var(--a1)) calc(-1 * var(--a1))}
+.lw-km-knoepfe .lw-knopf,.lw-km-antwort>.lw-knopf{height:28px;padding:0 var(--a1);font-size:var(--fs-klein)}
+.lw-km-antwort>.lw-knopf{margin-left:calc(-1 * var(--a1))}
+.lw-km-schreiben{display:flex;flex-direction:column;gap:var(--a1);cursor:default}
+.lw-km-schreiben .lw-km-knoepfe{margin:0}
+.lw-km-label{font-weight:700;color:var(--text)}
+.lw-km-feld{width:100%;box-sizing:border-box;min-height:68px;resize:vertical;line-height:var(--lh);font-size:var(--fs);border-radius:var(--r2)}
+.lw-km-antwort>.lw-km-knoepfe{margin-top:0}

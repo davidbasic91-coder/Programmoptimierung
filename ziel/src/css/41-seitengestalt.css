@@ -1,0 +1,13 @@
+/* 41-seitengestalt.css: Wasserzeichen und Auswahl der Seitenfarbe (Runde 7, NO-05, 21b-seitengestalt.js) */
+.lw-seite > .lw-wasserzeichen {
+  position: absolute; inset: 0; z-index: 0; pointer-events: none; user-select: none; overflow: hidden;
+  display: flex; align-items: center; justify-content: center;
+}
+.lw-seite > .lw-wasserzeichen > span {
+  transform: rotate(var(--lw-wz-winkel, -45deg)); color: var(--lw-wz-farbe, #9E9E9E); opacity: var(--lw-wz-deckkraft, 0.15);
+  font: 700 var(--lw-wz-groesse, 72pt)/1 Inter, system-ui, sans-serif; white-space: nowrap; letter-spacing: 0.04em;
+}
+.lw-sg-farben { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 12px; }
+.lw-sg-farbe { display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; border-radius: 8px; border: 1px solid var(--lw-linie, #ccc); background: transparent; color: inherit; font: inherit; cursor: pointer; }
+.lw-sg-farbe[aria-pressed="true"] { outline: 2px solid var(--lw-akzent, #2E6B4F); }
+.lw-sg-muster { width: 18px; height: 18px; border-radius: 4px; border: 1px solid rgba(0, 0, 0, 0.2); }

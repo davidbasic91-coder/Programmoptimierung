@@ -1,0 +1,110 @@
+/* == 11-kopf.css == */
+/* 11-kopf: obere Leiste, linke Kapsel, Statuszeile (das Innere; Lage und Glas kommen aus 10-rahmen und 05-glas). Besitzer: Paket Kopf.
+   Beschreibung 7.1, 7.5, 7.9. Anheben, Lichtschein und die gleitende Markierung des Umschalters kommen aus 05-glas:
+   darum hier nie «background:» als Kurzform, nur background-color. */
+
+/* ===== obere Leiste ===== */
+/* Der Umschalter steht genau in der Mitte, solange links und rechts Platz ist. Wird es eng (unter etwa 1240 px),
+   behält die rechte Seite ihre volle Breite und der Pfad kürzt den Dokumenttitel: kein Knopf wird abgeschnitten. */
+#lw-kopf{grid-template-columns:minmax(0,1fr) auto minmax(max-content,1fr)}
+.lw-kopf-links{grid-column:1}
+#lw-modus{grid-column:2}
+.lw-kopf-rechts{grid-column:3}
+
+#lw-pfad{display:flex;align-items:center;min-width:0;flex:1 1 auto;font-size:12.5px;line-height:18px;color:var(--text);white-space:nowrap}
+#lw-pfad button{flex:none;height:26px;padding:0 7px;border-radius:var(--r-pille);color:var(--text);font-weight:var(--fett-grund)}
+#lw-pfad button:hover{background-color:var(--rahmen-2)}
+#lw-pfad button:focus-visible{outline-offset:-2px}
+#lw-pfad b{flex:none;padding:4px 7px;font-weight:var(--fett-titel)}
+/* der Dokumenttitel ist das einzige Glied, das nachgibt */
+#lw-pfad .lw-pfad-titel{flex:0 1 auto;min-width:3em;max-width:44ch;overflow:hidden;text-overflow:ellipsis}
+#lw-pfad b.lw-pfad-titel{font-weight:var(--fett-grund)}
+/* A8: im Editor ist der Titel ein Knopf mit dem Menü «Dokument» (Pfeil nach unten dahinter) */
+#lw-pfad button.lw-pfad-dokument{display:inline-flex;align-items:center;gap:4px;max-width:44ch}
+#lw-pfad button.lw-pfad-dokument>span{min-width:0;overflow:hidden;text-overflow:ellipsis}
+#lw-pfad button.lw-pfad-dokument .lw-sym{width:12px;height:12px;flex:none}
+#lw-pfad button.lw-pfad-dokument[aria-expanded="true"]{background-color:var(--rahmen-2)}
+.lw-pfad-trenner{flex:none;color:var(--text)}
+
+#lw-kopf #lw-modus button{padding-left:18px;padding-right:18px}
+
+/* Knöpfe rechts: Pille 32 px mit feinem Rand; «?» rund ohne Rand */
+#lw-kopf :is(#lw-kopf-werkzeug,#lw-kopf-aktion) .lw-knopf{height:32px;min-width:0;padding:0 14px;gap:6px;border-radius:var(--r-pille);border:1px solid var(--linie);
+  background-color:transparent;background-image:radial-gradient(circle 90px at var(--x,50%) var(--y,50%),rgb(255 255 255 / var(--schein)),transparent 68%);
+  box-shadow:none;color:var(--text);font-weight:var(--fett-grund);white-space:nowrap}
+#lw-kopf :is(#lw-kopf-werkzeug,#lw-kopf-aktion) .lw-knopf:hover{background-color:var(--rahmen-2)}
+#lw-kopf :is(#lw-kopf-werkzeug,#lw-kopf-aktion) .lw-knopf .lw-sym{width:16px;height:16px}
+#lw-kopf #lw-kopf-hilfe{width:32px;height:32px;min-width:32px;padding:0;border:0;border-radius:50%;
+  background-color:transparent;background-image:radial-gradient(circle 90px at var(--x,50%) var(--y,50%),rgb(255 255 255 / var(--schein)),transparent 68%);
+  box-shadow:none;color:var(--text);font-size:14px;font-weight:650}
+#lw-kopf #lw-kopf-hilfe:hover,#lw-kopf #lw-kopf-hilfe[aria-expanded="true"]{background-color:var(--rahmen-2)}
+/* A3: Zugang zur Befehlssuche, sieht aus wie ein Suchfeld (eingelassen), ist ein Knopf */
+#lw-kopf #lw-kopf-suche{display:inline-flex;align-items:center;gap:8px;height:32px;min-width:0;padding:0 8px 0 12px;border-radius:var(--r-pille);
+  background-color:var(--feld);box-shadow:inset 0 0 0 1px var(--feld-linie);color:var(--text-3);font-weight:var(--fett-grund);white-space:nowrap}
+#lw-kopf #lw-kopf-suche:hover{background-color:var(--rahmen-2);color:var(--text)}
+#lw-kopf #lw-kopf-suche .lw-sym{width:16px;height:16px}
+#lw-kopf #lw-kopf-suche kbd{font:inherit;font-size:max(var(--fs-klein),var(--fs-mini,12px));line-height:20px;padding:0 6px;border-radius:var(--r-pille);background-color:var(--rahmen-2);color:var(--text)}
+/* schmales Fenster: nur das Symbol, das Namensschild nennt den Befehl */
+@media (max-width:1240px){
+  #lw-kopf #lw-kopf-suche{width:32px;padding:0;justify-content:center}
+  #lw-kopf #lw-kopf-suche>span,#lw-kopf #lw-kopf-suche>kbd{display:none}
+}
+/* C12: Zustand der Schalter im Hilfe-Menü («An» / «Aus») */
+.lw-menu-eintrag>.lw-menu-zustand{margin-left:auto;padding-left:var(--a3);color:var(--text-3);font-weight:var(--fett-grund)}
+.lw-menu-eintrag[aria-checked="true"]>.lw-menu-zustand{color:var(--text);font-weight:var(--fett-titel)}
+/* der eine Hauptknopf der Ansicht: Sand (86 %) mit Bordeaux-Rand, dunkle Schrift */
+#lw-kopf #lw-kopf-aktion .lw-knopf--haupt{background-color:var(--sand-knopf);color:var(--auf-sand);border:1.5px solid var(--bordeaux);font-weight:650;
+  box-shadow:var(--glanz),inset 0 -8px 12px -9px color-mix(in srgb,var(--bordeaux) 40%,transparent),0 0 0 1px rgba(var(--sand),.45),0 10px 18px -10px rgba(0,0,0,.7)}
+#lw-kopf #lw-kopf-aktion .lw-knopf--haupt:hover{background-color:var(--akzent-hover)}
+/* Fokus: der Rahmen liegt ausserhalb auf dunklem Glas, darum Sand (nicht Bordeaux), mit Luft zum Bordeaux-Rand */
+#lw-kopf #lw-kopf-aktion .lw-knopf--haupt:focus-visible{outline:2px solid var(--fokus);outline-offset:3px}
+#lw-schiene button[aria-current="page"]:focus-visible{outline:2px solid var(--fokus);outline-offset:2px}
+
+/* ===== linke Kapsel ===== */
+/* Die Spalte hier noch einmal ausdrücklich: 92-symbole.css benutzt den Klassennamen .lw-sb auch (Schaubild-Dialog, dort ein Raster) und käme sonst später zum Zug. */
+#lw-leiste{display:flex;flex-direction:column;align-items:stretch;gap:0}
+#lw-leiste>.lw-sb-werkzeug{justify-content:center;gap:0;padding:2px 4px 0}
+#lw-leiste.lw-sb--breit>.lw-sb-werkzeug{justify-content:flex-end;padding-right:12px}
+#lw-schiene{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:safe center;gap:8px;padding:6px 4px;overflow-x:hidden;overflow-y:auto;container-type:inline-size}
+/* schmal: Symbol über kurzer Beschriftung. Rundung 18 px statt Kreis: in einem Kreis ragten bei «Bibliothek» und «Funktionen»
+   die äussersten Buchstaben über die Sandfläche hinaus (dunkle Schrift auf Braun, nicht lesbar). */
+#lw-schiene button{position:relative;flex:none;width:100%;min-height:58px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;
+  padding:0 2px 4px;border:1px solid transparent;border-radius:var(--r-karte);font-size:var(--fs-mini,12px);line-height:15px;font-weight:600;text-align:center;color:var(--text)}
+#lw-schiene button span{min-width:0;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#lw-schiene .lw-sym{width:23px;height:23px}
+#lw-schiene button:hover{background-color:var(--rahmen-2)}
+/* A15: ohne offenes Dokument gesperrt (Grund im Namensschild) */
+#lw-schiene button[aria-disabled="true"]{opacity:var(--aus,.5);cursor:default}
+#lw-schiene button[aria-disabled="true"]:hover{background-color:transparent}
+/* aktiv: Sand (92 %) mit Bordeaux-Strich, dunkle Schrift */
+#lw-schiene button[aria-current="page"]{background-color:var(--sand-aktiv);border-color:color-mix(in srgb,var(--weiss) 55%,transparent);color:var(--auf-sand);
+  box-shadow:var(--glanz),inset 0 -3px 0 var(--bordeaux)}
+/* ab 140 px (.lw-sb--breit setzt 03-glas.js): grosse Knöpfe, 64 px hoch, Symbol neben der Beschriftung.
+   Abstände, Symbol und Schrift wachsen mit der Breite (cqw = 1 % der Kapselbreite innen), damit bei 140 px kein Wort abgeschnitten wird. */
+#lw-leiste.lw-sb--breit #lw-schiene{padding:6px 9px}
+#lw-leiste.lw-sb--breit #lw-schiene button{border-radius:var(--r-pille);flex-direction:row;justify-content:flex-start;height:64px;min-height:64px;
+  gap:clamp(8px,7cqw,14px);padding:0 clamp(10px,9cqw,18px);font-size:clamp(12px,8.4cqw,15px);line-height:20px;text-align:left}
+#lw-leiste.lw-sb--breit #lw-schiene .lw-sym{width:clamp(22px,19cqw,28px);height:clamp(22px,19cqw,28px)}
+#lw-leiste.lw-sb--breit #lw-schiene button[aria-current="page"]{box-shadow:var(--glanz),inset 4px 0 0 var(--bordeaux)}
+
+/* ===== Statuszeile: Speicherstand, Auswahl · Wortzahl · Speicherort, Hilfe ===== */
+#lw-status{color:var(--text)}
+#lw-status-speicher,#lw-status-zaehler,#lw-status-ort{display:inline-flex;align-items:center;gap:5px;flex:none;white-space:nowrap}
+#lw-status-speicher:empty,#lw-status-auswahl:empty,#lw-status-zaehler:empty,#lw-status-ort:empty{display:none}
+#lw-status-auswahl{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#lw-status .lw-sym{width:12px;height:12px;stroke-width:2}
+#lw-status{font-size:max(var(--fs-klein),var(--fs-mini,12px))}
+#lw-status button{height:24px;min-width:24px;display:inline-flex;align-items:center;justify-content:center;border-radius:var(--r-pille);color:var(--text)}
+#lw-status button.lw-status-knopf{padding:0 8px;font-weight:var(--fett-grund)}
+#lw-status-speicher button.lw-status-knopf{font-weight:var(--fett-titel);text-decoration:underline;text-underline-offset:3px}
+#lw-status button:hover{background-color:var(--rahmen-2)}
+#lw-status button:focus-visible{outline-offset:0}
+.lw-status-chip{display:inline-flex;align-items:center;gap:var(--a2);min-height:24px;padding:0 var(--a3);border-radius:var(--r-pille);background-color:var(--rahmen-2);color:var(--text);font-weight:var(--fett-grund)}
+.lw-status-chip--fehler{background-color:var(--sperre-f);color:var(--sperre)}
+#lw-status .lw-status-chip{min-height:24px;padding:0 8px}
+[data-zustand="speichert"] .lw-sym{animation:lw-puls 900ms ease-in-out infinite alternate}
+/* B9 (WCAG 3.2.6 Konsistente Hilfe): das «?» steht in jeder Ansicht ganz rechts am selben Ort. Die Knöpfe der Ansicht (Aktion) stehen links davon,
+   darum wandert das «?» nicht mehr, wenn sie wechseln oder fehlen (Bibliothek, Dokument, Präsentation, Lernpfad, Export). */
+#lw-kopf #lw-kopf-aktion{order:-1}
+#lw-kopf #lw-kopf-hilfe{flex:none;min-width:32px;min-height:32px}
+#lw-kopf #lw-kopf-hilfe:focus-visible{outline:2px solid var(--fokus);outline-offset:2px}

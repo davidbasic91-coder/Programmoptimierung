@@ -1,0 +1,48 @@
+/* == 11c-statusleiste.css: Statusleiste wie Word mit Ansichtsknoepfen und Zoomregler (O-10). ==
+   Blendet bei body.lw-status-neu die schwebende Zoom-Pille #lw-zoomleiste aus.
+   Farben und Schrift ausschliesslich aus 00-werte.css. */
+
+body.lw-status-neu #lw-zoomleiste{display:none}
+body.lw-status-neu #lw-status{display:flex;align-items:center;justify-content:space-between;gap:10px}
+body.lw-status-neu .lw-status-links{flex:1 1 auto;min-width:0;gap:10px}
+body.lw-status-neu .lw-status-mitte{flex:0 1 auto;min-width:0;gap:8px;overflow:hidden}
+body.lw-status-neu .lw-status-rechts{flex:0 0 auto;gap:8px}
+
+.lw-st-pruef{display:inline-flex;align-items:center;gap:4px;margin-left:4px;flex:none}
+.lw-st-pruef[hidden],.lw-st-rechts-neu[hidden]{display:none}
+.lw-st-meta{gap:4px;font-size:var(--fs-mini);white-space:nowrap}
+.lw-st-zugang .lw-sym{width:var(--sym-s);height:var(--sym-s)}
+
+.lw-st-rechts-neu{display:inline-flex;align-items:center;gap:4px}
+.lw-st-ansicht,.lw-st-zoom{display:inline-flex;align-items:center;gap:2px}
+.lw-st-trenner{flex:none;width:1px;height:14px;margin:0 4px;background:var(--trennstrich)}
+
+.lw-st-btn{display:grid;place-items:center;width:24px;height:24px;min-width:24px;min-height:24px;padding:0;border:0;border-radius:50%;background:transparent;color:var(--text);cursor:pointer}
+.lw-st-btn .lw-sym{width:var(--sym-s);height:var(--sym-s)}
+.lw-st-btn:hover{background-color:var(--flaeche-erhoeht)}
+.lw-st-btn[aria-pressed="true"]{background-color:var(--sand-aktiv);color:var(--auf-sand);box-shadow:var(--ring)}
+/* B3: «#lw-status button{color:var(--text)}» (11-kopf.css) schlägt die Regel oben; der aktive Ansicht-Knopf bekäme Sandschrift auf Sand (1,15 : 1) */
+#lw-status .lw-st-btn[aria-pressed="true"]{color:var(--auf-sand)}
+/* B3: overflow:hidden der Leiste schnitt den Fokusring ab; der Ring liegt jetzt innen */
+#lw-status :focus-visible{outline-offset:-2px}
+.lw-st-btn[aria-disabled="true"]{opacity:var(--aus);cursor:not-allowed}
+
+.lw-st-regler{width:84px;height:18px;margin:0 2px;accent-color:var(--sand-farbe);cursor:pointer}
+.lw-st-prozent{height:24px;min-width:44px;padding:0 5px;border:0;border-radius:var(--r-pille);background:transparent;color:var(--text);font-family:var(--schrift);font-size:var(--fs-mini);font-weight:600;font-variant-numeric:tabular-nums;cursor:pointer}
+.lw-st-prozent:hover{background-color:var(--flaeche-erhoeht)}
+
+/* Schmale Fenster: zuerst Speicherort & Pruefstatus ausblenden, ab 780 px auch Regler; Prozent + Einpassen bleiben */
+@media (max-width:1180px){
+  body.lw-status-neu #lw-status-ort{display:none}
+}
+@media (max-width:980px){
+  .lw-st-pruef{display:none}
+}
+@media (max-width:780px){
+  .lw-st-regler,.lw-st-ansicht,.lw-st-trenner{display:none}
+}
+
+/* Eine Speicheranzeige statt zwei: der Hinweis «Nur in diesem Browser gespeichert» wird zur Kurzform «Nur Browser».
+   Der volle Text bleibt für Bildschirmleser erhalten (font-size:0, Ersatztext ohne Vorlesetext) und im Tooltip (title). */
+#lw-status-ort[title]{font-size:0}
+#lw-status-ort[title]::before{content:"Nur Browser" / "";font-size:var(--fs-mini);font-weight:400;opacity:.85}

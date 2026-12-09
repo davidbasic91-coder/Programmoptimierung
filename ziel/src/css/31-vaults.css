@@ -1,0 +1,36 @@
+/* == 31-vaults.css: Reiter «Vaults» in der rechten Leiste (190 px). Inneres der Leiste wie 34-panel.css: Kacheln, Inter, Braun-Glas. == */
+.lw-vp-kopf{display:flex;flex-direction:column;gap:6px;padding:8px}
+.lw-vp-pillen{display:flex;flex-wrap:wrap;gap:4px;min-width:0}
+.lw-vp-pille{flex:0 0 auto;min-height:24px;padding:0 9px;border:1px solid var(--feld-linie,rgba(var(--sand),.3));border-radius:var(--r-pille);background:transparent;color:var(--text);font:inherit;font-size:12px;line-height:16px;cursor:pointer}
+.lw-vp-pille:hover{background-color:var(--flaeche-erhoeht)}
+.lw-vp-pille[aria-pressed="true"]{background-color:rgba(var(--sand),.22);border-color:rgba(var(--sand),.6);font-weight:700}
+.lw-vp-pille:focus-visible{outline:2px solid var(--fokus);outline-offset:2px}
+.lw-vp-pillen--klein .lw-vp-pille{min-height:22px;padding:0 8px}
+.lw-vp-zaehler{font-size:12px;line-height:16px;color:var(--text-3)}
+.lw-vp-zaehler:empty{display:none}
+.lw-vp-statuskachel{display:flex;flex-direction:column;gap:4px;padding:8px}
+.lw-vp-stand{font-size:12px;line-height:16px;overflow-wrap:anywhere}
+.lw-vp-ort{font-size:12px;line-height:16px;color:var(--text-3);overflow-wrap:anywhere;word-break:break-word}
+.lw-vp-ort:empty{display:none}
+.lw-vp-knoepfe{display:flex;flex-wrap:wrap;gap:4px}
+.lw-vp-knopf{height:auto;min-height:26px;padding:3px 10px;white-space:normal;text-align:center;line-height:16px;font-size:12px}
+.lw-vp-liste{display:flex;flex-direction:column;gap:2px;max-height:min(40vh,320px);overflow:auto;min-width:0}
+.lw-vp-eintrag{all:unset;box-sizing:border-box;display:flex;flex-direction:column;gap:1px;min-width:0;padding:7px 8px;border-radius:var(--r-karte);border:1px solid transparent;background:var(--kachel);color:var(--text);cursor:pointer;font-size:12px;line-height:16px}
+.lw-vp-eintrag:hover,.lw-vp-eintrag:focus-visible{background-color:var(--flaeche-erhoeht)}
+.lw-vp-eintrag:focus-visible{outline:2px solid var(--fokus);outline-offset:2px}
+.lw-vp-eintrag[aria-selected="true"]{border-color:rgba(var(--sand),.6);background-color:rgba(var(--sand),.16)}
+.lw-vp-t{font-weight:700;font-size:13px;overflow-wrap:anywhere}
+.lw-vp-ordner,.lw-vp-abschn,.lw-vp-fund{color:var(--text-3);overflow-wrap:anywhere}
+.lw-vp-aus{overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.lw-vp-fund{font-size:12px}
+.lw-vp-eintrag mark,.lw-vp-vorschau mark{background-color:rgba(var(--sand),.4);color:inherit;border-radius:2px;padding:0 1px}
+.lw-vp-vorschaukachel{padding:8px;min-width:0}
+.lw-vp-vorschau{display:flex;flex-direction:column;gap:5px;min-width:0}
+.lw-vp-titel{margin:0;font-size:13px;line-height:17px;font-weight:700;overflow-wrap:anywhere}
+.lw-vp-text{white-space:pre-wrap;overflow-wrap:anywhere;max-height:220px;overflow:auto;font-size:12px;line-height:17px}
+.lw-vp-leer,.lw-vp-liste .lw-leer{margin:0;padding:6px 4px;font-size:12px;line-height:16px;color:var(--text-3)}
+.lw-vp-aktionen{display:flex;flex-direction:column;gap:4px}
+.lw-vp-aktionen .lw-vp-knopf{width:100%}
+.lw-vp-aktionen .lw-vp-knopf[aria-disabled="true"]{opacity:var(--aus,.5);cursor:default}
+.lw-vp-grund{display:flex;align-items:flex-start;gap:7px;margin:0;font-size:12px;line-height:16px;overflow-wrap:anywhere}
+.lw-vp-grund>.lw-sym{flex:none;width:14px;height:14px;margin-top:1px}

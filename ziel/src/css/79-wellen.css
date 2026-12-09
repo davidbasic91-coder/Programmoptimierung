@@ -1,0 +1,15 @@
+/* == 79-wellen.css == */
+/* 79-wellen.css: Wellenlinien der Rechtschreibung beim Schreiben (98-wellen.js). CSS Custom Highlight API; ändert den DOM nicht.
+   Farbe: --rechtschreibung aus 00-werte.css, sobald der Kern sie anlegt; bis dahin Kupferbraun (--akzent). Nur am Bildschirm. */
+::highlight(lw-wellen){text-decoration-line:underline;text-decoration-style:wavy;text-decoration-color:var(--rechtschreibung,var(--akzent));text-decoration-thickness:1px;text-decoration-skip-ink:none}
+@media print{::highlight(lw-wellen){text-decoration:none}}
+
+/* Automatische Silbentrennung je Dokument (88-sprache.js setzt das Attribut aus doc.silbentrennung). Der Browser trennt nach der Sprache der Seite (de-CH).
+   Gilt für jede gezeichnete Seite: Editor, Vorführung, Druck. Nichts steht im Text. */
+body[data-silbentrennung="an"] .lw-seite{hyphens:auto;-webkit-hyphens:auto}
+
+/* Dialog «Rechtschreibung» (89-sprache-rechtschreibung.js): je Wort eine Zeile; das Auswahlfeld mit den Vorschlägen füllt den Rest der Zeile */
+[data-sprache="fehlerwort"]>.lw-auswahl{flex:1;min-width:0;width:auto}
+[data-sprache="fehlerwort"]>strong{overflow-wrap:anywhere}
+[data-sprache="fehlerwort"]>.lw-text-leise,[data-sprache="fehlerwort"]>.lw-knopf{flex:none}
+[data-sprache="eigenes-wort"]>span:first-child,[data-sprache="eigenes-wort"]>strong:first-child{flex:1;min-width:0;overflow-wrap:anywhere}

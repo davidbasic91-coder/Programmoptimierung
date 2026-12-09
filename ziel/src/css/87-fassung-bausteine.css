@@ -1,0 +1,25 @@
+/* == 87-fassung-bausteine.css == */
+/* 87-fassung-bausteine.css: Dialoge «Lehr- und Lernendenfassung» (W28) und «Bausteine» (W30). Nur CSS-Variablen aus 00-werte.css. */
+.lw-fa{gap:var(--a3)}
+.lw-fa h3,.lw-bs h3{font-size:var(--fs-lead);line-height:var(--lh);font-weight:600;margin:var(--a2) 0 0}
+.lw-fa p{margin:0}
+.lw-fa-reihe{display:flex;flex-wrap:wrap;gap:var(--a2)}
+.lw-fa-liste{max-height:220px;overflow:auto;border-radius:var(--r2);box-shadow:inset 0 0 0 1px var(--linie-leise)}
+.lw-fa-tabelle{width:100%}
+.lw-fa-tabelle td{vertical-align:middle}
+.lw-fa-chip--lehr{background-color:var(--sand-aktiv);color:var(--auf-sand);box-shadow:var(--ring)}
+.lw-fa-chip--lern{background-color:var(--auswahl);color:var(--text);box-shadow:inset 0 0 0 1px var(--linie)}
+.lw-fa-vorschau{display:flex;flex-direction:column;gap:var(--a4);max-height:60vh;overflow:auto;padding:var(--a3);border-radius:var(--r-karte);background-color:var(--tief)}
+.lw-fa-seite{margin:0;display:flex;flex-direction:column;align-items:center;gap:var(--a1)}
+.lw-fa-mini{zoom:.45;pointer-events:none;background-color:var(--weiss);box-shadow:var(--schatten-seite)}
+.lw-bs{gap:var(--a3)}
+.lw-bs p{margin:0}
+.lw-bs-kopf{display:flex;gap:var(--a2);align-items:center}
+.lw-bs-kopf .lw-eingabe{flex:1;min-width:0}
+.lw-bs-liste{display:flex;flex-direction:column;max-height:340px;overflow:auto;border-radius:var(--r2);box-shadow:inset 0 0 0 1px var(--linie-leise)}
+.lw-bs-eintrag{display:flex;gap:var(--a3);align-items:center;justify-content:space-between;padding:var(--a2) var(--a3);border-bottom:1px solid var(--linie-leise)}
+.lw-bs-eintrag:last-child{border-bottom:0}
+.lw-bs-text{min-width:0;display:flex;flex-direction:column;gap:var(--a1)}
+.lw-bs-name{display:flex;gap:var(--a2);align-items:center;flex-wrap:wrap}
+.lw-bs-text .lw-text-leise{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lw-bs-knoepfe{display:flex;gap:var(--a2);flex-shrink:0}

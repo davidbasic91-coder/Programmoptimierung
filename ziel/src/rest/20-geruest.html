@@ -1,0 +1,157 @@
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs>
+<symbol id="s-bibliothek" viewBox="0 0 16 16"><rect x="2.5" y="2.5" width="4.5" height="4.5" rx="1"/><rect x="9" y="2.5" width="4.5" height="4.5" rx="1"/><rect x="2.5" y="9" width="4.5" height="4.5" rx="1"/><rect x="9" y="9" width="4.5" height="4.5" rx="1"/></symbol>
+<symbol id="s-editor" viewBox="0 0 16 16"><path d="M10.5 2.5l3 3-8 8H2.5v-3z"/><path d="M9 4l3 3"/></symbol>
+<symbol id="s-funktionen" viewBox="0 0 16 16"><path d="M2 3.8l1.2 1.2 2.3-2.3M2 8.3l1.2 1.2 2.3-2.3M2 12.8l1.2 1.2 2.3-2.3M8 4h6M8 8.5h6M8 13h6"/></symbol>
+<symbol id="s-export" viewBox="0 0 16 16"><path d="M8 10V2.5M5 5.2l3-2.7 3 2.7M2.5 9.5V13a1 1 0 001 1h9a1 1 0 001-1V9.5"/></symbol>
+<symbol id="s-download" viewBox="0 0 16 16"><path d="M8 2.5V10M5 7.3L8 10l3-2.7M2.5 9.5V13a1 1 0 001 1h9a1 1 0 001-1V9.5"/></symbol>
+<symbol id="s-upload" viewBox="0 0 16 16"><path d="M8 13.5V6M5 8.7L8 6l2.9 2.7M2.5 2.5h11"/></symbol>
+<symbol id="s-rueckgaengig" viewBox="0 0 16 16"><path d="M5.5 3.5l-3 3 3 3M2.5 6.5H9a3.5 3.5 0 010 7H5.5"/></symbol>
+<symbol id="s-wiederholen" viewBox="0 0 16 16"><path d="M10.5 3.5l3 3-3 3M13.5 6.5H7a3.5 3.5 0 000 7h3.5"/></symbol>
+<symbol id="s-plus" viewBox="0 0 16 16"><path d="M8 3v10M3 8h10"/></symbol>
+<symbol id="s-papierkorb" viewBox="0 0 16 16"><path d="M2.5 4.5h11M6 4.5V3h4v1.5M4 4.5l.7 8.5a1 1 0 001 .9h4.6a1 1 0 001-.9l.7-8.5M6.7 7v4M9.3 7v4"/></symbol>
+<symbol id="s-kopie" viewBox="0 0 16 16"><rect x="5.5" y="5.5" width="8" height="8" rx="1.2"/><path d="M2.5 10.5v-7a1 1 0 011-1h7"/></symbol>
+<symbol id="s-hoch" viewBox="0 0 16 16"><path d="M3.5 10L8 5.5l4.5 4.5"/></symbol>
+<symbol id="s-runter" viewBox="0 0 16 16"><path d="M3.5 6L8 10.5 12.5 6"/></symbol>
+<symbol id="s-chevron-rechts" viewBox="0 0 16 16"><path d="M6 3.5L10.5 8 6 12.5"/></symbol>
+<symbol id="s-pfeil-rechts" viewBox="0 0 16 16"><path d="M2.5 8h11M9.5 4l4 4-4 4"/></symbol>
+<symbol id="s-pfeil-links" viewBox="0 0 16 16"><path d="M13.5 8h-11M6.5 4l-4 4 4 4"/></symbol>
+<symbol id="s-suche" viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5L14 14"/></symbol>
+<symbol id="s-schliessen" viewBox="0 0 16 16"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9"/></symbol>
+<symbol id="s-mehr" viewBox="0 0 16 16"><g fill="currentColor" stroke="none"><circle cx="3.5" cy="8" r="1.2"/><circle cx="8" cy="8" r="1.2"/><circle cx="12.5" cy="8" r="1.2"/></g></symbol>
+<symbol id="s-warnung" viewBox="0 0 16 16"><path d="M8 2.5l6 10.5H2z"/><path d="M8 6.8v3M8 11.6h.01"/></symbol>
+<symbol id="s-sperre" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6"/><path d="M3.8 3.8l8.4 8.4"/></symbol>
+<symbol id="s-haken" viewBox="0 0 16 16"><path d="M3 8.5l3.2 3.2L13 4.5"/></symbol>
+<symbol id="s-hilfe" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6"/><path d="M6.2 6.3a1.8 1.8 0 113 1.4c-.8.6-1.2 1-1.2 2M8 11.7h.01"/></symbol>
+<symbol id="s-tabelle" viewBox="0 0 16 16"><rect x="2.5" y="3" width="11" height="10" rx="1.5"/><path d="M2.5 6.5h11M2.5 10h11M7 6.5V13"/></symbol>
+<symbol id="s-liste-punkt" viewBox="0 0 16 16"><g fill="currentColor" stroke="none"><circle cx="3" cy="4" r="1"/><circle cx="3" cy="8" r="1"/><circle cx="3" cy="12" r="1"/></g><path d="M6.5 4h7M6.5 8h7M6.5 12h7"/></symbol>
+<symbol id="s-liste-nummer" viewBox="0 0 16 16"><path d="M6.5 4h7M6.5 8h7M6.5 12h7M2.3 3.3l1-.7v3M2.2 7.3c.4-.7 1.8-.5 1.6.3-.2.6-1.2 1-1.6 1.6h1.8M2.2 11.3h1.6l-.8 1c.7-.1 1 .4.9.9-.1.6-1.1.8-1.7.4"/></symbol>
+<symbol id="s-marker" viewBox="0 0 16 16"><path d="M9.5 2.8l3.7 3.7-5.2 5.2-3.7-3.7z"/><path d="M4.3 8L3 12l1 1 4-1.3M10 14h4"/></symbol>
+<symbol id="s-pinsel" viewBox="0 0 16 16"><path d="M13.5 2.5L8 8"/><path d="M6.5 8.5l1.5 1.5c0 2-1.5 3.5-4.5 3.5 1-1 .5-2.5 1-3.5.4-.8 1.2-1.5 2-1.5z"/></symbol>
+<symbol id="s-fett" viewBox="0 0 16 16"><path d="M4.5 2.5v11M4.5 2.5h3.7a2.5 2.5 0 010 5H4.5M4.5 7.5h4.4a3 3 0 010 6H4.5"/></symbol>
+<symbol id="s-kursiv" viewBox="0 0 16 16"><path d="M6.5 2.5h5M4.5 13.5h5M9.5 2.5l-3 11"/></symbol>
+<symbol id="s-unterstrichen" viewBox="0 0 16 16"><path d="M4.5 2.5v5a3.5 3.5 0 007 0v-5M3 14h10"/></symbol>
+<symbol id="s-vorlagen" viewBox="0 0 16 16"><rect x="2" y="2" width="12" height="12" rx="1.5"/><path d="M5 5.5h6M8 5.5v5"/></symbol>
+<symbol id="s-pdf" viewBox="0 0 16 16"><path d="M4 1.8h5.5L13 5.3v8.4a.6.6 0 01-.6.6H4a.6.6 0 01-.6-.6V2.4a.6.6 0 01.6-.6z"/><path d="M9.5 1.8v3.5H13M5.5 9h5M5.5 11.5h3"/></symbol>
+<symbol id="s-folie" viewBox="0 0 16 16"><path d="M2 3.5h12V11H2zM8 11v2.5M5.5 13.5h5"/></symbol>
+<symbol id="s-seite" viewBox="0 0 16 16"><path d="M4 1.8h5.5L13 5.3v8.4a.6.6 0 01-.6.6H4a.6.6 0 01-.6-.6V2.4a.6.6 0 01.6-.6z"/><path d="M9.5 1.8v3.5H13"/></symbol>
+<symbol id="s-sichern" viewBox="0 0 16 16"><path d="M3 2.5h8.5l2 2V13a.5.5 0 01-.5.5H3a.5.5 0 01-.5-.5V3a.5.5 0 01.5-.5z"/><path d="M5 2.5V6h5V2.5M5 13.5V9.5h6v4"/></symbol>
+<symbol id="s-uhr" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6"/><path d="M8 4.5V8l2.3 1.5"/></symbol>
+<symbol id="s-zoom-plus" viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5L14 14M5.2 7h3.6M7 5.2v3.6"/></symbol>
+<symbol id="s-zoom-minus" viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5L14 14M5.2 7h3.6"/></symbol>
+<symbol id="s-zaehler" viewBox="0 0 16 16"><path d="M6 2.5l-1 11M11.5 2.5l-1 11M3 6h10.5M2.5 10H13"/></symbol>
+<symbol id="s-ersetzen" viewBox="0 0 16 16"><path d="M2.5 5.5h10M10 3l2.5 2.5L10 8M13.5 10.5h-10M6 8l-2.5 2.5L6 13"/></symbol>
+<symbol id="s-marke" viewBox="0 0 16 16"><path d="M3 2.5h7.5L13 5v8.5H3z"/><path d="M5.5 10V6.5M5.5 10h4"/></symbol>
+
+<symbol id="s-logo" viewBox="0 0 100 100"><!-- B16: neues Logo von David (28.11.2026, Feder mit Buch im goldenen Ring); Quelle aenderungen/analyse-b/logo/app-icon.svg --><defs><linearGradient id="bs-hg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8C5832"/><stop offset="1" stop-color="#2A1810"/></linearGradient></defs><defs><linearGradient id="bs-e-g" gradientUnits="userSpaceOnUse" x1="20" y1="5" x2="75" y2="95"><stop offset="0" stop-color="#FFEBB0"/><stop offset="1" stop-color="#DD9C34"/></linearGradient><linearGradient id="bs-e-w" gradientUnits="userSpaceOnUse" x1="20" y1="5" x2="75" y2="95"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#E6D8C8"/></linearGradient></defs><rect width="100" height="100" rx="22.5" fill="url(#bs-hg)"/><g transform="translate(14 14) scale(.72)"><path d="M65.39 12.92A42 42 0 1 1 34.61 12.92" fill="none" stroke="url(#bs-e-g)" stroke-width="6.2" stroke-linecap="round"/><mask id="bs-e-b" maskUnits="userSpaceOnUse" x="0" y="0" width="100" height="100"><rect width="100" height="100" fill="#fff"/><path d="M48.6 4.6Q50 1.8 51.4 4.6C57 16 69.5 28.5 69.5 41C69.5 49 64 54 57 57.5L52 60Q50 61 48 60L43 57.5C36 54 30.5 49 30.5 41C30.5 28.5 43 16 48.6 4.6Z" fill="#000" stroke="#000" stroke-width="8.8" stroke-linejoin="round"/></mask><g mask="url(#bs-e-b)"><path d="M48.2 69.5C42 62 33.5 60 25.5 61.4Q23 62 23 64.8V74.5Q23 77.6 26.2 77C34 75.8 42 78.2 48.2 86Z" fill="url(#bs-e-w)"/><g transform="matrix(-1 0 0 1 100 0)"><path d="M48.2 69.5C42 62 33.5 60 25.5 61.4Q23 62 23 64.8V74.5Q23 77.6 26.2 77C34 75.8 42 78.2 48.2 86Z" fill="url(#bs-e-w)"/></g></g><mask id="bs-e-f" maskUnits="userSpaceOnUse" x="0" y="0" width="100" height="100"><rect width="100" height="100" fill="#fff"/><path d="M49.7 0H50.3L51.9 24.2V39H48.1V24.2Z" fill="#000"/><circle cx="50" cy="39" r="6.4" fill="#000"/></mask><g mask="url(#bs-e-f)"><path d="M48.6 4.6Q50 1.8 51.4 4.6C57 16 69.5 28.5 69.5 41C69.5 49 64 54 57 57.5L52 60Q50 61 48 60L43 57.5C36 54 30.5 49 30.5 41C30.5 28.5 43 16 48.6 4.6Z" fill="url(#bs-e-w)"/></g></g></symbol>
+<symbol id="s-pin" viewBox="0 0 16 16"><path d="M6 2.5h4l-.7 4 2 2v1.3H4.7V8.5l2-2zM8 9.8v3.7"/></symbol>
+<symbol id="s-zu-links" viewBox="0 0 16 16"><path d="M8.5 4l-4 4 4 4M12.5 4l-4 4 4 4"/></symbol>
+<symbol id="s-zu-rechts" viewBox="0 0 16 16"><path d="M7.5 4l4 4-4 4M3.5 4l4 4-4 4"/></symbol>
+<symbol id="s-funken" viewBox="0 0 16 16"><path d="M6.7 2.7l1.3 4 4 1.3-4 1.3-1.3 4-1.3-4-4-1.3 4-1.3zM12 2.5v2.7M10.7 3.8h2.600"/></symbol>
+<symbol id="s-stimmung" viewBox="0 0 16 16"><circle cx="8" cy="8" r="5.5"/><path d="M8 2.5a5.5 5.5 0 010 11z" fill="currentColor"/></symbol>
+<symbol id="s-einpassen" viewBox="0 0 16 16"><path d="M2.5 6V2.5H6M10 2.5h3.5V6M13.5 10v3.5H10M6 13.5H2.5V10"/></symbol>
+<symbol id="s-minus" viewBox="0 0 16 16"><path d="M3 8h10"/></symbol>
+<symbol id="s-gliederung" viewBox="0 0 16 16"><path d="M2.5 4h11M5 8h8.5M7.5 12h6"/></symbol>
+<symbol id="s-ziel" viewBox="0 0 16 16"><circle cx="8" cy="8" r="5.5"/><circle cx="8" cy="8" r="2.3"/></symbol>
+<symbol id="s-hoch-doppel" viewBox="0 0 16 16"><path d="M4 7.5l4-4 4 4M4 12l4-4 4 4"/></symbol>
+</defs></svg>
+<div id="lw-raum" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+<a class="lw-sprung" href="#lw-buehne">Zum Inhalt springen</a>
+<div id="lw-app">
+  <header id="lw-kopf" class="lw-glas lw-glas--aussen" data-brechung>
+    <div class="lw-kopf-links">
+      <div class="lw-marke" role="img" aria-label="Basic Skills"><svg class="lw-logo" viewBox="0 0 1000 1000" aria-hidden="true"><use href="#s-logo"></use></svg></div>
+      <nav id="lw-pfad" aria-label="Pfad"></nav>
+    </div>
+    <div id="lw-modus" class="lw-segment lw-segment--rahmen" role="group" aria-label="Modus">
+      <button type="button" data-modus="bearbeiten" aria-pressed="true">Bearbeiten</button>
+      <button type="button" data-modus="lernende" aria-pressed="false">Vorschau Lernende</button>
+    </div>
+    <div class="lw-kopf-rechts">
+      <div id="lw-kopf-werkzeug"></div>
+      <div id="lw-kopf-aktion"></div>
+    </div>
+  </header>
+
+  <div id="lw-mitte">
+    <!-- M21 (28.11.2026): Die Schiene (Bibliothek, Editor, Export) ist entfernt. Der Pfad im Kopf führt, «Exportieren» steht im Kopf. -->
+
+    <main id="lw-buehne"><!-- ohne tabindex: sonst fängt main jeden Klick auf eine leere Stelle (Band, Bereiche) und die Werkzeugtasten (58-werkzeugleiste fokusOk) schweigen; die Sprungmarke setzt den Fokus per JS (16-rahmen) -->
+      <div class="lw-platte lw-glas" data-brechung><section id="ansicht-bibliothek" aria-label="Bibliothek"></section></div>
+      <section id="ansicht-editor" aria-label="Editor" hidden>
+        <h1 id="lw-editor-titel" class="lw-nur-leser" tabindex="-1">Editor</h1>
+        <div id="lw-band" class="lw-glas" data-brechung>
+          <div class="lw-band-kopf">
+            <div id="lw-band-verlauf"></div>
+            <div id="lw-band-reiter" class="lw-band-reiter" role="tablist" aria-label="Bandreiter"></div>
+            <button type="button" id="lw-band-klappe" class="lw-sb-knopf lw-w" aria-label="Werkzeugzeile ein- oder ausklappen" aria-expanded="true" aria-controls="lw-band-inhalt" data-tipp="Werkzeugzeile einklappen"><svg class="lw-sym" aria-hidden="true"><use href="#s-hoch"></use></svg></button>
+          </div>
+          <div id="lw-band-inhalt" role="tabpanel"></div>
+        </div>
+        <div id="lw-vorschau-streifen" class="lw-vorschau-streifen lw-glas lw-glas--sand" role="status">
+          <span>Vorschau: So sehen Lernende das Dokument. Bearbeiten ist aus.</span>
+          <button type="button" class="lw-knopf lw-knopf--klein" id="lw-vorschau-zurueck">Zurück zum Bearbeiten</button>
+        </div>
+        <div class="lw-ed-koerper">
+          <aside id="lw-seitenleiste" class="lw-sb lw-sb--seiten lw-glas" data-brechung aria-label="Seiten, Gliederung und Ziele" style="--b:210px">
+            <div class="lw-sb-werkzeug">
+              <button type="button" class="lw-sb-knopf lw-w" data-aktion="fix" aria-pressed="true" aria-label="Seitenbereich fixieren" data-tipp="Fixierung lösen"><svg class="lw-sym" aria-hidden="true"><use href="#s-pin"></use></svg></button>
+              <button type="button" class="lw-sb-knopf lw-w" data-aktion="zu" aria-label="Seitenbereich zuklappen" data-tipp="Zuklappen"><svg class="lw-sym" aria-hidden="true"><use href="#s-zu-links"></use></svg></button>
+            </div>
+            <div id="lw-sl-reiter" class="lw-segment" role="tablist" aria-label="Seiten, Gliederung, Ziele"></div>
+            <div class="lw-sb-rolle" id="lw-sl-rolle">
+              <div id="lw-nav" hidden></div>
+              <div id="lw-seitenliste"></div>
+              <div id="lw-ziele" hidden></div>
+            </div>
+            <div id="lw-seitenleiste-fuss"></div>
+            <div class="lw-griff" role="separator" aria-orientation="vertical" aria-label="Breite: Seitenbereich" tabindex="0"></div>
+          </aside>
+          <div id="lw-zone-seiten" class="lw-zone lw-zone--seiten"><button type="button" aria-label="Seiten, Gliederung und Ziele öffnen">Seiten</button></div>
+          <div class="lw-ed-mitte lw-glas lw-glas--tisch">
+            <div id="lw-arbeitsflaeche" tabindex="-1" role="group" aria-label="Arbeitsfläche">
+              <div id="lw-seiten"></div>
+            </div>
+            <div id="lw-zoomleiste" class="lw-glas lw-glas--sand" data-brechung="8" role="toolbar" aria-label="Seite und Zoom">
+              <span id="lw-zoom-seite"></span>
+              <i class="lw-strich" aria-hidden="true"></i>
+              <div id="lw-zoom"></div>
+              <i class="lw-strich" aria-hidden="true"></i>
+              <div id="lw-zoom-extra"></div>
+            </div>
+          </div>
+          <aside id="lw-panel" class="lw-sb lw-sb--rechts lw-glas" data-brechung aria-label="Eigenschaften, Hinweise und Claude-Hilfen" style="--b:190px">
+            <div class="lw-sb-werkzeug">
+              <button type="button" class="lw-sb-knopf lw-w" data-aktion="fix" aria-pressed="true" aria-label="Rechten Bereich fixieren" data-tipp="Fixierung lösen"><svg class="lw-sym" aria-hidden="true"><use href="#s-pin"></use></svg></button>
+              <button type="button" class="lw-sb-knopf lw-w" data-aktion="zu" aria-label="Rechten Bereich zuklappen" data-tipp="Zuklappen"><svg class="lw-sym" aria-hidden="true"><use href="#s-zu-rechts"></use></svg></button>
+            </div>
+            <div id="lw-panel-reiter" class="lw-panel-reiter lw-segment" role="tablist" aria-label="Panelreiter"></div>
+            <div id="lw-panel-inhalt" class="lw-sb-rolle" role="tabpanel"></div>
+            <div class="lw-griff" role="separator" aria-orientation="vertical" aria-label="Breite: rechter Bereich" tabindex="0"></div>
+          </aside>
+        </div>
+      </section>
+      <div class="lw-platte lw-glas" data-brechung><section id="ansicht-funktionen" aria-label="Funktionen" hidden></section></div>
+      <div class="lw-platte lw-glas" data-brechung><section id="ansicht-export" aria-label="Export" hidden></section></div>
+    </main>
+  </div>
+
+  <footer id="lw-status" class="lw-glas lw-glas--aussen">
+    <div class="lw-status-links">
+      <span id="lw-status-speicher"></span>
+      <span id="lw-status-auswahl"></span>
+    </div>
+    <div class="lw-status-mitte">
+      <span id="lw-status-zaehler"></span>
+    </div>
+    <div class="lw-status-rechts">
+      <span id="lw-status-ort"></span>
+    </div>
+  </footer>
+</div>
+
+<div id="lw-zone-rechts" class="lw-zone lw-zone--rechts"><button type="button" class="lw-lasche" aria-label="Rechten Bereich öffnen"></button></div>
+<div id="lw-dialoge"></div>
+<div id="lw-menues"></div>
+<div id="lw-toasts" aria-live="polite"></div>
+<div id="lw-ansage-alarm" class="lw-nur-leser" role="alert"></div>

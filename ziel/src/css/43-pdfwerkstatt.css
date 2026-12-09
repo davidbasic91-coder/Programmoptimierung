@@ -1,0 +1,48 @@
+/* == 43-pdfwerkstatt.css == */
+/* PDF-Werkstatt: nur Werte aus 00-werte.css, Glas-Design (docs/GLAS.md). Fenster = ui.dialog mit Klasse lw-dialog--pw. */
+.lw-dialog.lw-dialog--pw{width:1240px;max-width:calc(100vw - 48px);border-radius:var(--r-fenster)}
+.lw-dialog--pw .lw-pw{display:grid;grid-template-columns:240px minmax(0,1fr) 320px;gap:var(--a3);height:calc(100vh - 210px);min-height:360px}
+.lw-pw.ist-ziel{outline:2px dashed var(--fokus);outline-offset:-4px;border-radius:var(--r-karte)}
+.lw-pw-liste,.lw-pw-mitte,.lw-pw-rechts{position:relative;display:flex;flex-direction:column;gap:var(--a2);min-height:0;min-width:0;padding:var(--a3);border-radius:var(--r-karte)}
+.lw-pw-kopf{flex:none;display:flex;flex-direction:column;gap:var(--a2)}
+.lw-pw-kopf h3{margin:0;font-size:var(--fs-lead);font-weight:var(--fett-titel)}
+.lw-pw-dateien{list-style:none;margin:0;padding:1px;display:flex;flex-direction:column;gap:var(--a1);overflow:auto;flex:1 1 auto;min-height:0}
+.lw-pw-eintrag{display:flex;align-items:center;gap:var(--a1)}
+.lw-pw-datei{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;text-align:left;padding:var(--a2) var(--a3);border:0;border-radius:var(--r2);background-color:transparent;color:var(--text);font:inherit;font-size:var(--fs);cursor:pointer}
+.lw-pw-datei[aria-pressed="true"]{background-color:var(--sand-aktiv);color:var(--auf-sand)}
+.lw-pw-datei:focus-visible{outline:2px solid var(--fokus);outline-offset:1px}
+.lw-pw-datei-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700}
+.lw-pw-datei-info,.lw-pw-klein{font-size:max(var(--fs-klein),var(--fs-mini,12px));line-height:var(--lh-klein);opacity:.85}
+.lw-pw-leer,.lw-pw-hinweis{margin:0;color:var(--text-2);font-size:max(var(--fs-klein),var(--fs-mini,12px));line-height:var(--lh-klein);overflow-wrap:anywhere}
+.lw-pw-hinweis--breit{padding:var(--a2) var(--a3);border-radius:var(--r2);background-color:var(--hinweis-f);color:var(--text)}
+.lw-pw-leiste{flex:none;display:flex;flex-wrap:wrap;gap:var(--a1)}
+.lw-pw-seiten{flex:1 1 auto;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:var(--a3);padding:var(--a1)}
+.lw-pw-raster{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:var(--a3)}
+.lw-pw-karte{display:flex;flex-direction:column;gap:var(--a1);padding:var(--a2);border-radius:var(--r2);background-color:var(--kachel);box-shadow:var(--schatten-karte);cursor:pointer;color:var(--text)}
+.lw-pw-karte[aria-selected="true"]{background-color:var(--sand-aktiv);color:var(--auf-sand)}
+.lw-pw-karte:focus-visible{outline:2px solid var(--fokus);outline-offset:2px}
+.lw-pw-karte.ist-gezogen{opacity:var(--aus,.5)}
+.lw-pw-karte.ist-ziel{box-shadow:inset 3px 0 0 var(--fokus)}
+.lw-pw-bild{position:relative;width:100%;overflow:hidden;border-radius:var(--r1);background-color:var(--flaeche-erhoeht)}
+.lw-pw-leinwand{display:block;width:100%;height:100%;background:#fff}   /* Papier einer fremden PDF: weiss ist der Inhalt, keine Oberflächenfarbe */
+.lw-pw-ersatz{position:absolute;inset:0;display:flex;flex-direction:column;gap:var(--a1);padding:var(--a2);overflow:hidden}
+.lw-pw-nr{font-size:var(--fs-titel);font-weight:var(--fett-titel)}
+.lw-pw-auszug{font-size:max(var(--fs-klein),var(--fs-mini,12px));line-height:var(--lh-klein);overflow:hidden;overflow-wrap:anywhere}
+.lw-pw-unter{display:flex;justify-content:space-between;gap:var(--a1);font-size:max(var(--fs-klein),var(--fs-mini,12px))}
+.lw-pw-rechts .lw-eingabe{width:100%}
+.lw-pw-treffer{flex:none;max-height:30%;overflow:auto}
+.lw-pw-trefferliste,.lw-pw-lz,.lw-pw-felder{list-style:none;margin:0;padding:1px;display:flex;flex-direction:column;gap:var(--a1)}
+.lw-pw-treffer-knopf{display:flex;flex-direction:column;align-items:flex-start;width:100%;text-align:left;padding:var(--a1) var(--a2);border:0;border-radius:var(--r1);background-color:transparent;color:var(--text);font:inherit;font-size:max(var(--fs-klein),var(--fs-mini,12px));cursor:pointer}
+.lw-pw-treffer-knopf:focus-visible,.lw-pw-lz-titel:focus-visible{outline:2px solid var(--fokus);outline-offset:1px}
+.lw-pw-reiter{flex:none;display:flex;flex-wrap:wrap}
+.lw-pw-reiter-inhalt{flex:1 1 auto;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:var(--a2);padding:var(--a1)}
+.lw-pw-form{display:flex;flex-direction:column;gap:var(--a2)}
+.lw-pw-lz-zeile{display:flex;align-items:center;justify-content:space-between;gap:var(--a1)}
+.lw-pw-lz-titel{flex:1;min-width:0;text-align:left;border:0;border-radius:var(--r1);background-color:transparent;color:var(--text);font:inherit;font-size:max(var(--fs-klein),var(--fs-mini,12px));padding:var(--a1) var(--a2);cursor:pointer;overflow-wrap:anywhere}
+.lw-pw-lz-knoepfe{flex:none;display:flex}
+.lw-pw-felder-kopf{display:flex;flex-wrap:wrap;gap:var(--a1)}
+.lw-pw-feld{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:var(--a1);align-items:center}
+.lw-pw-feld>label{grid-column:1 / -1;display:flex;justify-content:space-between;gap:var(--a2)}
+.lw-pw-feld-name{font-size:max(var(--fs-klein),var(--fs-mini,12px));font-weight:700;overflow-wrap:anywhere}
+.lw-pw-text{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;font-size:max(var(--fs-klein),var(--fs-mini,12px));line-height:var(--lh-klein);color:var(--text)}
+@media (max-width:1100px){.lw-dialog--pw .lw-pw{grid-template-columns:200px minmax(0,1fr) 260px}}

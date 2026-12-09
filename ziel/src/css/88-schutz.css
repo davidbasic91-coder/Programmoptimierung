@@ -1,0 +1,39 @@
+/* == 88-schutz.css == */
+/* 88-schutz: Band «Geschützt», Dialog «Dokument schützen», Eingaben in Ausfüllfeldern. Bordeaux nur, weil es eine Sperre ist.
+   Glas-Design: Band, Hinweis und Dialog sind Oberfläche; die Eingaben liegen im Blatt (.lw-seite) und bleiben hell wie vorher. */
+.lw-schutz-band{display:flex;align-items:center;gap:var(--a2);flex:none;min-height:44px;margin:var(--abstand) var(--abstand) 0;padding:var(--a1) var(--a2) var(--a1) var(--a4);border-radius:var(--r-karte);background-color:var(--sperre-f);color:var(--sperre);box-shadow:inset 0 0 0 1px var(--linie-leise),var(--schatten-karte);position:relative;z-index:5}
+.lw-schutz-band[hidden]{display:none}
+.lw-schutz-band>.lw-sym{flex:none}
+.lw-schutz-band-text{flex:1;min-width:0;display:flex;flex-wrap:wrap;gap:0 var(--a2);color:var(--text)}
+.lw-schutz-band-text>b{color:var(--sperre);font-weight:var(--fett-titel)}
+.lw-schutz-band .lw-knopf{flex:none;min-height:var(--knopf-klein-h)}
+.lw-schutz-band .lw-knopf[aria-disabled="true"]{opacity:.7;cursor:not-allowed}
+
+.lw-schutz-feldhinweis{flex:none;margin:var(--abstand) var(--abstand) 0;padding:var(--a2) var(--a4);border-radius:var(--r-karte);background-color:rgba(var(--innen),var(--deck-vorn-innen));color:var(--text);box-shadow:inset 0 0 0 1px var(--linie-leise),var(--schatten-karte);position:relative;z-index:5}
+.lw-schutz-feldhinweis[hidden]{display:none}
+#lw-werkzeugleiste ~ .lw-schutz-feldhinweis{margin-left:58px}   /* Werkzeugleiste (links 10 px, 40 px breit) verdeckte den Satzanfang */
+
+.lw-schutz-arten{display:flex;flex-direction:column;gap:var(--a1);margin:0;padding:0;border:0;min-width:0}
+.lw-schutz-arten>legend{padding:0;margin-bottom:var(--a1);font-weight:var(--fett-titel);color:var(--text)}
+.lw-schutz-wahl{display:flex;align-items:flex-start;gap:var(--a2);min-height:44px;padding:var(--a3);border-radius:var(--r-karte);background-color:var(--kachel);box-shadow:var(--schatten-karte);cursor:pointer}
+.lw-schutz-wahl:hover{background-color:var(--flaeche-erhoeht)}
+/* gewählt: leise aufgehellt mit Sandrand, die Schrift bleibt Sand */
+.lw-schutz-wahl:has(input:checked){background-color:var(--auswahl);box-shadow:inset 0 0 0 1.5px var(--auswahl-strich)}
+.lw-schutz-wahl:has(input:focus-visible){outline:2px solid var(--fokus);outline-offset:2px}
+.lw-schutz-wahl>input{flex:none;width:18px;height:18px;margin:1px 0 0 0;accent-color:var(--sand-farbe)}
+.lw-schutz-wahl>span{display:flex;flex-direction:column;min-width:0}
+.lw-schutz .lw-eingabe:disabled{opacity:var(--aus,.5);cursor:not-allowed}
+
+/* Eingaben liegen in der Feldfläche der Seite (nur Arbeitsfläche; nie im Export, nie im Druck) */
+.lw-seite .lw-feld .lw-feld-flaeche{position:relative}
+.lw-seite .lw-schutz-eingabe{display:block;width:100%;height:100%;margin:0;padding:0 1.5mm;border:0;border-radius:inherit;box-shadow:none;background:var(--weiss);color:var(--text);font:inherit;line-height:1.3;box-sizing:border-box;resize:none}
+.lw-seite textarea.lw-schutz-eingabe{padding:1mm 1.5mm}
+.lw-seite input[type="checkbox"].lw-schutz-eingabe,.lw-seite input[type="radio"].lw-schutz-eingabe{padding:0;accent-color:var(--rahmen);cursor:pointer}
+.lw-seite .lw-schutz-eingabe:focus-visible{outline:2px solid var(--fokus);outline-offset:1px}
+.lw-seite .lw-schutz-wert{display:block;height:100%;padding:0 1.5mm;overflow:hidden;white-space:pre-wrap;color:var(--text-2);line-height:1.3;box-sizing:border-box}
+.lw-seite .lw-feld[data-art="text"] .lw-schutz-wert{white-space:nowrap;text-overflow:ellipsis;line-height:6.4mm}
+.lw-seite .lw-feld[data-art="ankreuz"] .lw-schutz-wert{padding:0;text-align:center;line-height:3.9mm;font-size:3.6mm}
+.lw-seite .lw-feld[data-art="auswahl"] .lw-schutz-wert{padding:0;text-align:center;line-height:3.9mm;font-size:3.2mm}
+/* Brücke (solange der Kern den Schutz nicht kennt): Griffe und Anfasser der Objekte bleiben weg */
+body[data-schutz] #lw-seiten .lw-anfasser,body[data-schutz] #lw-seiten .lw-griffe{display:none !important}
+@media print{.lw-schutz-band,.lw-schutz-feldhinweis,.lw-schutz-eingabe,.lw-schutz-wert{display:none !important}}

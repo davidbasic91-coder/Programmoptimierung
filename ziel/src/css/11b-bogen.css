@@ -1,0 +1,11 @@
+/* 11b-bogen: Druckbogen (Doppelseiten), nur auf dem Bildschirm. 11b-bogen.js setzt data-bogen an #lw-seiten, --bundsteg und data-lage an jeder Seite.
+   Zwei Spalten: linke Seite in Spalte 1 (rechtsbündig), rechte Seite in Spalte 2 (linksbündig); der Bundsteg ist der Spaltenabstand.
+   Steht die erste Seite rechts, rückt sie allein in Spalte 2, die nächste links beginnt eine neue Reihe. Beim Drucken gilt das alte Blatt-unter-Blatt. */
+@media screen{
+  #lw-seiten[data-bogen]{display:grid;grid-template-columns:max-content max-content;justify-content:center;justify-content:safe center;align-items:start;column-gap:var(--bundsteg,0mm)}
+  #lw-seiten[data-bogen] > .lw-seite{margin-left:0;margin-right:0}
+  #lw-seiten[data-bogen] > .lw-seite[data-lage="links"]{grid-column:1;justify-self:end}
+  #lw-seiten[data-bogen] > .lw-seite[data-lage="rechts"]{grid-column:2;justify-self:start}
+  .lw-bogen-dialog{display:flex;flex-direction:column;gap:12px}
+  .lw-bogen-dialog .lw-bogen-hinweis{margin:0;font-variant-numeric:tabular-nums}
+}

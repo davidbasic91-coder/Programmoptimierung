@@ -1,0 +1,33 @@
+/* == 13g-hilfslinien.css == */
+/* Hilfslinien und Raster (13g-hilfslinien.js): nur Bildschirm, Strichstärke zoomfest über --gz, Farben aus 00-werte.css */
+.lw-seite>.lw-hl{position:absolute;z-index:42;box-sizing:content-box;margin:0;padding:0;user-select:none;-webkit-user-select:none}
+.lw-seite>.lw-hl[data-achse="x"]{top:0;bottom:0;width:calc(9px * var(--gz,1));margin-left:calc(-4.5px * var(--gz,1));cursor:ew-resize}
+.lw-seite>.lw-hl[data-achse="y"]{left:0;right:0;height:calc(9px * var(--gz,1));margin-top:calc(-4.5px * var(--gz,1));cursor:ns-resize}
+.lw-seite>.lw-hl::before{content:'';position:absolute;pointer-events:none;background:var(--akzent-rahmen)}
+.lw-seite>.lw-hl[data-achse="x"]::before{top:0;bottom:0;left:calc(4px * var(--gz,1));width:calc(1px * var(--gz,1))}
+.lw-seite>.lw-hl[data-achse="y"]::before{left:0;right:0;top:calc(4px * var(--gz,1));height:calc(1px * var(--gz,1))}
+.lw-seite>.lw-hl:hover::before{background:var(--fokus)}
+.lw-seite>.lw-hl[data-gesperrt]{pointer-events:none;cursor:default}
+.lw-seite>.lw-hl[data-gesperrt]::before{opacity:.6}
+.lw-seite>.lw-hl--zieht{opacity:0}
+.lw-seite>.lw-hl--zug{pointer-events:none}
+.lw-seite>.lw-hl--weg::before{opacity:.35}
+.lw-seite>.lw-raster{position:absolute;inset:0;z-index:39;pointer-events:none;
+  background-image:linear-gradient(to right,color-mix(in srgb,var(--akzent-rahmen) 38%,transparent) 0 calc(1px * var(--gz,1)),transparent 0),
+  linear-gradient(to bottom,color-mix(in srgb,var(--akzent-rahmen) 38%,transparent) 0 calc(1px * var(--gz,1)),transparent 0);
+  background-size:var(--lw-raster,10mm) var(--lw-raster,10mm)}
+.lw-seite>.lw-grundraster{position:absolute;inset:0;z-index:38;pointer-events:none;
+  background-image:linear-gradient(to bottom,color-mix(in srgb,var(--akzent-rahmen) 55%,transparent) 0 calc(1px * var(--gz,1)),transparent 0);
+  background-size:100% var(--lw-grund,12pt);background-position:0 var(--lw-grund-start,0mm)}
+.lw-hl-tipp{position:fixed;z-index:var(--z-toast,80);pointer-events:none;padding:2px 8px;border-radius:6px;background:var(--auf-akzent);color:var(--text);font-size:var(--fs-mini,12px);line-height:16px;white-space:nowrap;box-shadow:0 2px 8px rgba(0,0,0,.35)}
+html.lw-hl-zieht,html.lw-hl-zieht *{cursor:grabbing !important}
+html.lw-hl-zieht[data-hl-achse="x"] *{cursor:ew-resize !important}
+html.lw-hl-zieht[data-hl-achse="y"] *{cursor:ns-resize !important}
+/* senkrechtes Lineal (79-lineal.js) */
+#lw-lineal-v{position:fixed;z-index:5;width:22px;overflow:hidden;background-color:rgba(var(--aussen),.88);color:var(--text);font-size:10px;line-height:12px;cursor:ew-resize;user-select:none;-webkit-user-select:none}
+#lw-lineal-v[hidden]{display:none}
+#lw-lineal-v .lw-lv-seite{position:absolute;left:3px;width:16px;background-color:rgba(var(--sand),.10)}
+#lw-lineal-v .lw-lv-strich{position:absolute;right:0;height:1px;width:6px;background:var(--text)}
+#lw-lineal-v .lw-lv-zahl{position:absolute;left:3px;transform:translateY(-50%);color:var(--text-2);pointer-events:none}
+#lw-lineal .lw-lineal-ziehflaeche{position:absolute;left:0;top:0;right:0;height:24px;pointer-events:auto;cursor:ns-resize;z-index:1}
+@media print{.lw-hl,.lw-raster,.lw-grundraster,.lw-hl-tipp,#lw-lineal-v{display:none !important}}

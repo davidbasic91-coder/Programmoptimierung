@@ -1,0 +1,74 @@
+/* == 58-werkzeugleiste.css == */
+/* 58-werkzeugleiste: senkrechte Werkzeugleiste links in der Dokumentfläche (Paket W). Glas wie die äusseren Leisten.
+   C10, D4: runde Knöpfe wie im Band, aktive Art in Sand mit dunklem Symbol (wie .lw-band-knopf[aria-pressed]); Linien kräftiger. */
+#lw-werkzeugleiste{position:absolute;left:10px;top:12px;z-index:7;display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 4px;width:40px;border-radius:var(--r-karte);user-select:none;-webkit-user-select:none}
+.lw-ed-mitte>#lw-arbeitsflaeche{margin-left:56px}
+.lw-ed-mitte>#lw-zoomleiste{left:calc(50% + 28px)}
+#lw-werkzeugleiste .lw-wl-knopf{display:grid;place-items:center;width:32px;height:32px;min-width:0;min-height:0;padding:0;border-radius:50%;color:var(--text);background:transparent;cursor:pointer}
+#lw-werkzeugleiste .lw-wl-knopf .lw-sym{width:18px;height:18px}
+#lw-werkzeugleiste .lw-wl-knopf:hover{background-color:var(--flaeche-erhoeht)}
+#lw-werkzeugleiste .lw-wl-knopf[aria-pressed="true"],#lw-werkzeugleiste .lw-wl-knopf[aria-pressed="true"]:hover{background-color:var(--sand-aktiv);color:var(--auf-sand);box-shadow:var(--ring),0 3px 8px rgba(0,0,0,.35)}
+#lw-werkzeugleiste .lw-wl-knopf[aria-disabled="true"]{opacity:var(--aus,.5);cursor:default}
+#lw-werkzeugleiste .lw-wl-knopf[aria-disabled="true"]:hover{background-color:transparent}
+#lw-werkzeugleiste .lw-wl-knopf:focus-visible{outline:2px solid var(--fokus);outline-offset:2px}
+#lw-werkzeugleiste .lw-wl-strich{display:block;width:20px;height:1px;margin:3px 0;background:var(--linie)}
+/* Zeiger je Art */
+body[data-lw-werkzeug="text"] #lw-seiten .lw-rahmen,body[data-lw-werkzeug="text"] #lw-seiten [data-lp-edit]{cursor:text}
+body[data-lw-werkzeug="hand"] #lw-arbeitsflaeche,body[data-lw-werkzeug="hand"] #lw-arbeitsflaeche *{cursor:grab!important;user-select:none}
+body[data-lw-zieht="hand"] #lw-arbeitsflaeche,body[data-lw-zieht="hand"] #lw-arbeitsflaeche *{cursor:grabbing!important}
+body[data-lw-werkzeug="lupe"] #lw-arbeitsflaeche,body[data-lw-werkzeug="lupe"] #lw-arbeitsflaeche *{cursor:zoom-in!important;user-select:none}
+body[data-lw-werkzeug="lupe"][data-lw-alt="an"] #lw-arbeitsflaeche,body[data-lw-werkzeug="lupe"][data-lw-alt="an"] #lw-arbeitsflaeche *{cursor:zoom-out!important}
+body[data-lw-werkzeug="abstand"] #lw-seiten .lw-rahmen{cursor:row-resize}
+body[data-lw-zieht="abstand"],body[data-lw-zieht="abstand"] *{cursor:row-resize!important;user-select:none}
+body[data-lw-werkzeug="textrahmen"] #lw-seiten,body[data-lw-werkzeug="textrahmen"] #lw-seiten *,
+body[data-lw-werkzeug="form"] #lw-seiten,body[data-lw-werkzeug="form"] #lw-seiten *{cursor:crosshair!important;user-select:none}
+body[data-lw-zieht="zeichnen"],body[data-lw-zieht="zeichnen"] *{cursor:crosshair!important;user-select:none}
+/* Kleines Eckdreieck rechts unten zeigt «hat Untermenü (Lang-Klick oder Pfeil rechts)» */
+#lw-werkzeugleiste .lw-wl-knopf--gruppe{position:relative}
+#lw-werkzeugleiste .lw-wl-ecke{position:absolute;right:3px;bottom:3px;width:0;height:0;border-left:4px solid transparent;border-bottom:4px solid currentColor;opacity:.75;pointer-events:none}
+#lw-werkzeugleiste .lw-wl-knopf[aria-pressed="true"] .lw-wl-ecke{opacity:.9}
+/* Griff zwischen zwei Blöcken */
+.lw-wl-griff{position:fixed;z-index:45;height:24px;display:flex;align-items:center;justify-content:center;cursor:row-resize;touch-action:none}
+.lw-wl-griff[hidden]{display:none}
+.lw-wl-griff:focus-visible{outline:2px solid var(--fokus);outline-offset:1px}
+.lw-wl-griff .lw-wl-linie{position:absolute;left:0;right:0;top:50%;height:0;border-top:2px dashed var(--m3);transform:translateY(-1px)}
+.lw-wl-griff .lw-wl-pille{position:relative;display:flex;align-items:center;gap:3px;height:20px;padding:0 8px 0 5px;border-radius:var(--r-pille);background:var(--sand-aktiv);color:var(--auf-sand);font:600 12px/1 var(--schrift,inherit);box-shadow:var(--ring),0 2px 6px rgba(0,0,0,.35)}
+.lw-wl-griff .lw-wl-pille .lw-sym{width:12px;height:12px}
+@media print{#lw-werkzeugleiste,.lw-wl-griff{display:none!important}}
+
+/* Studio-Symbole im 24er Raster: Strich so dick wie die übrigen Symbole des Werkzeugs (1,5 im 16er Raster) */
+#lw-werkzeugleiste .lw-wl-sym24{stroke-width:2.1}
+
+/* Runde 2 (M15, Wunsch David 28.11.2026: «einzeiliger … nur die symbole … damit es schmal bleibt»): eine Spalte, nur Symbole.
+   Das Wort steht für Vorlesehilfen im Knopf und sichtbar als Titel der Schwebe-Auswahl. Reicht die Höhe nicht, lässt sich die Leiste rollen. */
+#lw-werkzeugleiste{max-height:calc(100% - 24px);overflow-x:hidden;overflow-y:auto;scrollbar-width:none;gap:2px}
+#lw-werkzeugleiste::-webkit-scrollbar{display:none}
+#lw-werkzeugleiste .lw-wl-kopf,#lw-werkzeugleiste .lw-wl-material{display:flex;flex-direction:column;align-items:center;gap:2px}
+#lw-werkzeugleiste .lw-wl-knopf{width:28px;height:28px;flex:none}
+#lw-werkzeugleiste .lw-wl-mat{position:relative;display:grid;place-items:center;flex:none;width:28px;height:28px;min-width:0;min-height:0;padding:0;border:0;border-radius:50%;background:transparent;color:var(--text);cursor:pointer}
+#lw-werkzeugleiste .lw-wl-mat .lw-sym{width:18px;height:18px}
+#lw-werkzeugleiste .lw-wl-mat .lw-wl-wort{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+#lw-werkzeugleiste .lw-wl-mat:hover{background-color:var(--flaeche-erhoeht)}
+#lw-werkzeugleiste .lw-wl-mat:focus-visible{outline:2px solid var(--fokus);outline-offset:2px}
+
+/* Runde 4 (Befund 1): Bei niedrigem Fenster schrumpfen Knöpfe und Abstände stufenweise, die Breite (40 px) bleibt.
+   Die Gruppen schrumpfen nie (flex:none), sonst quetschen sich die untersten Knöpfe (Muster, Farben) weg; als letzte Stufe rollt die Leiste senkrecht. */
+#lw-werkzeugleiste>.lw-wl-kopf,#lw-werkzeugleiste>.lw-wl-material,#lw-werkzeugleiste>.lw-wl-strich{flex:none}
+@media (max-height:900px){
+  #lw-werkzeugleiste{top:8px;max-height:calc(100% - 16px);padding:4px;gap:1px}
+  #lw-werkzeugleiste .lw-wl-kopf,#lw-werkzeugleiste .lw-wl-material{gap:1px}
+  #lw-werkzeugleiste .lw-wl-knopf,#lw-werkzeugleiste .lw-wl-mat{width:26px;height:26px}
+  #lw-werkzeugleiste .lw-wl-knopf .lw-sym,#lw-werkzeugleiste .lw-wl-mat .lw-sym{width:17px;height:17px}
+  #lw-werkzeugleiste .lw-wl-strich{margin:2px 0}
+}
+@media (max-height:820px){
+  #lw-werkzeugleiste .lw-wl-knopf,#lw-werkzeugleiste .lw-wl-mat{width:24px;height:24px}
+  #lw-werkzeugleiste .lw-wl-knopf .lw-sym,#lw-werkzeugleiste .lw-wl-mat .lw-sym{width:16px;height:16px}
+  #lw-werkzeugleiste .lw-wl-strich{margin:1px 0}
+}
+@media (max-height:740px){
+  /* B8 (WCAG 2.5.8): Knöpfe nie unter 24 x 24 px, auch bei niedrigem Fenster (vorher 22) */
+  #lw-werkzeugleiste .lw-wl-knopf,#lw-werkzeugleiste .lw-wl-mat{width:24px;height:24px}
+  #lw-werkzeugleiste .lw-wl-knopf .lw-sym,#lw-werkzeugleiste .lw-wl-mat .lw-sym{width:15px;height:15px}
+  #lw-werkzeugleiste,#lw-werkzeugleiste .lw-wl-kopf,#lw-werkzeugleiste .lw-wl-material{gap:0}
+}

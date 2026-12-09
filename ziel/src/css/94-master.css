@@ -1,0 +1,88 @@
+/* == 94-master.css == */
+/* 94-master: Dialoge «Folienmaster» und «Designs»; Darstellung von Tabellen, Links, Fussnoten usw. in Designs (Paket E).
+   Oberfläche nur mit Variablen aus 00-werte.css. Die Vorschau-Farben der Designs kommen als Inline-Stil (das ist Inhalt, nicht Oberfläche). */
+
+/* ===== Folienmaster ===== */
+.lw-ma{display:flex;flex-direction:column;gap:var(--a6)}
+.lw-ma-abschnitt{display:flex;flex-direction:column;gap:var(--a3);padding-bottom:var(--a5);background:var(--trennstrich-quer) left bottom/100% 1px no-repeat}
+.lw-ma-abschnitt:last-child{background:none;padding-bottom:0}
+.lw-ma-abschnitt h3{margin:0;font-size:var(--fs-lead);line-height:var(--lh-lead);font-weight:var(--fett-titel)}
+.lw-ma-abschnitt p{margin:0}
+.lw-ma-farben{display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:var(--a2)}
+.lw-ma-farbe{display:flex;flex-direction:column;align-items:center;gap:var(--a1);min-width:0;padding:var(--a2);border:0;border-radius:var(--r-karte);background-color:var(--kachel);color:var(--text);box-shadow:var(--schatten-karte);cursor:pointer;font:inherit;font-size:max(var(--fs-klein),var(--fs-mini,12px));line-height:var(--lh-klein)}
+.lw-ma-farbe:focus-visible{outline:2px solid var(--fokus);outline-offset:2px}
+.lw-ma-farbe[aria-pressed="true"]{background-color:var(--sand-aktiv);color:var(--auf-sand);box-shadow:var(--ring),var(--schatten-karte);font-weight:var(--fett-titel)}
+.lw-ma-farbe-feld{display:block;width:44px;height:28px;border-radius:var(--r-pille);box-shadow:inset 0 0 0 1px var(--linie)}
+.lw-ma-farbe[aria-pressed="true"] .lw-ma-farbe-feld{box-shadow:inset 0 0 0 1px var(--bordeaux)}
+.lw-ma-farbe-name{text-align:center}
+.lw-ma-liste{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:var(--a2)}
+.lw-ma-element{display:flex;align-items:center;justify-content:space-between;gap:var(--a3);padding:var(--a2) var(--a3);border:0;border-radius:var(--r-karte);background-color:var(--kachel);box-shadow:var(--schatten-karte)}
+.lw-ma-element-text{display:flex;flex-direction:column;min-width:0}
+.lw-ma-element-text strong{overflow-wrap:anywhere}
+.lw-ma-element-knoepfe{display:flex;gap:var(--a2);flex:none}
+.lw-ma-reihe{display:flex;flex-direction:column;align-items:flex-start;gap:var(--a2)}
+.lw-ma-wahl{font:inherit;padding:var(--a1) var(--a2);border-radius:var(--r-karte)}
+
+/* ===== Musteransicht (K-09c): Leiste über der Arbeitsfläche, Namensschild über jeder Musterseite ===== */
+.lw-musterleiste{display:flex;flex-wrap:wrap;align-items:center;gap:var(--a2) var(--a3);padding:var(--a2) var(--a3);background-color:var(--kachel);box-shadow:var(--schatten-karte);border-radius:var(--r-karte);margin:0 0 var(--a2) 56px}
+.lw-musterleiste[hidden]{display:none}
+.lw-musterleiste-titel{font-weight:var(--fett-titel)}
+.lw-musterleiste-reihe{display:flex;flex-wrap:wrap;gap:var(--a1)}
+.lw-musterleiste-chip{border:0;border-radius:var(--r-pille);padding:var(--a1) var(--a3);font:inherit;cursor:pointer;background-color:var(--kachel);color:var(--text);box-shadow:inset 0 0 0 1px var(--linie)}
+.lw-musterleiste-chip[aria-pressed="true"]{background-color:var(--sand-aktiv);color:var(--auf-sand);box-shadow:var(--ring);font-weight:var(--fett-titel)}
+.lw-musterleiste-chip:focus-visible{outline:2px solid var(--fokus);outline-offset:2px}
+.lw-musterleiste-feld{display:inline-flex;align-items:center;gap:var(--a1)}
+.lw-musterleiste-feld select{font:inherit}
+.lw-musterleiste-zu{margin-inline-start:auto}
+body.lw-musteransicht #lw-seiten .lw-seite[data-muster-name]{margin-top:calc(34px * var(--gz,1))}
+body.lw-musteransicht #lw-seiten .lw-seite[data-muster-name]::before{content:attr(data-muster-name);position:absolute;left:0;bottom:100%;padding-bottom:calc(6px * var(--gz,1));font-size:calc(14px * var(--gz,1));line-height:1.2;font-weight:600;color:var(--text);white-space:nowrap}
+
+/* ===== Designs ===== */
+.lw-de{display:flex;flex-direction:column;gap:var(--a4)}
+.lw-de p{margin:0}
+.lw-de-galerie{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:var(--a3)}
+.lw-de-karte{display:flex;flex-direction:column;gap:var(--a2);padding:var(--a2);border:0;border-radius:var(--r-karte);background-color:var(--kachel);color:var(--text);box-shadow:var(--schatten-karte);cursor:pointer;font:inherit;text-align:left}
+.lw-de-karte:focus-visible{outline:2px solid var(--fokus);outline-offset:2px}
+.lw-de-karte[aria-pressed="true"]{background-color:var(--sand-aktiv);color:var(--auf-sand);box-shadow:var(--ring),var(--schatten-karte);font-weight:var(--fett-titel)}
+.lw-de-name{font-size:max(var(--fs-klein),var(--fs-mini,12px));line-height:var(--lh-klein);padding:0 var(--a1) var(--a1)}
+.lw-de-vorschau{display:flex;flex-direction:column;gap:var(--a1);padding:var(--a2) var(--a3);border:1px solid var(--linie);border-radius:var(--r1);min-height:88px;font-weight:400;font-size:max(var(--fs-klein),var(--fs-mini,12px));line-height:var(--lh-klein);text-align:left}
+.lw-de-titel{font-weight:700;font-size:var(--fs)}
+.lw-de-balken{height:4px;width:48px;border-radius:2px}
+.lw-de-text{font-weight:400}
+.lw-de-flaeche{font-weight:400;padding:0 var(--a2);border-radius:2px;align-self:flex-start}
+.lw-de-stand{padding:var(--a2) var(--a3);border-radius:var(--r-karte);background-color:var(--kachel);box-shadow:var(--schatten-karte)}
+.lw-de-reihe{display:flex;gap:var(--a2);flex-wrap:wrap}
+.lw-de-eigen{display:flex;flex-direction:column;gap:var(--a3)}
+.lw-de-eigen p{margin:0}
+.lw-de-zeilen{display:flex;flex-direction:column;gap:var(--a2)}
+.lw-de-zeile{display:grid;grid-template-columns:120px 44px 120px;align-items:center;gap:var(--a3)}
+.lw-de-farbfeld{width:44px;height:32px;padding:0;border:1px solid var(--linie);border-radius:var(--r-pille);overflow:hidden;background:transparent;cursor:pointer}
+.lw-de-farbfeld:focus-visible{outline:2px solid var(--fokus);outline-offset:2px}
+.lw-de-vorschau-gross .lw-de-vorschau{max-width:260px}
+.lw-de-titel-klein{margin:0;font-size:var(--fs);line-height:var(--lh);font-weight:var(--fett-titel)}
+.lw-de-paare{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:var(--a2)}
+.lw-de-paar{display:flex;align-items:center;gap:var(--a3)}
+.lw-de-paar.ist-schwach{color:var(--sperre)}
+.lw-de-probe{display:inline-flex;align-items:center;justify-content:center;width:36px;height:28px;border-radius:var(--r1);box-shadow:inset 0 0 0 1px var(--linie);font-weight:700}
+
+/* ===== Folien und Seiten in einem Design: was nicht über die Formatvorlagen mitgeht =====
+   Variablen setzt 68-designs.js an <html> (--lw-d-*), damit auch das PDF (frisch gezeichnete Seiten) sie sieht. */
+html[data-lw-design] .lw-seite{color:var(--lw-d-text)}
+html[data-lw-design] .lw-seite .lw-rahmen[data-leer="true"]::before{color:var(--lw-d-leise)}
+html[data-lw-design] .lw-seite .lw-master[data-leer="true"]::before{content:none}
+html[data-lw-design] .lw-seite table.lw-tabelle{color:var(--lw-d-text)}
+html[data-lw-design] .lw-seite .lw-tabelle th,html[data-lw-design] .lw-seite .lw-tabelle td{border-color:var(--lw-d-linie)}
+html[data-lw-design] .lw-seite .lw-tabelle th{background:var(--lw-d-flaeche);color:var(--lw-d-text)}
+html[data-lw-design] .lw-seite a[href]{color:var(--lw-d-link)}
+html[data-lw-design] .lw-seite .lw-zusatz,html[data-lw-design] .lw-seite figure.lw-bild figcaption{color:var(--lw-d-text)}
+html[data-lw-design] .lw-seite .lw-fussnoten::before{border-top-color:var(--lw-d-kopf)}
+html[data-lw-design] .lw-seite .lw-vz-punkte{border-bottom-color:var(--lw-d-kopf)}
+html[data-lw-design] .lw-seite .lw-vz-leer{color:var(--lw-d-leise)}
+html[data-lw-design] .lw-seite span[data-lw-ref][data-fehlt="true"]{color:var(--lw-d-link)}
+html[data-lw-design] .lw-seite .lw-kopfzeile,html[data-lw-design] .lw-seite .lw-fusszeile{color:var(--lw-d-kopf)}
+html[data-lw-design] .lw-seite .lw-fn-text[data-leer="true"]{color:var(--lw-d-leise)}
+html[data-lw-design] .lw-seite mark[data-farbe]{color:#2C100E}
+html[data-lw-design] .lw-seite .lw-beigabe{color:var(--lw-d-text)}
+html[data-lw-design] .lw-seite .lw-foliennr{color:var(--lw-d-text)}
+/* Ein leerer Master-Textrahmen zeigt keinen Platzhaltertext */
+.lw-master[data-leer="true"]::before,.lw-master .lw-b[data-leer="true"]::before{content:none !important}

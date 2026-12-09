@@ -1,0 +1,279 @@
+/* == 20-teile.css == */
+/* 20-teile: die gemeinsamen Bedienelemente im Glas-Design (docs/GLAS.md §3). Besitzer: Paket Bauteile.
+   Knöpfe, Felder, Schalter, Umschalter, Zähler, Marken, Chips, Reiter, Hinweise, Dialog, Menü, Toast, Befehlsfeld,
+   Scrollleisten, Auswahlfarbe, Fokusrahmen.
+   Anheben, Licht und die gleitende Sandmarkierung kommen aus 05-glas.css: darum hier nie «background:» (Kurzform),
+   «transform» oder «transition» an Knöpfen setzen, sondern «background-color». */
+
+/* Eigene Hilfswerte dieses Blatts: Schatten und Lichter (nur Schwarz und Weiss mit Deckkraft) und die Werte,
+   die auf dem Papier (.lw-seite, .lw-hell) anders sein müssen als auf dem Glas. */
+:root{
+  --t-feld-schatten:inset 0 2px 5px rgba(0,0,0,.28),inset 0 -1px 0 rgba(255,255,255,.12);   /* eingelassen, wie Vorlage .feld */
+  --t-licht:inset 0 1px 0 rgba(255,255,255,.18);                                              /* Glanzkante der Pille, wie Vorlage .knopf */
+  --t-haupt-schatten:inset 0 1px 0 rgba(255,255,255,.7),inset 0 -8px 12px -9px color-mix(in srgb,var(--bordeaux) 40%,transparent),0 0 0 1px rgba(var(--sand),.45),0 10px 18px -10px rgba(0,0,0,.7);
+  --t-haupt-rand:var(--bordeaux);
+  --t-an:var(--sand-aktiv); --t-auf-an:var(--auf-sand); --t-an-rand:var(--ring),var(--schatten-knopf);
+  --t-fokus-an:var(--fokus-auf-sand);                 /* Fokusrahmen auf Sandflächen */
+  --t-aus:color-mix(in srgb,var(--text) 70%,transparent);    /* ausgeschaltet: klar leiser, bleibt lesbar */
+  --t-pfeil:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16' fill='none' stroke='%23E6D3B5' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 6l4 4 4-4'/%3E%3C/svg%3E");
+  --t-rolle:rgba(var(--sand),.34);
+  --t-zaehler-rand:0 0 0 1px rgba(var(--sand),.7);
+}
+.lw-seite,.lw-hell{
+  --t-feld-schatten:0 0 0 0 transparent; --t-licht:0 0 0 0 transparent;
+  --t-haupt-schatten:0 0 0 0 transparent; --t-haupt-rand:var(--akzent);
+  --t-an:var(--auswahl-strich); --t-auf-an:var(--weiss); --t-an-rand:0 0 0 0 transparent; --t-fokus-an:var(--weiss);
+  --t-pfeil:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16' fill='none' stroke='%23623D2E' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 6l4 4 4-4'/%3E%3C/svg%3E");
+  --t-rolle:var(--linie);
+  --t-aus:color-mix(in srgb,var(--text) 70%,transparent);
+  --t-zaehler-rand:0 0 0 0 transparent;
+}
+
+/* ===== Knöpfe: Pille 32 px mit feinem Rand; reine Symbole rund ===== */
+.lw-knopf{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:6px;height:var(--knopf-h);min-width:32px;padding:0 14px;border:1px solid var(--linie);border-radius:var(--r-pille);font-weight:500;white-space:nowrap;text-decoration:none;cursor:pointer;color:var(--text);background-color:var(--flaeche-erhoeht);box-shadow:var(--t-licht)}
+.lw-knopf:hover{background-color:var(--linie-leise)}
+.lw-knopf:active{background-color:var(--auswahl)}
+.lw-knopf--klein{height:var(--knopf-klein-h);padding:0 12px}
+.lw-knopf .lw-sym{width:var(--sym-m);height:var(--sym-m)}
+/* Hauptknopf: Sand 86 % mit dunkler Schrift und Bordeaux-Rand (Vorlage .knopf.leiste) */
+.lw-knopf--haupt{background-color:var(--akzent);color:var(--auf-akzent);border:1.5px solid var(--t-haupt-rand);font-weight:650;box-shadow:var(--t-haupt-schatten)}
+.lw-knopf--haupt:hover,.lw-knopf--haupt:active{background-color:var(--akzent-hover)}
+.lw-knopf--ghost{background-color:transparent}
+.lw-knopf--ghost:hover{background-color:var(--linie-leise)}
+.lw-knopf--leise{background-color:transparent;border-color:transparent;box-shadow:none}
+.lw-knopf--leise:hover{background-color:var(--linie-leise)}
+.lw-knopf--sperre{background-color:var(--sperre-f);color:var(--sperre);border-color:var(--sperre);font-weight:650}
+.lw-knopf--sperre:hover,.lw-knopf--sperre:active{background-color:color-mix(in srgb,var(--sperre-f) 84%,var(--sperre))}
+.lw-symbolknopf{position:relative;display:inline-grid;place-items:center;flex:none;width:32px;height:32px;padding:0;border:0;border-radius:50%;cursor:pointer;color:var(--text);background-color:transparent}
+.lw-symbolknopf:hover{background-color:var(--linie-leise)}
+.lw-symbolknopf:active{background-color:var(--auswahl)}
+.lw-symbolknopf--gross{width:36px;height:36px}
+/* gedrückt: Sand mit dunklem Symbol und feinem Bordeaux-Rand */
+.lw-knopf[aria-pressed="true"],.lw-symbolknopf[aria-pressed="true"]{background-color:var(--t-an);color:var(--t-auf-an);border-color:transparent;box-shadow:var(--t-an-rand);font-weight:650}
+.lw-knopf--haupt[aria-pressed="true"]{background-color:var(--akzent);color:var(--auf-akzent);border-color:var(--t-haupt-rand);box-shadow:var(--t-haupt-schatten)}
+/* ausgeschaltet: leisere Schrift, gestrichelter Rand, kein Licht; bleibt lesbar und per Tastatur erreichbar */
+.lw-knopf[aria-disabled="true"],.lw-knopf:disabled,.lw-symbolknopf[aria-disabled="true"],.lw-symbolknopf:disabled{color:var(--t-aus);background-color:transparent;box-shadow:none;cursor:not-allowed;font-weight:500;--schein:0}
+.lw-knopf[aria-disabled="true"],.lw-knopf:disabled{border:1px dashed var(--linie)}
+.lw-knopf--leise[aria-disabled="true"],.lw-knopf--leise:disabled{border-color:transparent}
+.lw-knopf[aria-disabled="true"]:hover,.lw-knopf[aria-disabled="true"]:active,.lw-knopf:disabled:hover,.lw-symbolknopf[aria-disabled="true"]:hover,.lw-symbolknopf[aria-disabled="true"]:active,.lw-symbolknopf:disabled:hover{background-color:transparent;color:var(--t-aus);transform:none}
+/* Knöpfe, die auf einer Sandfläche liegen (untere Leiste, Sand-Meldung) */
+.lw-glas--sand .lw-knopf,.lw-glas--sand .lw-symbolknopf{color:var(--auf-sand);box-shadow:none}
+.lw-glas--sand .lw-knopf{background-color:transparent;border-color:color-mix(in srgb,var(--auf-sand) 62%,transparent)}
+.lw-glas--sand .lw-knopf:hover,.lw-glas--sand .lw-symbolknopf:hover{background-color:color-mix(in srgb,var(--auf-sand) 12%,transparent)}
+.lw-glas--sand .lw-knopf[aria-pressed="true"],.lw-glas--sand .lw-symbolknopf[aria-pressed="true"]{background-color:var(--auf-sand);color:var(--sand-farbe);border-color:transparent}
+.lw-glas--sand .lw-knopf[aria-disabled="true"],.lw-glas--sand .lw-symbolknopf[aria-disabled="true"]{color:color-mix(in srgb,var(--auf-sand) 72%,transparent);background-color:transparent}
+
+/* ===== Felder: Pille 30 px, eingelassen ===== */
+.lw-eingabe,.lw-auswahl,.lw-suche input,.lw-band-feld{width:100%;min-height:30px;padding:0 12px;border:1px solid var(--feld-linie);border-radius:var(--r-pille);background-color:var(--feld);color:var(--text);box-shadow:var(--t-feld-schatten)}
+.lw-eingabe::placeholder,.lw-suche input::placeholder{color:var(--text-3);opacity:1}
+textarea.lw-eingabe{min-height:96px;padding:8px 12px;border-radius:var(--r2);resize:vertical}
+input[type="color"].lw-eingabe{padding:3px 8px;cursor:pointer}
+.lw-eingabe:focus-visible,.lw-auswahl:focus-visible,.lw-suche input:focus-visible,.lw-band-feld:focus-visible{outline:2px solid var(--fokus);outline-offset:2px}
+/* Fehler: deutlicher, doppelt starker Rand (nicht nur Farbe) */
+.lw-eingabe[aria-invalid="true"],.lw-auswahl[aria-invalid="true"]{border-color:var(--sperre);box-shadow:var(--t-feld-schatten),inset 0 0 0 1.5px var(--sperre)}
+.lw-eingabe:disabled,.lw-auswahl:disabled,.lw-band-feld:disabled{color:var(--t-aus);background-color:transparent;border:1px dashed var(--linie);box-shadow:none;cursor:not-allowed}
+.lw-eingabe--klein,.lw-auswahl--klein{min-height:26px;padding:0 10px}
+.lw-eingabe--zahl{width:72px}
+/* Auswahl: eigener Pfeil in Sand; die Liste bleibt lesbar */
+.lw-auswahl,select.lw-band-feld{appearance:none;-webkit-appearance:none;padding-right:30px;cursor:pointer;text-overflow:ellipsis;background-image:var(--t-pfeil);background-repeat:no-repeat;background-position:right 9px center}
+.lw-auswahl option,.lw-auswahl optgroup,select.lw-band-feld option,select.lw-band-feld optgroup{background-color:var(--grund);color:var(--text)}
+.lw-suche{position:relative;display:inline-flex;align-items:center;width:280px;max-width:100%}
+.lw-suche .lw-sym{position:absolute;left:11px;width:15px;height:15px;color:var(--text);pointer-events:none}
+.lw-suche input{padding-left:33px}
+/* Schalter (Kapsel, an = Sand): <label class="lw-schalter-zeile"><input type="checkbox" class="lw-schalter"> Text</label> */
+.lw-schalter-zeile{display:inline-flex;align-items:center;gap:10px;min-height:30px;cursor:pointer}
+.lw-schalter{appearance:none;-webkit-appearance:none;position:relative;flex:none;width:36px;height:20px;margin:0;border:1px solid var(--linie);border-radius:var(--r-pille);background-color:var(--tief);box-shadow:var(--t-feld-schatten);cursor:pointer;transition:background-color var(--dauer) var(--gleit),border-color var(--dauer) var(--gleit)}
+.lw-schalter::after{content:"";position:absolute;left:2px;top:2px;width:14px;height:14px;border-radius:50%;background-color:var(--text);transition:transform var(--dauer-feder) var(--feder),background-color var(--dauer) var(--gleit)}
+.lw-schalter:checked{background-color:var(--t-an);border-color:transparent;box-shadow:var(--t-an-rand)}
+.lw-schalter:checked::after{transform:translateX(16px);background-color:var(--t-auf-an)}
+.lw-schalter:disabled{opacity:var(--aus);border-style:dashed;cursor:not-allowed}
+.lw-schalter:focus-visible{outline:2px solid var(--fokus);outline-offset:2px}
+/* Umschalter in Pillenform (Vorlage .segmente). Die Sandmarkierung legt 03-glas.js darunter und lässt sie gleiten:
+   der aktive Knopf füllt sich nicht selbst. */
+.lw-segment{display:inline-flex;gap:2px;padding:2px;border:1px solid var(--feld-rand);border-radius:var(--r-pille);background-color:var(--tief);box-shadow:var(--t-feld-schatten)}
+.lw-segment button{flex:1 1 auto;display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:26px;min-width:28px;padding:0 12px;border-radius:var(--r-pille);white-space:nowrap;color:var(--text)}
+.lw-segment button[aria-pressed="true"],.lw-segment button[aria-checked="true"],.lw-segment button[aria-selected="true"]{font-weight:700}
+.lw-segment button[aria-disabled="true"]{color:var(--t-aus);cursor:not-allowed}
+
+/* ===== Zähler, Marken, Chips ===== */
+.lw-zaehlmarke{display:inline-flex;align-items:center;justify-content:center;min-width:18px;height:18px;padding:0 6px;border-radius:var(--r-pille);background-color:var(--bordeaux);color:var(--auf-bordeaux);box-shadow:var(--t-zaehler-rand);font-size:var(--fs-mini);line-height:1;font-weight:700;font-variant-numeric:tabular-nums}
+.lw-marke-stand{display:inline-flex;align-items:center;gap:var(--a1);height:18px;padding:0 8px;border-radius:var(--r-pille);font-size:var(--fs-klein);line-height:var(--lh-klein);font-weight:650;white-space:nowrap}
+.lw-marke-stand--echt{background-color:var(--ok-f);color:var(--ok);box-shadow:inset 0 0 0 1px var(--ok)}
+.lw-marke-stand--gespielt{background-color:transparent;color:var(--text);font-weight:500;border:1px dashed var(--linie)}
+.lw-chip{display:inline-flex;align-items:center;gap:var(--a1);min-height:22px;padding:0 9px;border-radius:var(--r-pille);font-weight:500;white-space:nowrap;background-color:var(--flaeche-erhoeht);color:var(--text)}
+.lw-chip .lw-sym{width:var(--sym-s);height:var(--sym-s)}
+.lw-chip--j{background-color:rgba(var(--sand),.12);color:var(--ok);box-shadow:inset 0 0 0 1.5px var(--ok);font-weight:700}
+.lw-chip--t{background-color:transparent;color:var(--hinweis);box-shadow:inset 0 0 0 1px var(--hinweis)}
+.lw-chip--n{background-color:transparent;color:var(--text-3);border:1px dashed var(--linie)}
+.lw-chip--u{background-color:transparent;color:var(--text);border:1px dotted var(--linie)}
+
+/* ===== Reiter (allgemein; Band, Seitenbereich und Panel erben) =====
+   Gruppen mit gleitender Markierung (.lw-gleitet) füllen den aktiven Reiter nicht selbst; alle andern Reitergruppen
+   (z. B. in einem Dialog) zeigen den aktiven Reiter direkt in Sand mit dunkler Schrift. */
+[role="tablist"]{display:flex;align-items:center;gap:2px}
+[role="tablist"]>button[role="tab"]{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:28px;padding:5px 13px;border-radius:var(--r-pille);color:var(--text);font-weight:600;white-space:nowrap}
+[role="tablist"]>button[role="tab"][aria-selected="true"]{font-weight:700}
+[role="tablist"]:not(.lw-gleitet)>button[role="tab"][aria-selected="true"]{background-color:var(--t-an);color:var(--t-auf-an);box-shadow:var(--t-an-rand)}
+[role="tablist"]>button[role="tab"][aria-disabled="true"]{color:var(--t-aus);cursor:not-allowed}
+
+/* ===== Hinweise (Panel, Export): je Meldung eine flache Kachel mit Symbol, Art, Text und «Zeigen» ===== */
+.lw-hinweis{display:flex;align-items:flex-start;gap:var(--a2);min-height:44px;padding:10px;border-radius:var(--r-karte);background-color:var(--kachel);box-shadow:var(--schatten-karte);color:var(--text)}
+.lw-hinweis>.lw-sym{margin-top:1px}
+.lw-hinweis-text{flex:1;min-width:0;overflow-wrap:anywhere}
+.lw-hinweis-art{font-weight:700}
+.lw-hinweis .lw-knopf{align-self:center;flex:none}
+.lw-hinweis--sperre{background-color:var(--sperre-f)}
+.lw-hinweis--sperre>.lw-sym,.lw-hinweis--sperre .lw-hinweis-art{color:var(--sperre)}
+.lw-hinweis--hinweis{background-color:var(--hinweis-f)}
+.lw-hinweis--hinweis>.lw-sym,.lw-hinweis--hinweis .lw-hinweis-art{color:var(--hinweis)}
+.lw-hinweis--sperre .lw-hinweis-text,.lw-hinweis--hinweis .lw-hinweis-text{color:var(--text)}
+
+/* ===== Dialog: ein Vordergrundfenster aus Glas (02-ui.js gibt ihm lw-glas lw-glas--fenster).
+   Das Interface dahinter weicht zurück (LW.glas.vorn), darum ist der Schleier durchsichtig.
+   Kopf, scrollender Inhalt, Fuss: die Platte selbst scrollt nie. ===== */
+.lw-schleier,.lw-schleier-geht{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background-color:var(--schleier)}
+.lw-schleier{pointer-events:auto}
+.lw-schleier-geht{pointer-events:none}
+.lw-schleier--oben{align-items:flex-start;padding-top:12vh}
+.lw-dialog{position:relative;width:480px;max-width:calc(100vw - 64px);max-height:calc(100vh - 48px);display:flex;flex-direction:column;gap:14px;padding:20px 24px;border-radius:var(--r-fenster);color:var(--text)}
+.lw-dialog-kopf{flex:none;display:flex;align-items:center;justify-content:space-between;gap:var(--a4);padding-left:2px}
+.lw-dialog-kopf h2,.lw-dialog-titel{font-size:var(--fs-titel);line-height:var(--lh-titel);font-weight:var(--fett-titel);letter-spacing:-.005em}
+.lw-dialog-kopf .lw-symbolknopf{margin-right:-6px}
+.lw-dialog-inhalt{flex:1 1 auto;display:flex;flex-direction:column;gap:var(--a4);overflow:auto;min-height:0;margin:-4px;padding:4px}   /* 4 px Luft: der Fokusrahmen wird am Rand nicht abgeschnitten */
+.lw-dialog-fuss{flex:none;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:var(--a2);margin-top:2px}
+.lw-fehlertext{display:flex;align-items:center;gap:var(--a2);padding:6px 12px;border-radius:var(--r2);background-color:var(--sperre-f);color:var(--sperre);font-weight:600}
+.lw-text-leise{color:var(--text-3)}
+kbd{font:inherit;font-weight:650;color:var(--text);padding:0 5px;border-radius:6px;background-color:var(--flaeche-erhoeht);box-shadow:inset 0 0 0 1px var(--linie-leise)}
+
+/* ===== Menü: Glas vorne (dicht), Einträge als Pillen mit Licht, Kürzel rechts ===== */
+.lw-menu,.lw-menu--geht{position:fixed;min-width:240px;max-width:calc(100vw - 16px);max-height:calc(100vh - 16px);overflow-y:auto;overscroll-behavior:contain;padding:5px;border-radius:var(--r-karte);color:var(--text);animation:lw-herein .4s var(--gleit) both}
+.lw-menu:not(.lw-glas),.lw-menu--geht:not(.lw-glas){background-color:var(--grund);box-shadow:var(--schatten-menue)}
+.lw-menu-eintrag{position:relative;display:flex;align-items:center;justify-content:space-between;gap:var(--a6);width:100%;min-height:30px;padding:0 12px;border-radius:var(--r-pille);text-align:left;color:var(--text)}
+.lw-menu-eintrag:hover{background-color:var(--linie-leise)}
+.lw-menu-eintrag:active{background-color:var(--auswahl)}
+.lw-menu-eintrag:focus-visible{outline:2px solid var(--fokus);outline-offset:-2px;background-color:var(--linie-leise)}
+.lw-menu-eintrag kbd{background-color:transparent;box-shadow:none;padding:0;color:var(--text-3);font-weight:500}
+.lw-menu-eintrag[aria-disabled="true"]{color:var(--t-aus);cursor:not-allowed;--schein:0}
+.lw-menu-eintrag[aria-disabled="true"] kbd{color:inherit}
+.lw-menu-eintrag[aria-disabled="true"]:hover,.lw-menu-eintrag[aria-disabled="true"]:active{background-color:transparent}
+.lw-menu-trenner{height:1px;margin:4px 12px;background:var(--trennstrich-quer)}
+/* Menü geht weich zu (02-ui.js: .lw-menu wird .lw-menu--geht und ist nach kurzer Zeit weg) */
+.lw-menu--geht{animation:none;opacity:0;transform:translateY(4px);pointer-events:none;transition:opacity var(--t-schnell) var(--gleit),transform var(--t-schnell) var(--gleit)}
+
+/* ===== Toast: Sandglas-Pille mit dunkler Schrift; Fehler in Bordeaux mit Sandrand. Jede Art hat ihr Symbol. ===== */
+.lw-toast{position:relative;display:flex;align-items:center;gap:var(--a2);max-width:760px;min-height:38px;padding:5px 8px 5px 14px;border-radius:var(--r-karte);background-color:var(--sand-leiste);color:var(--auf-sand);font-weight:600}
+.lw-toast:not(.lw-glas){border:1.5px solid var(--bordeaux);box-shadow:var(--schatten-toast)}
+.lw-toast>span{padding-right:6px}
+.lw-toast>.lw-sym{width:var(--sym-m);height:var(--sym-m);flex:none}
+.lw-toast--fehler,.lw-toast--fehler.lw-glas--sand{background-color:var(--bordeaux);color:var(--auf-bordeaux);border:1.5px solid var(--sand-farbe);font-weight:700}
+.lw-toast .lw-knopf{height:28px;min-width:28px;padding:0 12px;background-color:transparent;box-shadow:none;color:inherit;border-color:currentColor}
+.lw-toast .lw-knopf:hover{background-color:color-mix(in srgb,currentColor 14%,transparent)}
+.lw-toast--geht{opacity:0;transform:translateY(8px);pointer-events:none;transition:opacity .35s var(--gleit),transform .35s var(--gleit)}
+/* Kleiner Schliessen-Knopf bei Meldungen, die stehen bleiben (Fehler, Meldungen mit Knöpfen) */
+.lw-toast .lw-toast-zu{width:28px;height:28px;margin-left:calc(var(--a1) * -1);color:inherit}
+.lw-toast .lw-toast-zu:hover{background-color:color-mix(in srgb,currentColor 14%,transparent)}
+.lw-toast .lw-toast-zu .lw-sym{width:var(--sym-s);height:var(--sym-s)}
+/* Meldung mit Fortschritt (ui.fortschritt): Text und Streifen untereinander */
+.lw-toast-spalte{display:flex;flex-direction:column;gap:var(--a1);min-width:220px;padding-right:6px}
+
+/* ===== Befehlsfeld (⌘K): Glasfenster in .lw-schleier.lw-schleier--oben; Eingabe als Pille ===== */
+.lw-befehlsfeld{position:relative;width:640px;max-width:calc(100vw - 64px);display:flex;flex-direction:column;gap:8px;padding:14px;border-radius:var(--r-fenster);color:var(--text);overflow:hidden}
+.lw-befehlsfeld:not(.lw-glas){background-color:var(--grund);box-shadow:var(--schatten-dialog)}
+.lw-befehlsfeld>input,.lw-bf-eingabe{flex:none;width:100%;height:42px;padding:0 20px;border:1px solid var(--feld-linie);border-radius:var(--r-pille);background-color:var(--feld);box-shadow:var(--t-feld-schatten);font-size:15px;line-height:22px;color:var(--text)}
+.lw-befehlsfeld>input::placeholder{color:var(--text-3);opacity:1}
+.lw-befehlsfeld>input:focus-visible{outline:2px solid var(--fokus);outline-offset:-2px}
+.lw-bf-liste{max-height:380px;overflow:auto;padding:2px 4px 4px}
+.lw-bf-gruppe{padding:8px 14px 3px;color:var(--text-3);font-size:var(--fs-klein);line-height:var(--lh-klein);font-weight:700}
+.lw-bf-eintrag{position:relative;display:flex;align-items:center;justify-content:space-between;gap:var(--a4);width:100%;min-height:34px;padding:var(--a1) 14px;border-radius:var(--r-pille);text-align:left;color:var(--text);font-size:14px;cursor:pointer}
+.lw-bf-eintrag:hover{background-color:var(--linie-leise)}
+/* gewählter Eintrag: Sand mit dunkler Schrift */
+.lw-bf-eintrag[aria-selected="true"]{background-color:var(--sand-aktiv);color:var(--auf-sand);box-shadow:var(--ring);font-weight:700}
+.lw-bf-eintrag[aria-selected="true"] .lw-text-leise,.lw-bf-eintrag[aria-selected="true"] .lw-bf-rechts,.lw-bf-eintrag[aria-selected="true"] kbd{color:inherit}
+.lw-bf-eintrag[aria-selected="true"] .lw-marke-stand{background-color:transparent;color:inherit;box-shadow:inset 0 0 0 1px currentColor}
+.lw-bf-eintrag[aria-selected="true"] .lw-marke-stand--gespielt{box-shadow:none;border-color:currentColor}
+.lw-bf-titel{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lw-bf-titel small{font-size:14px;font-weight:500}
+.lw-bf-rechts{display:inline-flex;align-items:center;gap:var(--a2);flex:none;color:var(--text-3);font-weight:500}
+.lw-bf-rechts kbd{background-color:transparent;box-shadow:none;padding:0;font-weight:500}
+.lw-bf-eintrag[aria-disabled="true"]{color:var(--t-aus)}
+.lw-bf-eintrag[aria-disabled="true"][aria-selected="true"]{color:color-mix(in srgb,var(--auf-sand) 76%,transparent)}
+.lw-bf-leer{padding:var(--a4);color:var(--text)}
+
+/* ===== Scrollleisten: schmal, Sand halbtransparent ===== */
+*{scrollbar-width:thin}
+html{scrollbar-color:var(--t-rolle) transparent}
+.lw-seite,.lw-hell{scrollbar-color:var(--t-rolle) transparent}
+
+/* ===== Auswahlfarbe in der Oberfläche: Sand mit dunkler Schrift. Das Blatt (#lw-arbeitsflaeche) behält seine eigene. ===== */
+#lw-kopf ::selection,#lw-band ::selection,#lw-seitenleiste ::selection,#lw-panel ::selection,#lw-status ::selection,.lw-platte ::selection,
+#lw-dialoge ::selection,#lw-menues ::selection,.lw-suchleiste ::selection{background-color:var(--sand-farbe);color:var(--auf-sand)}
+.lw-glas--sand ::selection,#lw-toasts ::selection{background-color:var(--auf-sand);color:var(--sand-farbe)}
+
+/* ===== Fokusrahmen: überall 2 px Sand (10-rahmen.css). Auf Sandflächen wäre Sand unsichtbar:
+   dort liegt der Rahmen in Bordeaux innen auf der Fläche. ===== */
+.lw-knopf--haupt:focus-visible,
+.lw-knopf[aria-pressed="true"]:focus-visible,.lw-symbolknopf[aria-pressed="true"]:focus-visible,
+.lw-gleitet>.lw-angekommen:focus-visible,
+[role="tablist"]:not(.lw-gleitet)>button[role="tab"][aria-selected="true"]:focus-visible{outline:2px solid var(--t-fokus-an);outline-offset:-2px}
+.lw-glas--sand .lw-knopf[aria-pressed="true"]:focus-visible,.lw-glas--sand .lw-symbolknopf[aria-pressed="true"]:focus-visible{outline-color:var(--sand-farbe)}
+.lw-toast :focus-visible{outline:2px solid var(--fokus-auf-sand);outline-offset:2px}
+.lw-toast--fehler :focus-visible{outline-color:var(--auf-bordeaux)}
+
+/* ===== Neue Bausteine des Kerns (ui.leer, ui.fortschritt, ui.bericht; Bericht 3, 3.3 und 4.6) ===== */
+
+/* Leerer Zustand klein: für Seitenleiste, Panel, Kommentare, Listen in Dialogen (ui.leer({ klein: true })).
+   Die grosse Form .lw-leer steht in 50-ansichten.css. */
+.lw-leer-symbol{display:inline-grid;place-items:center;color:var(--text)}
+.lw-leer-symbol .lw-sym{width:32px;height:32px}
+.lw-leer-text{margin:0;color:var(--text)}
+.lw-leer.lw-leer--klein{gap:var(--a2);margin:0 auto;padding:var(--a4) var(--a3);max-width:none;width:100%}
+.lw-leer--klein .lw-leer-symbol .lw-sym{width:var(--sym-l);height:var(--sym-l)}
+.lw-leer--klein .lw-leer-titel{font-size:var(--fs);line-height:var(--lh);font-weight:var(--fett-titel)}
+.lw-leer--klein .lw-leer-text{font-size:var(--fs);line-height:var(--lh);color:var(--text-3)}
+.lw-leer--klein .lw-knopf{margin-top:0}
+
+/* Lädt: ein Satz mit pulsendem Streifen davor. Mit aria-busy="true" auf der Fläche nutzen;
+   aria-busy="false" blendet den Streifen aus. Bei «Bewegung reduzieren» steht der Streifen still. */
+.lw-laedt{display:flex;align-items:center;gap:var(--a2);min-height:var(--knopf-h);padding:var(--a2) var(--a3);color:var(--text)}
+.lw-laedt::before{content:"";flex:none;width:var(--a6);height:var(--a1);border-radius:var(--r-pille);background-color:currentColor;animation:lw-puls var(--t-lang) var(--gleit) infinite alternate}
+.lw-laedt[aria-busy="false"]::before{display:none}
+.lw-glas--sand .lw-laedt{color:var(--auf-sand)}
+
+/* Fehlerzeile unter einem Feld: <input class="lw-eingabe" aria-invalid="true" aria-describedby="ID"> <p id="ID" class="lw-feld-fehler">…</p>
+   Farbe, Symbol und Text (nicht nur Farbe); der Rand am Feld kommt von [aria-invalid="true"]. */
+.lw-feld-fehler{display:flex;align-items:flex-start;gap:var(--a1);margin:var(--a1) 0 0;padding-left:var(--a3);color:var(--sperre);font-size:var(--fs-klein);line-height:var(--lh-klein);font-weight:600}
+.lw-feld-fehler .lw-sym{flex:none;width:var(--sym-s);height:var(--sym-s);margin-top:1px}
+.lw-feld-fehler[hidden]{display:none}
+
+/* Fortschrittsstreifen (ui.fortschritt; auch frei nutzbar mit role="progressbar"): <div class="lw-fortschritt"><i style="width:40%"></i></div>.
+   .lw-fortschritt--unbestimmt: der Streifen läuft hin und her, solange man den Anteil nicht kennt. */
+.lw-fortschritt{position:relative;display:block;width:100%;height:var(--a1);border-radius:var(--r-pille);background-color:color-mix(in srgb,currentColor 20%,transparent);overflow:hidden}
+.lw-fortschritt>i{position:absolute;left:0;top:0;bottom:0;width:0;border-radius:inherit;background-color:currentColor;transition:width var(--t-mittel) var(--gleit)}
+.lw-fortschritt--unbestimmt>i{width:35%;animation:lw-fortschritt-lauf calc(var(--t-lang) * 3) var(--gleit) infinite}
+@keyframes lw-fortschritt-lauf{from{transform:translateX(-100%)}to{transform:translateX(290%)}}
+
+/* Auswahlkarte in Dialogen (Vorlagen, Arten, Formen …): Kachel, hover heller, gedrückt etwas kleiner, gewählt = Sand.
+   Gewählt über aria-pressed, aria-checked, aria-selected oder .ist-gewaehlt. Eigene Masse bleiben im Modul. */
+.lw-wahlkarte{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:var(--a1);min-height:44px;padding:var(--a3);border:1px solid var(--linie-leise);border-radius:var(--r-karte);background-color:var(--kachel);box-shadow:var(--schatten-karte);color:var(--text);text-align:left;cursor:pointer;
+  transition:background-color var(--t-schnell) var(--gleit),border-color var(--t-schnell) var(--gleit),box-shadow var(--t-schnell) var(--gleit),color var(--t-schnell) var(--gleit),transform var(--t-schnell) var(--gleit)}
+.lw-wahlkarte:hover{background-color:var(--flaeche-erhoeht);border-color:var(--linie)}
+.lw-wahlkarte:active{background-color:var(--auswahl);transform:scale(.985)}
+.lw-wahlkarte:is([aria-pressed="true"],[aria-checked="true"],[aria-selected="true"],.ist-gewaehlt){background-color:var(--sand-aktiv);color:var(--auf-sand);border-color:transparent;box-shadow:var(--ring),var(--schatten-knopf)}
+.lw-wahlkarte:is([aria-pressed="true"],[aria-checked="true"],[aria-selected="true"],.ist-gewaehlt) :is(.lw-text-leise,small,.lw-sym){color:inherit}
+.lw-wahlkarte:focus-visible{outline:2px solid var(--fokus);outline-offset:2px}
+.lw-wahlkarte:is([aria-pressed="true"],[aria-checked="true"],[aria-selected="true"],.ist-gewaehlt):focus-visible{outline-color:var(--fokus-auf-sand);outline-offset:-2px}
+.lw-wahlkarte:is(:disabled,[aria-disabled="true"]){color:var(--t-aus);background-color:transparent;border:1px dashed var(--linie);box-shadow:none;cursor:not-allowed;transform:none}
+.lw-wahlkarte:is(:disabled,[aria-disabled="true"]):hover{background-color:transparent;border-color:var(--linie)}
+.lw-wahlkarte .lw-text-leise,.lw-wahlkarte small{color:var(--text-3)}
+@media (prefers-reduced-motion:reduce){.lw-wahlkarte:active{transform:none}}
+
+/* Bericht (ui.bericht): je Befund eine flache Zeile mit Symbol, Art, Text und «Zeigen» */
+.lw-bericht{display:flex;flex-direction:column;gap:var(--a2);margin:0;padding:0;list-style:none}
+.lw-bericht-zeile{display:flex;align-items:flex-start;gap:var(--a2);min-height:var(--knopf-h);padding:var(--a2) var(--a3);border-radius:var(--r-karte);background-color:var(--kachel);box-shadow:var(--schatten-karte);color:var(--text)}
+.lw-bericht-zeile>.lw-sym{flex:none;width:var(--sym-m);height:var(--sym-m);margin-top:1px}
+.lw-bericht-text{flex:1;min-width:0;overflow-wrap:anywhere}
+.lw-bericht-art{font-weight:700}
+.lw-bericht-zeile .lw-knopf{flex:none;align-self:center}
+.lw-bericht-zeile--fehler{background-color:var(--sperre-f)}
+.lw-bericht-zeile--fehler>.lw-sym,.lw-bericht-zeile--fehler .lw-bericht-art{color:var(--sperre)}
+.lw-bericht-zeile--hinweis>.lw-sym,.lw-bericht-zeile--hinweis .lw-bericht-art{color:var(--hinweis)}

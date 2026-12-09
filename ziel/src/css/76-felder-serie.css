@@ -1,0 +1,27 @@
+/* == 76-felder-serie.css == */
+/* 76-felder-serie.css: Ausfüllfelder (W29) und Seriendruck (W31). Nur CSS-Variablen aus 00-werte.css. */
+
+/* Gemeinsam: Formularzeilen in den Dialogen */
+.lw-ff{gap:var(--a3)}
+.lw-ff h3{font-size:var(--fs-lead);line-height:var(--lh);font-weight:600;margin:var(--a2) 0 0}
+.lw-ff-zeile{display:flex;flex-direction:column;gap:var(--a1);min-width:0}
+.lw-ff-zeile>span{font-weight:500;color:var(--text)}
+.lw-ff-knoepfe{display:flex;flex-wrap:wrap;gap:var(--a2)}
+.lw-ff-liste{max-height:240px;overflow:auto;border-radius:var(--r2);box-shadow:inset 0 0 0 1px var(--linie-leise)}
+.lw-ff-tabelle{width:100%}
+.lw-dialog--feld .lw-eingabe--zahl{max-width:96px}
+
+/* Seriendruck */
+.lw-se{gap:var(--a5)}
+.lw-se-schritt{gap:var(--a3)}
+.lw-se h3{font-size:var(--fs-lead);line-height:var(--lh);font-weight:600}
+.lw-se-liste{width:100%;resize:vertical;font-family:inherit}
+.lw-se-knoepfe{display:flex;flex-wrap:wrap;align-items:center;gap:var(--a2)}
+.lw-se-tabellenrahmen{max-height:220px;overflow:auto;border-radius:var(--r2);box-shadow:inset 0 0 0 1px var(--linie-leise)}
+.lw-se-tabelle{width:100%}
+.lw-se-platzhalter{width:100%}
+.lw-se-platzhalter td{vertical-align:middle}
+.lw-se-vorschau{display:flex;flex-wrap:wrap;gap:var(--a3);align-items:flex-start;padding:var(--a3);border-radius:var(--r-karte);background-color:var(--tief)}
+.lw-se-mini{background-color:var(--weiss);box-shadow:0 6px 14px -8px rgba(0,0,0,.6)}
+.lw-se-unbekannt-liste{margin:0;padding-left:var(--a5);display:flex;flex-direction:column;gap:var(--a1)}
+.lw-se-stand,.lw-se-summe,.lw-se-bilanz{margin:0}

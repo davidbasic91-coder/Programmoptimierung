@@ -1,0 +1,46 @@
+/* == 95-notizen.css == */
+/* ===== Notizen, Referentenansicht, Handzettel (Paket A) =====
+   Glas: Notizenfeld und Handzettel-Dialog. Die Referentenansicht (.lw-ref…) liegt in #lw-schau.lw-hell und bleibt, wie sie war. */
+.lw-notizen{flex:0 0 auto;display:flex;flex-direction:column;gap:var(--a1);padding:var(--a3) var(--a4) var(--a4);background:var(--trennstrich-quer) left top/100% 1px no-repeat;position:relative;z-index:1}
+/* Die untere Leiste (Seite und Zoom) schwebt über der Dokumentfläche, nicht über den Notizen: 70-notizen.js misst die Höhe der Notizen und schreibt sie als --lw-notizen-h an .lw-ed-mitte. */
+.lw-ed-mitte:has(>#lw-notizen:not([hidden]))>#lw-zoomleiste{bottom:calc(12px + var(--lw-notizen-h,0px))}
+.lw-notizen[hidden]{display:none}
+.lw-notizen-kopf{display:flex;align-items:baseline;gap:var(--a3)}
+.lw-notizen-titel{font-size:var(--fs-klein);line-height:var(--lh-klein);font-weight:var(--fett-titel);color:var(--text)}
+.lw-notizen-feld{width:100%;box-sizing:border-box;min-height:84px;max-height:30vh;resize:vertical;line-height:var(--lh);border-radius:var(--r-karte)}
+
+.lw-ref{position:relative;flex:1 1 auto;min-height:0;display:flex;background:var(--rahmen);color:var(--rahmen-text)}
+.lw-ref-folie{flex:1 1 auto;min-width:0}
+.lw-ref-rechts{flex:0 0 clamp(300px,30vw,420px);display:flex;flex-direction:column;gap:var(--a2);padding:var(--a4);overflow:auto;background:var(--rahmen-2);border-left:1px solid var(--rahmen)}
+.lw-ref-stand{margin:0;font-size:var(--fs-lead);font-weight:600;font-variant-numeric:tabular-nums}
+.lw-ref-titel{margin:0;font-size:var(--fs-klein);line-height:var(--lh-klein);font-weight:600;color:var(--rahmen-text-2)}
+.lw-ref-kopf{display:flex;align-items:center;justify-content:space-between;gap:var(--a2)}
+.lw-ref-schrift{display:inline-flex;gap:var(--a1)}
+.lw-ref-naechste{flex:0 0 auto}
+.lw-ref-naechste .lw-schau-mini{border:1px solid var(--rahmen)}
+.lw-ref-ende{margin:0;font-size:var(--fs);color:var(--rahmen-text-2)}
+.lw-ref-notizen{flex:1 1 120px;min-height:80px;overflow:auto;padding:var(--a2) var(--a3);border-radius:var(--r2);background:var(--rahmen);user-select:text;-webkit-user-select:text;line-height:1.4}
+.lw-ref-notizen p{margin:0 0 .4em}
+.lw-ref-notizen .lw-ref-abstand{margin:0;line-height:.6}
+.lw-ref-notizen:focus-visible,.lw-ref-knopf:focus-visible{outline:2px solid var(--rahmen-text);outline-offset:2px}
+.lw-ref-leer{color:var(--rahmen-text-2)}
+.lw-ref-uhren{display:grid;grid-template-columns:1fr 1fr;gap:var(--a2)}
+.lw-ref-uhren>div{display:flex;flex-direction:column;gap:2px}
+.lw-ref-etikett{font-size:var(--fs-klein);color:var(--rahmen-text-2)}
+.lw-ref-zeit{font-size:var(--fs-titel);line-height:var(--lh-titel);font-weight:600;font-variant-numeric:tabular-nums}
+.lw-ref-zeit[data-pause]{opacity:.6}
+.lw-ref-uhrknoepfe{grid-column:1 / -1;flex-direction:row !important;gap:var(--a2) !important}
+.lw-ref-rechts .lw-ref-knopf{background:var(--rahmen);color:var(--rahmen-text);border-color:var(--rahmen-text-2)}
+.lw-ref-kopplung{margin:0;font-size:var(--fs-klein);line-height:var(--lh-klein);color:var(--rahmen-text-2)}
+
+.lw-handzettel{display:flex;flex-direction:column;gap:var(--a3)}
+.lw-handzettel fieldset{border:0;margin:0;padding:0;display:flex;flex-direction:column;gap:var(--a1)}
+.lw-handzettel legend{padding:0;font-weight:var(--fett-titel);margin-bottom:var(--a1)}
+.lw-hz-raster{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--a2)}
+.lw-hz-wahl{display:flex;flex-direction:column;align-items:center;gap:var(--a1);padding:var(--a2);border:0;border-radius:var(--r-karte);background-color:var(--kachel);color:var(--text);box-shadow:var(--schatten-karte);cursor:pointer;font:inherit}
+.lw-hz-wahl:hover{background-color:var(--flaeche-erhoeht)}
+.lw-hz-wahl[aria-pressed="true"],.lw-hz-wahl[aria-checked="true"]{background-color:var(--sand-aktiv);color:var(--auf-sand);box-shadow:var(--ring),var(--schatten-karte)}
+.lw-hz-wahl:focus-visible{outline:2px solid var(--fokus);outline-offset:2px}
+.lw-hz-bild{width:36px;height:50px;display:block}
+.lw-hz-name{font-size:var(--fs-klein);line-height:var(--lh-klein);text-align:center}
+@media (prefers-reduced-motion:reduce){.lw-notizen-feld{scroll-behavior:auto}}

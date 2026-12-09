@@ -1,0 +1,52 @@
+/* == 70-notizen-plus.css == */
+/* Paket N: Lösungen der Seite bei den Notizen, Lösungen in der Referentenansicht. Nur Variablen aus 00-werte.css und 95-notizen.css. */
+.lw-notizen-loesungen{margin-top:var(--a2);padding-top:var(--a2);border-top:1px dashed var(--linie-leise)}
+.lw-notizen-loesungen[hidden]{display:none}
+.lw-notizen-lt{margin:0 0 var(--a1);font-size:var(--fs-klein);line-height:var(--lh-klein);font-weight:600;color:var(--text)}
+.lw-notizen-lliste{margin:0;padding-left:1.4em;font-size:var(--fs-klein);line-height:var(--lh-klein);color:var(--text)}
+.lw-notizen-lname{font-weight:600}
+/* Vorführung: Lösungen sind für die Klasse nie sichtbar, ausser die Lehrperson zeigt sie ausdrücklich (Referentenansicht, Taste Z) */
+#lw-schau .lw-kasten-loesung:not([data-lw-gezeigt]){display:none!important}
+.lw-ref-loesungen-box{flex:0 0 auto;display:flex;flex-direction:column;gap:var(--a1)}
+.lw-ref-loesungen{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:var(--a2)}
+.lw-ref-loesung{display:grid;grid-template-columns:1fr auto;gap:var(--a1) var(--a2);align-items:start;padding:var(--a2) var(--a3);border-radius:var(--r2);background:var(--rahmen)}
+.lw-ref-loesung .lw-ref-loesung-text{grid-column:1 / -1;order:3;color:var(--rahmen-text-2)}
+.lw-ref-loesung--gezeigt{outline:2px solid var(--rahmen-text-2);outline-offset:-2px}
+.lw-ref-loesungen-hinweis{margin:0;font-size:.9em}
+
+/* ===== Vorführ-Bühne, Referentenansicht, Beamer-Fenster und schwebendes Fenster bleiben, wie sie vor dem Glas-Umbau waren (docs/GLAS.md §1).
+   Ihre Wurzeln (#lw-schau, #lw-fm) tragen die Klasse lw-hell: Damit gelten dort die alten Farb-, Schrift- und Radienwerte.
+   Hier stehen dazu die Knöpfe in der alten Form (Rechteck mit 8 px Rundung, ohne Anheben, ohne Lichtschein), denn 20-teile.css und 05-glas.css
+   formen .lw-knopf und .lw-symbolknopf jetzt als Glas-Pillen. :where() hält das Gewicht der alten Regeln, damit die Regeln der Bühne
+   (60-kern, 95-notizen, 98-zeichnen, 99-aufnahme) weiter gewinnen. Steht in dieser Datei, weil sie die erste nach 60-kern ist. ===== */
+#lw-schau{font:400 var(--fs)/var(--lh) var(--schrift)}
+:where(#lw-schau,#lw-fm) .lw-knopf,:where(#lw-schau,#lw-fm) .lw-symbolknopf{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:var(--a2);height:var(--knopf-h);min-width:32px;padding:0 var(--a4);border:0;border-radius:var(--r2);font-weight:500;white-space:nowrap;text-decoration:none;cursor:pointer;color:var(--text);background:var(--grund);box-shadow:inset 0 0 0 1px var(--linie);transform:none;transition:background-color var(--dauer),color var(--dauer);--knopf-h:36px;--knopf-klein-h:32px}
+:where(#lw-schau,#lw-fm) .lw-knopf:hover,:where(#lw-schau,#lw-fm) .lw-symbolknopf:hover{background:var(--flaeche-erhoeht);transform:none}
+:where(#lw-schau,#lw-fm) .lw-knopf:active,:where(#lw-schau,#lw-fm) .lw-symbolknopf:active{background:var(--linie-leise);transform:none}
+:where(#lw-schau,#lw-fm) .lw-knopf--klein{height:var(--knopf-klein-h);padding:0 var(--a3)}
+:where(#lw-schau,#lw-fm) .lw-knopf--haupt{background:var(--akzent);color:var(--auf-akzent);font-weight:600;box-shadow:none;border:0}
+:where(#lw-schau,#lw-fm) .lw-knopf--haupt:hover{background:var(--akzent-hover)}
+:where(#lw-schau,#lw-fm) .lw-knopf--haupt:active{background:var(--akzent-hover);box-shadow:inset 0 0 0 40px color-mix(in srgb,var(--rahmen) 20%,transparent)}
+:where(#lw-schau,#lw-fm) .lw-knopf--ghost{background:transparent;box-shadow:inset 0 0 0 1px var(--linie)}
+:where(#lw-schau,#lw-fm) .lw-knopf--ghost:hover{background:var(--flaeche-erhoeht)}
+:where(#lw-schau,#lw-fm) .lw-knopf--leise{background:transparent;box-shadow:none;color:var(--text-2)}
+:where(#lw-schau,#lw-fm) .lw-knopf--leise:hover{background:var(--flaeche-erhoeht);color:var(--text)}
+:where(#lw-schau,#lw-fm) .lw-knopf--leise:active{background:var(--linie-leise)}
+:where(#lw-schau,#lw-fm) .lw-symbolknopf{width:var(--knopf-klein-h);height:var(--knopf-klein-h);padding:0;background:transparent;box-shadow:none;color:var(--text-2)}
+:where(#lw-schau,#lw-fm) .lw-symbolknopf:hover{background:var(--flaeche-erhoeht);color:var(--text)}
+:where(#lw-schau,#lw-fm) .lw-symbolknopf--gross{width:var(--knopf-h);height:var(--knopf-h)}
+:where(#lw-schau,#lw-fm) .lw-knopf[aria-pressed="true"],:where(#lw-schau,#lw-fm) .lw-symbolknopf[aria-pressed="true"]{background:var(--auswahl);color:var(--text);box-shadow:inset 0 0 0 1px var(--auswahl-strich);font-weight:500}
+:where(#lw-schau,#lw-fm) .lw-knopf--haupt[aria-pressed="true"]{background:var(--akzent);color:var(--auf-akzent);font-weight:600;box-shadow:none}
+:where(#lw-schau,#lw-fm) .lw-knopf[aria-disabled="true"],:where(#lw-schau,#lw-fm) .lw-knopf:disabled,:where(#lw-schau,#lw-fm) .lw-symbolknopf[aria-disabled="true"],:where(#lw-schau,#lw-fm) .lw-symbolknopf:disabled{background:var(--flaeche-erhoeht);color:var(--text-3);border:0;box-shadow:inset 0 0 0 1px var(--linie-leise);cursor:not-allowed;font-weight:500}
+:where(#lw-schau,#lw-fm) .lw-knopf[aria-disabled="true"]:hover,:where(#lw-schau,#lw-fm) .lw-knopf[aria-disabled="true"]:active,:where(#lw-schau,#lw-fm) .lw-knopf:disabled:hover,:where(#lw-schau,#lw-fm) .lw-symbolknopf[aria-disabled="true"]:hover,:where(#lw-schau,#lw-fm) .lw-symbolknopf[aria-disabled="true"]:active{background:var(--flaeche-erhoeht);color:var(--text-3)}
+:where(#lw-schau,#lw-fm) .lw-knopf--leise[aria-disabled="true"],:where(#lw-schau,#lw-fm) .lw-symbolknopf[aria-disabled="true"]{background:transparent;box-shadow:none}
+:where(#lw-schau,#lw-fm) .lw-knopf--haupt:focus-visible,:where(#lw-schau,#lw-fm) .lw-knopf[aria-pressed="true"]:focus-visible,:where(#lw-schau,#lw-fm) .lw-symbolknopf[aria-pressed="true"]:focus-visible{outline:2px solid var(--fokus);outline-offset:2px}
+:where(#lw-schau,#lw-fm) .lw-sym:not(.lw-sym--klein,.lw-sym--gross,.lw-sym--schiene){width:16px;height:16px}
+:where(#lw-schau,#lw-fm) .lw-text-leise{color:var(--text-2)}
+:where(#lw-schau,#lw-fm) kbd{font:inherit;font-weight:600;color:var(--text);padding:0 var(--a1);border-radius:var(--r1);background:var(--flaeche-erhoeht);box-shadow:inset 0 0 0 1px var(--linie-leise)}
+/* Die Regeln der Bühnenleiste aus 60-kern.css (Stand vor dem Umbau) noch einmal, weil sie bei gleichem Gewicht nach den Regeln oben kommen müssen. */
+.lw-schau-leiste .lw-symbolknopf{color:var(--rahmen-text);background:transparent;border-color:transparent;border-radius:var(--r2)}
+.lw-schau-leiste .lw-symbolknopf:hover,.lw-schau-leiste .lw-symbolknopf[aria-pressed="true"]{background:var(--rahmen-2)}
+.lw-schau-leiste .lw-symbolknopf[aria-pressed="true"]{box-shadow:inset 0 0 0 1px var(--auswahl-strich)}
+.lw-schau-leiste .lw-symbolknopf:focus-visible{outline:2px solid var(--rahmen-text);outline-offset:1px}
+.lw-schau-leiste .lw-symbolknopf[aria-disabled="true"]{opacity:var(--aus,.5)}

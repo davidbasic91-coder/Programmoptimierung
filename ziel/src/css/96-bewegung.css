@@ -1,0 +1,69 @@
+/* == 96-bewegung.css == */
+/* ===== Übergänge und Animationen (Paket B, Etappe 5): Dialoge, Zeichen an der Folie, Bühne ===== */
+/* Während eines Übergangs liegen zwei Folien im Blatt übereinander. */
+.lw-uebergang-laeuft{overflow:hidden}
+.lw-uebergang-laeuft>.lw-seite{will-change:transform,opacity,clip-path}
+.lw-uebergang-schwarz{position:absolute;inset:0;z-index:4;background:#000;pointer-events:none;opacity:0}
+
+/* Zeichen in der Anzeige: nur im Bearbeiten, nie im Druck */
+.lw-seite .lw-ueb-marke,.lw-seite .lw-ani-marke{position:absolute;top:2mm;z-index:3;padding:0 6px;border-radius:var(--r1);background:var(--rahmen);color:var(--rahmen-text);font:600 9px/16px var(--schrift);letter-spacing:.02em;pointer-events:none;opacity:.88}
+.lw-seite .lw-ueb-marke{right:2mm}
+.lw-seite .lw-ani-marke{left:2mm}
+@media print{.lw-ueb-marke,.lw-ani-marke{display:none !important}}
+
+/* Dialog Übergang */
+.lw-ueb-dialog [hidden]{display:none !important}
+.lw-ueb-galerie{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--a2)}
+.lw-ueb-knopf{display:flex;flex-direction:column;align-items:center;gap:var(--a1);padding:var(--a2) var(--a1);border:0;border-radius:var(--r-karte);background-color:var(--kachel);color:var(--text);box-shadow:var(--schatten-karte);cursor:pointer;font-size:var(--fs-klein)}
+.lw-ueb-knopf:hover{background-color:var(--flaeche-erhoeht)}
+.lw-ueb-knopf[aria-pressed="true"]{background-color:var(--sand-aktiv);color:var(--auf-sand);box-shadow:var(--ring),var(--schatten-karte)}
+.lw-ueb-knopf:focus-visible{outline:2px solid var(--fokus);outline-offset:2px}
+/* Das Zeichen ist eine kleine Folie (Klasse lw-hell im Code): hell mit dunkler Zeichnung, auch auf der gewählten Sandkachel */
+.lw-ueb-symbol{position:relative;display:block;width:44px;height:28px;overflow:hidden;border-radius:var(--r1);background:var(--grund);color:var(--text-2);box-shadow:inset 0 0 0 1px var(--linie)}
+.lw-ueb-symbol::before,.lw-ueb-symbol::after{content:"";position:absolute;background:currentColor}
+.lw-ueb-symbol::before{left:0;top:0;width:100%;height:100%;opacity:.18}
+.lw-ueb-symbol--keiner::after{left:30%;top:30%;width:40%;height:40%;opacity:.5}
+.lw-ueb-symbol--ueberblenden::after{inset:0;opacity:.5}
+.lw-ueb-symbol--schieben::after{left:40%;top:0;width:60%;height:100%;opacity:.55}
+.lw-ueb-symbol--wischen::after{left:55%;top:0;width:45%;height:100%;opacity:.55;clip-path:polygon(25% 0,100% 0,100% 100%,0 100%)}
+.lw-ueb-symbol--aufdecken::after{left:0;top:0;width:55%;height:100%;opacity:.55;box-shadow:3px 0 0 rgba(0,0,0,.25)}
+.lw-ueb-symbol--teilen::after{left:25%;top:0;width:50%;height:100%;opacity:.55}
+.lw-ueb-symbol--zoomen::after{left:28%;top:25%;width:44%;height:50%;opacity:.55}
+.lw-ueb-symbol--schwarzblende::before{opacity:.9;background:#000}
+.lw-ueb-symbol--schwarzblende::after{left:0;top:0;width:100%;height:100%;opacity:.3}
+.lw-ueb-reihe{align-items:flex-end;flex-wrap:wrap}
+.lw-ueb-vorschau-zeile{display:flex;align-items:flex-end;gap:var(--a4)}
+/* Vorschau = zwei Probefolien auf schwarzer Bühne (Klasse lw-hell im Code): Farben wie vor dem Umbau */
+.lw-ueb-vorschau{position:relative;width:240px;height:135px;overflow:hidden;border-radius:var(--r2);background:#000;box-shadow:var(--schatten-karte)}
+.lw-ueb-bild{position:absolute;left:0;top:0;width:100%;height:100%;display:flex;align-items:center;justify-content:center;font:600 18px var(--schrift)}
+.lw-ueb-bild--a{background:var(--linie-leise);color:var(--rahmen)}
+.lw-ueb-bild--b{background:var(--akzent);color:var(--auf-akzent)}
+
+/* Dialog Animationen */
+.lw-ani-dialog [hidden]{display:none !important}
+.lw-ani-hauptteil{display:flex;gap:var(--a4);align-items:flex-start}
+.lw-ani-links{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:var(--a3)}
+.lw-ani-rechts{flex:0 0 320px}
+.lw-ani-liste{list-style:none;margin:0;padding:2px;display:flex;flex-direction:column;gap:var(--a1);max-height:220px;overflow:auto}
+.lw-ani-zeile{display:grid;grid-template-columns:24px minmax(0,1fr) auto auto;gap:var(--a2);align-items:center;width:100%;text-align:left;padding:var(--a2) var(--a3);border:0;border-radius:var(--r2);background-color:var(--kachel);color:var(--text);font-size:var(--fs-klein);cursor:pointer}
+.lw-ani-zeile:hover{background-color:var(--flaeche-erhoeht)}
+.lw-ani-zeile[aria-pressed="true"]{background-color:var(--sand-aktiv);color:var(--auf-sand);box-shadow:var(--ring)}
+.lw-ani-zeile[aria-pressed="true"] .lw-ani-nr,.lw-ani-zeile[aria-pressed="true"] .lw-ani-art,.lw-ani-zeile[aria-pressed="true"] .lw-ani-start{color:inherit}
+.lw-ani-zeile[aria-pressed="true"].ist-fehlt .lw-ani-ziel{color:var(--bordeaux)}
+.lw-ani-zeile:focus-visible{outline:2px solid var(--fokus);outline-offset:2px}
+.lw-ani-zeile.ist-fehlt .lw-ani-ziel{color:var(--sperre);font-style:italic}
+.lw-ani-nr{font-variant-numeric:tabular-nums;color:var(--text-3)}
+.lw-ani-ziel{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lw-ani-art,.lw-ani-start{color:var(--text-2);white-space:nowrap}
+.lw-ani-werkzeuge{display:flex;flex-wrap:wrap;gap:var(--a2)}
+.lw-ani-gitter{display:grid;grid-template-columns:1fr 1fr;gap:var(--a3)}
+.lw-ani-vorschau{position:relative;min-height:60px}
+.lw-ani-neu{padding-top:var(--a3);background:var(--trennstrich-quer) left top/100% 1px no-repeat}
+.lw-ani-neu h3{margin:0;font-size:var(--fs);font-weight:var(--fett-titel)}
+.lw-ani-textwahl{border:0;margin:0;padding:0;display:flex;flex-direction:column}
+.lw-ani-textwahl legend{padding:0;font-weight:var(--fett-titel);margin-bottom:var(--a1)}
+
+/* weniger Bewegung: keine Übergänge, keine Animationen, nur Zustände */
+@media (prefers-reduced-motion:reduce){
+  .lw-uebergang-schwarz{display:none}
+}

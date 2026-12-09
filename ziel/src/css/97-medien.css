@@ -1,0 +1,26 @@
+/* == 97-medien.css == */
+/* ===== Video und Audio (Paket C): Rahmen auf der Seite, Spieler, Dialoge ===== */
+.lw-medium,.lw-medium-spieler{position:relative;width:100%;height:100%;overflow:hidden;background:#1F1F1F;color:#fff}
+.lw-medium--audio{background:#EDEBE8;color:#3A3733}
+.lw-medium-poster{position:absolute;left:0;top:0;width:100%;height:100%;object-fit:cover;display:block}
+.lw-medium-zeichen{position:absolute;left:50%;top:50%;height:34%;max-height:22mm;min-height:6mm;aspect-ratio:1;transform:translate(-50%,-50%);pointer-events:none}
+.lw-medium--audio .lw-medium-zeichen{left:auto;right:4%;top:50%;height:46%;transform:translate(0,-50%)}
+.lw-medium-kachel{position:absolute;left:0;top:0;width:100%;height:100%;box-sizing:border-box;display:flex;align-items:center;gap:4%;padding:0 22% 0 6%;color:#3A3733}
+.lw-medium-laut{flex:none;height:46%;max-height:16mm;aspect-ratio:1}
+.lw-medium-name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:500 4.2mm/1.2 "Inter",sans-serif}
+.lw-medium-spieler{display:flex;flex-direction:column;background:#000}
+.lw-medium-spieler.lw-medium--audio{background:#EDEBE8}
+.lw-medium-spieler>video{display:block;width:100%;height:100%;object-fit:contain;background:#000}
+.lw-medium-spieler>audio{display:block;position:absolute;left:0;right:0;bottom:0;width:100%}
+.lw-medium-spieler .lw-medium-kachel{padding:0 6% 12mm 6%}
+.lw-medium-fehlt{position:absolute;inset:auto 0 0 0;margin:0;padding:2mm;background:rgba(0,0,0,.7);color:#fff;font:3.5mm "Inter",sans-serif}
+
+.lw-medium-dialog [hidden]{display:none !important}
+.lw-medium-start{border:0;margin:0;padding:0;display:flex;flex-direction:column;gap:var(--a1)}
+.lw-medium-start legend{padding:0;margin-bottom:var(--a1)}
+.lw-medium-dlg-bild{display:block;max-width:100%;max-height:140px;border-radius:var(--r2);box-shadow:var(--schatten-karte);margin-bottom:var(--a2);object-fit:contain;background-color:var(--kachel)}
+.lw-medium-dlg-knoepfe{display:flex;flex-wrap:wrap;gap:var(--a2)}
+.lw-medium-dlg-spieler{display:block;max-width:100%;max-height:200px;margin-top:var(--a2);border-radius:var(--r2)}
+.lw-medium-infos{display:grid;grid-template-columns:max-content 1fr;gap:var(--a1) var(--a3);margin:0;color:var(--text-2)}
+.lw-medium-infos dt{color:var(--text-3)}
+.lw-medium-infos dd{margin:0;overflow-wrap:anywhere}

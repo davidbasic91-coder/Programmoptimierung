@@ -1,0 +1,35 @@
+/* == 72-suchen.css == */
+/* 72-suchen.css: Suchleiste (W11), Zählen (W7), Fassungen (W15). Nur CSS-Variablen aus 00-werte.css. */
+
+/* Treffer auf der Seite (CSS Custom Highlight API; ändert den DOM nicht) */
+::highlight(lw-treffer){background-color:var(--akzent-rahmen);color:var(--text)}
+::highlight(lw-treffer-aktuell){background-color:var(--auswahl-strich);color:var(--auf-akzent)}
+
+/* Suchleiste: klebt oben in der Arbeitsfläche, rechts */
+.lw-suchleiste-halter{position:sticky;top:0;height:0;z-index:45}
+.lw-suchleiste{position:absolute;right:var(--a6);top:var(--a2);width:420px;max-width:calc(100% - var(--a8));display:flex;flex-direction:column;gap:var(--a2);padding:var(--a3);border-radius:var(--r-platte);color:var(--text)}
+/* Material kommt von .lw-glas.lw-glas--vorn (32-suchen.js); ohne die Klassen (alter Aufruf) bleibt eine deckende Fläche */
+.lw-suchleiste:not(.lw-glas){background-color:var(--grund);box-shadow:var(--schatten-menue)}
+.lw-such-zeile{display:flex;align-items:center;gap:var(--a2)}
+.lw-such-zeile .lw-eingabe{flex:1;min-width:0;font-size:var(--fs)}
+.lw-such-zaehler{flex:none;min-width:72px;text-align:right;font-size:var(--fs);line-height:var(--lh);color:var(--text-2);font-variant-numeric:tabular-nums}
+.lw-such-schalter{flex-wrap:wrap;gap:var(--a1) var(--a4)}
+.lw-suchleiste .lw-schalter-zeile{font-size:var(--fs)}
+
+/* Zählen */
+.lw-zaehl-tabelle{width:100%}
+.lw-zaehl-tabelle th:first-child{width:36%}
+
+/* Fassungen */
+.lw-fv-kopf{display:flex;flex-wrap:wrap;align-items:center;gap:var(--a3) var(--a4)}
+.lw-fv-kopf > p{margin:0;flex:1;min-width:260px}
+.lw-fv-reihe{display:flex;align-items:center;gap:var(--a2);flex-wrap:wrap}
+.lw-fv-reihe .lw-eingabe{flex:1;min-width:200px}
+.lw-fv-gruppe{display:flex;flex-direction:column;gap:var(--a2)}
+.lw-fv-gruppe h3{font-size:var(--fs);line-height:var(--lh);font-weight:600}
+.lw-fv-liste{max-height:240px;overflow:auto;border-radius:var(--r2);box-shadow:inset 0 0 0 1px var(--linie-leise)}
+.lw-fv-knoepfe{display:flex;gap:var(--a2);justify-content:flex-end;flex-wrap:wrap}
+.lw-fv-vorschau-rahmen{max-height:340px;overflow:auto;padding:var(--a3);border-radius:var(--r-karte);background-color:var(--tief)}
+.lw-fv-vorschau{display:flex;flex-wrap:wrap;gap:var(--a4);align-items:flex-start}
+.lw-fv-seite{flex:none}
+.lw-fv-vorschau .lw-seite{pointer-events:none;user-select:none}
