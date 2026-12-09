@@ -1235,7 +1235,7 @@
        (Überschriften → «standard», wie nach Enter, K-05b); ohne Folgevorlage (Liste, Zitat …) bleibt es die gleiche Vorlage. */
     var folge = (LW.folgeVorlage && LW.folgeVorlage(LW.zustand.doc, vorl)) || vorl;
     /* U2d: Text vor der ersten Tabelle kommt wie bisher an die Schreibmarke; die Tabelle und alles danach stehen hinter dem Absatz mit der Schreibmarke */
-    var ti = -1;
+    var ti = -1, anzahl = teile.filter(function (h) { return typeof h === 'string'; }).length;
     teile.forEach(function (h, i) { if (ti < 0 && typeof h !== 'string') ti = i; });
     var hinten = ti < 0 ? [] : teile.slice(ti);
     if (ti >= 0) teile = teile.slice(0, ti);
@@ -1262,7 +1262,7 @@
     }
     schmutzig[seitenId] = true;
     E.syncAusDom('Einfügen');   // ein einziger Rückgängig-Schritt, auch mit geteilten Absätzen und Tabellen
-    if (geteilt) LW.ui.toast('Der eingefügte Text war sehr lang. Er steht jetzt in ' + teile.length + ' Absätzen, damit das Tippen flüssig bleibt. ⌘Z macht es rückgängig.', 'hinweis');
+    if (geteilt) LW.ui.toast('Der eingefügte Text war sehr lang. Er steht jetzt in ' + anzahl + ' Absätzen, damit das Tippen flüssig bleibt. ⌘Z macht es rückgängig.', 'hinweis');
     if (zuGross) LW.ui.toast('Die Tabelle hat ' + zuGross.zeilen + ' Zeilen und ' + zuGross.spalten + ' Spalten. Als Tabelle eingefügt werden höchstens ' + LW.tabellen.maxZeilen + ' Zeilen und ' + LW.tabellen.maxSpalten + ' Spalten. Sie steht jetzt als Text da, je Zeile ein Absatz.', 'hinweis');
   }
 
