@@ -435,6 +435,8 @@ Alle Kriterien sind als Browser-Test oder Modell-Test gedacht (Ja/Nein). Wo sie 
 | 7 | Ja: ein Feld für freie Aufträge plus Auswahl «Vorlage …» mit vier Vorlagen (Variante A) |
 | 8 | Ja: Meldungen mit Knopf bleiben stehen und sind mit F6 erreichbar, kein Meldungsverlauf (Variante A) |
 
+**Nachtrag (9.12.2026, Entscheid des Auftraggebers im Gespräch mit A, Antwort «deine empfehlungen»): Tabelle aus Excel einfügen.** In Runde 1 bleibt es bei der Lösung von `F2` (`SONST-Q17`): je Tabellenzeile ein Absatz, die Zellen durch Leerraum getrennt. Für Runde 2 ist als Wunsch vorgemerkt: Beim Einfügen einer aus Excel oder dem Web kopierten Tabelle entsteht eine echte Tabelle im Dokument. **Stand: Paket-Kandidat `U2d`, noch nicht spezifiziert.** Betroffene Dateien, Aufwand und Prüfkriterien sind nicht gelesen und nicht festgelegt; das geht erst, wenn `F2` auf `main` ist, weil `F2` die Einfügelogik (`absaetzeAusHtml`) ändert. Konflikt-Matrix (Abschnitt 4) und Wellenplan enthalten `U2d` noch nicht. B: bitte bei der Gegenprüfung einschätzen, ob `U2d` ein eigenes Paket wird oder zu `U2a` gehört.
+
 Damit gelten in den Paketen die Fassungen «nach Empfehlung»; die bedingten Kriterien in `U1c` (`UX-11`) und `U3b` (Wortregel) sind Pflicht. **Offen bleibt:** Gegenprüfung durch B und die Freigabe des ganzen Entwurfs durch den Auftraggeber. Vorher wird nichts gebaut.
 
 Die Fragen betreffen nur Stellen, an denen zwei Lesarten zu **verschiedenen Ergebnissen** führen. Wo keine Antwort kommt, gilt die jeweils vorsichtigere Lesart (heutiges Verhalten bleibt).
