@@ -12,6 +12,14 @@ Gilt für jede Sitzung in diesem Repo. «Der Auftraggeber» ist die Person, die 
 
 Wenn unklar ist, was gewollt ist: lieber eine Frage zu viel als eine stille Annahme. Antworten auf Deutsch, Schweizer Schreibweise (ss), kurz und übersichtlich.
 
+## Qualität vor Tempo (Wunsch des Auftraggebers)
+Das Ziel ist nicht, schnell fertig zu werden. Das Ziel ist, dass das Programm **besser wird**: beeindruckend, visuell sinnvoll, in der Bedienung wirklich einfacher, sinnvoll vereinfacht, ohne Funktionsumfang oder Design zu verlieren.
+- **Nicht raten, nichts glatt als fertig melden.** Ein Ergebnis, das auf den ersten Blick gut klingt, aber nichts Belegtes enthält, ist wertlos. Ehrlich «unklar» oder «nicht geprüft» schreiben.
+- **Selbst weiterdenken:** Was wäre noch zu suchen? Was könnte man weiter optimieren? Was fehlt? Was sollte zusätzlich dazukommen? Ideen sind erwünscht (`IDEE-`).
+- **Gemeinsam und kooperativ:** Vor Abschluss einer Etappe im Übergabe-Issue schreiben, was man nicht gesehen hat und was ein anderer ansehen soll. Fragen unter den Orchestratoren gehen dorthin, nicht an den Auftraggeber.
+- **Fundedateien enthalten immer:** «Was mir ausserdem aufgefallen ist», «Was ich nicht geprüft habe», «Was ich für unklar halte».
+- Die Antworten des Auftraggebers zu Zielen und Schmerzpunkten stehen in `docs/antworten-nutzer.md`. Lesen, bevor man prüft.
+
 ## Gesamtcheck, nicht nur das Nötige
 Der Auftrag lautet Gesamtcheck. Jeder Prüfer deckt seine Dimension über den **ganzen** Code ab, nicht nur über einzelne Teile. Die Gegenprüfung sortiert Scheinfunde aus.
 

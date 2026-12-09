@@ -25,6 +25,8 @@ Blocker B1 beider Reviews ist damit beantwortet. Offen bleibt nur die Baseline (
 **Wo was liegt:** Code-Änderungen kommen nach `ziel/`. Befund- und Übergabedateien liegen unter `docs/`.
 **Entscheidung des Nutzers:** Befunde bleiben in diesem öffentlichen Repo (Review C, Punkt B3, wurde bewusst nicht übernommen). Das ist vertretbar, weil das Lernwerkzeug nicht produktiv im Internet läuft. Ändert sich das, vorher neu entscheiden.
 
+**Antworten des Nutzers [9.12.2026]:** Die Grundfragen des Interviews sind in `docs/antworten-nutzer.md` beantwortet. Wichtigste Schmerzpunkte: Langsamkeit, zu viele Buttons beim Einfügen und Übertragen von Dokumenten, Unsicherheit, ob Oberfläche, Werkzeuge und Funktionen durchdacht zusammenwirken, Darstellung der Vault-Bausteine, Gleichwertigkeit des Claude-Konnektors mit dem Claude-Add-in. Einfachheit nach Apple-Art, aber nicht auf Kosten von Funktionsumfang und Design.
+
 **Baseline [gemessen am 9.12.2026]:** `bauen.py` läuft in `ziel/` (Python, ohne Schriften) und erzeugt `neu/index.html` mit 11 462 185 Bytes, SHA-256 `4541e95d…`. C hat dasselbe Ergebnis ausserhalb des Repos erhalten. Alle 153 JS-Dateien bestehen laut C `node --check`. Die Seite lädt in einem Browser ohne Bildschirm (rund 3,8 s), als Fehler kommen nur die fehlenden Schriften. `pruefen.sh` wurde im Repo noch nicht ausgeführt. A führt es in Etappe 1 aus und hält das Ergebnis fest.
 
 ## 1. Grundlagen
@@ -49,6 +51,18 @@ Blocker B1 beider Reviews ist damit beantwortet. Offen bleibt nur die Baseline (
 | C | Opus | Claude Code wie A |
 
 Alle Modellangaben `Sonnet`/`Opus`/`Haiku` in den Tabellen unten gelten nur für A und C (bei A als Obergrenze, siehe Abschnitt 1a). Für B steht dort «Gemini», und die Rolle bleibt gleich. Dass B als andere Modellfamilie prüft, ist ein gewollter Vorteil (weniger gemeinsame blinde Flecken).
+
+### 1b. Arbeitshaltung für alle: Qualität vor Tempo [Entscheidung des Nutzers, 9.12.2026]
+
+**Ziel ist nicht, schnell fertig zu werden. Ziel ist, dass das Programm besser wird:** es soll beeindrucken, visuell Sinn machen, in der Bedienung wirklich einfacher werden und sinnvoll vereinfacht sein, ohne Funktionsumfang oder Design zu verlieren.
+
+Daraus folgt für **alle drei Orchestratoren und alle Subagenten**:
+1. **Nicht raten.** Jede Aussage ist gemessen, gelesen oder vermutet (siehe `ziel/CLAUDE.md`). Eine Vermutung wird nie als Fund ausgegeben.
+2. **Nichts als fertig melden, nur weil es gut klingt.** «Fertig» gilt erst, wenn die Prüfpunkte nachweislich erledigt sind. Ein Ergebnis, das auf den ersten Blick überzeugt, aber nichts Belegtes enthält, ist wertlos und wird als solches gemeldet. Besser ein ehrliches «unklar» oder «nicht geprüft» als ein glatter Bericht.
+3. **Selbst weiterdenken.** Jeder Prüfer fragt sich: Was wäre hier noch zu suchen? Was könnte man weiter optimieren? Was fehlt? Was sollte zusätzlich dazukommen? Er richtet sich dabei nach dem Zweck des Programms (Werkzeug für eine Lehrperson) und nach `docs/antworten-nutzer.md`, nicht nur nach der Kategorie, die ihm zugeteilt ist.
+4. **Gemeinsam und kooperativ.** Die Orchestratoren tauschen sich aktiv aus, bevor sie eine Etappe abschliessen: Jeder schreibt als Kommentar im Übergabe-Issue, **was er nicht gesehen hat, was ein anderer ansehen sollte und was er vom anderen wissen will**. Der Empfänger antwortet, bevor er weiterarbeitet. Fragen unter den Orchestratoren gehen in dasselbe Issue, nicht an den Nutzer. Der Nutzer wird nur bei Entscheidungen gefragt, die nur er treffen kann.
+5. **Vereinfachen heisst nicht kürzen.** Jeder Vorschlag zur Vereinfachung nennt, was er an Funktionen, Werkzeugen, Oberfläche oder Design kostet.
+6. **Ideen sind ausdrücklich erwünscht** (Präfix `IDEE-`): weitere Werkzeuge, Formatierungen, freiere Gestaltung. Der Nutzer will nicht nur Mängel, sondern Verbesserungen und Ergänzungen.
 
 ### 1a. Modellregel für Orchestrator A (Fable 5.2)
 
@@ -122,7 +136,7 @@ Setup, Zusammenführung und Pull Requests übernimmt der Orchestrator selbst. Co
 
 ### Etappe 2: Analysieren (A und B parallel, dann Gegenprüfung)
 - **Ziele:** Bugs, Sicherheit, Architektur, Testlücken, Performance finden. Funde gegenprüfen.
-- **Subagenten: 8**, alle nur lesend, in zwei Wellen. B darf #6, #7 und #17 anhand der Architekturkarte in mehrere parallele lesende Subagenten nach Modulgruppen schneiden [Review B].
+- **Subagenten: 9**, alle nur lesend, in zwei Wellen. B darf #6, #7 und #17 anhand der Architekturkarte in mehrere parallele lesende Subagenten nach Modulgruppen schneiden [Review B].
 
 | # | Von | Modell | Rolle | Einsatzzeitpunkt | Ergebnis |
 |---|---|---|---|---|---|
@@ -134,8 +148,10 @@ Setup, Zusammenführung und Pull Requests übernimmt der Orchestrator selbst. Co
 | 7 | B | Gemini | Architektur und Wartbarkeit (nur Prompt, ändert nichts) | Welle 1, parallel | `docs/etappe-2-funde-b.md` |
 | 8 | B | Gemini | Frischer Gegenprüfer für Funde von A (#4, #5, #16) | Welle 2, nach Ü1b | `docs/etappe-2-gegenpruefung-a.md` |
 | 9 | C | Opus | Frischer Gegenprüfer für Funde von B (#6, #7, #17) | Welle 2, nach Ü3a | `docs/etappe-2-gegenpruefung-b.md` |
+| 18 | C | Opus | **Querschnittsprüfer** (Auffangnetz): liest Karte und alle Fundlisten und fragt, was **keiner** gesucht hat. Welche Dimension fehlt (z. B. Datenverlust, Robustheit bei Fehleingaben, Import/Export, Zusammenspiel der Werkzeuge, Konsistenz, Barrierefreiheit)? Wo widersprechen sich Funde? Welche Ideen fehlen? Schaut selbst gezielt in den Code, wo Lücken vermutet werden. Meldet `SONST-` und `IDEE-` | Welle 2, nach Ü1b und Ü3a, rein lesend | `docs/etappe-2-querschnitt-c.md` |
 
 - **Ü2 ist kein Übergabepunkt**, sondern ein Startsignal für #8 (Review C, W6).
+- **Pflichtabschnitte in jeder Fundedatei [Entscheidung des Nutzers]:** (a) «Was mir ausserdem aufgefallen ist» (`SONST-`, `IDEE-`), (b) «Was ich **nicht** geprüft habe und warum», (c) «Was ich für unklar halte». Eine Fundedatei ohne diese Abschnitte gilt nicht als abgegeben. Ein leerer Abschnitt braucht eine Begründung.
 - **Fehlalarme begrenzen [Bericht]:** Jeder Prüfer bekommt einen eingegrenzten Prüfumfang, z. B. «kein Stil».
 - **Orchestrator danach:** Bestätigte Funde zusammenführen. Funde mit «unklar» siehe Abschnitt 5.
 
@@ -150,6 +166,7 @@ Setup, Zusammenführung und Pull Requests übernimmt der Orchestrator selbst. Co
 | 11 | Gemini | Spec-Schreiber. **Ablauf:** #11 erzeugt eine Fragenliste, B stellt sie dem Nutzer, die Antworten fliessen in `SPEC.md`. Ein Subagent chattet nicht selbst mit dem Nutzer | Nach 10 | `docs/SPEC.md` |
 
 - **Fragen an den Nutzer (Interview):** Zielgruppe, wichtigste Schmerzpunkte, Tabuzonen (was nicht geändert werden darf), fachliche Richtigkeit der Lerninhalte, Bedienbarkeit und Barrierefreiheit [Review C, V6; Review B, Punkt 3.7].
+- **Grundstock schon beantwortet:** Die fünf Grundfragen stehen in `docs/antworten-nutzer.md`. B fragt **nur noch nach**, was sich aus den Funden ergibt (Entscheidungen, `unklar`-Funde, Zielkonflikte wie «einfacher» gegen «Funktionsumfang»). `SONST-` und `IDEE-` kommen ebenfalls in die Priorisierung und in `SPEC.md`. Umgesetzt wird weiterhin nur, was der Nutzer bei Ü5 freigibt.
 - **`SPEC.md` enthält:** je Arbeitspaket Ziel, Ja/Nein-Prüfung, **betroffene Dateien und Abhängigkeiten** (Konflikt-Matrix), Messwert bei Performance, Funde mit «unklar» als offene Rückfrage.
 - **Tor 2:** B legt `SPEC.md` per PR zur Prüfung und Anpassung durch den Nutzer vor (ersetzt `Ctrl+G`).
 
@@ -182,7 +199,7 @@ Setup, Zusammenführung und Pull Requests übernimmt der Orchestrator selbst. Co
 
 ## 4. Aufteilung auf drei Orchestratoren
 
-**Grundlast (einmalig):** A 6 (#1 bis #5, #16), B 6 (#6, #7, #8, #10, #11, #17), C 1 (#9). **Pro Arbeitspaket in Etappe 4:** C 2 (#12, #13), A 1 (#14), B 1 (#15). Bei n Paketen kommen also 2n Einsätze zu C, n zu A und n zu B. Bei etwa 3 oder mehr Paketen gleicht sich die Last an. Genauer lässt sie sich erst nach Etappe 1 festlegen (Grössen-Check).
+**Grundlast (einmalig):** A 6 (#1 bis #5, #16), B 6 (#6, #7, #8, #10, #11, #17), C 2 (#9, #18). **Pro Arbeitspaket in Etappe 4:** C 2 (#12, #13), A 1 (#14), B 1 (#15). Bei n Paketen kommen also 2n Einsätze zu C, n zu A und n zu B. Bei etwa 3 oder mehr Paketen gleicht sich die Last an. Genauer lässt sie sich erst nach Etappe 1 festlegen (Grössen-Check).
 
 | Orchestrator | Modell | Anteil |
 |---|---|---|
@@ -200,7 +217,7 @@ Alle Prüfer und Gegenprüfer schreiben ein Fund-Eintrag so:
 
 | Feld | Inhalt |
 |---|---|
-| ID | Präfix je Kategorie: `SEC-01`, `BUG-01`, `ARCH-01`, `TEST-01`, `PERF-01`, `UX-01`, `SOLL-01` |
+| ID | Präfix je Kategorie: `SEC-01`, `BUG-01`, `ARCH-01`, `TEST-01`, `PERF-01`, `UX-01`, `SOLL-01`, `SONST-01` (alles, was in keine andere Kategorie passt), `IDEE-01` (Verbesserung oder Ergänzung, die über einen Mangel hinausgeht) |
 | Ort | `Datei:Zeile` |
 | Schwere | `kritisch`, `hoch`, `mittel`, `niedrig` |
 | Symptom und Beleg | Code-Stelle oder Schritte zum Nachstellen |
@@ -261,6 +278,9 @@ Jede Übergabe wird als **GitHub-Issue** angelegt («Ü3a: Funde Bugs/Architektu
 | `CLAUDE.md` im Wurzelordner als Verweis | C und B | Übernommen |
 | Globale Symbole der Bibliotheken dokumentieren | B: 4.1 | Etappe 1 |
 | Grundlast von A zählte #14 mit | C: 1 | Abschnitt 4 neu gerechnet |
+| Auffangkategorie `SONST-`, Ideen `IDEE-`, Pflichtabschnitte, Querschnittsprüfer #18 (C) | Nutzer, 9.12.2026 | Abschnitt 1b, 2, 3, 4, 5. Der Plan suchte vorher nur in festen Kategorien |
+| Arbeitshaltung «Qualität vor Tempo», nicht raten, nichts Glattes als fertig melden, gemeinsam austauschen | Nutzer, 9.12.2026 | Neuer Abschnitt 1b und `ziel/CLAUDE.md` |
+| Interview-Grundstock beantwortet | Nutzer, 9.12.2026 | `docs/antworten-nutzer.md` |
 | Orchestrator A läuft auf Fable 5.2 und wählt die Modelle der Subagenten nach Einsatzzweck | Nutzer, 9.12.2026 | Abschnitt 1a (Modellregel), Abschnitt 1, 2, 3 und 4. Gilt nur für A. C und B bleiben wie im Plan |
 | Secrets-Check | B: 3.6 | Etappe 0 |
 | Grössen-Check | B: 4 | Etappe 1 |
