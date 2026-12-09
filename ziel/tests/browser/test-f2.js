@@ -124,9 +124,9 @@ H.fuehreAus(async t => {
   const xl = await textFlaechen('standard', '<table><tbody><tr><td>Name</td><td>Note</td></tr><tr><td>Anna</td><td>5</td></tr></tbody></table>');
   /* U2d (Runde 2): Eine Tabelle ab 2 × 2 wird beim Einfügen eine echte Tabelle (vorher: je Zeile ein Absatz mit Geviert-Abstand). */
   const xlTab = await t.lw(() => { var o = []; LW.dossier.jederBlockAlle(LW.zustand.doc, b => { if (b.typ === 'tabelle') o.push(b.zeilen.map(z => z.map(c => c.weg ? null : LW.textAus(c.html || '')))); }); return o; });
-  const xlText = alleText(xl) + '|' + JSON.stringify(xlTab);
+  const xlText = alleText(xl) + '|' + [].concat.apply([], [].concat.apply([], xlTab)).filter(x => x !== null).join('|');   // Absätze und Zellen, je durch «|» getrennt
   t.pruefe('Excel-Paste: alle Zellinhalte kommen an', ['Name', 'Note', 'Anna', '5'].every(s => xlText.includes(s)), { xl: xl.map(b => b.text), xlTab });
-  t.pruefe('Excel-/Web-Tabelle: Zellen kleben nicht zusammen («NameNote», «Anna5») (SONST-Q17)', !/NameNote|Anna5/.test(xlText), { xl: xl.map(b => b.text), xlTab });
+  t.pruefe('Excel-/Web-Tabelle: Zellen kleben nicht zusammen («NameNote», «Anna5»), jede Zelle für sich (SONST-Q17)', !/NameNote|Anna5/.test(xlText) && /(^|\|)Name\|Note\|Anna\|5$/.test(xlText), { xl: xl.map(b => b.text), xlTab });
   t.pruefe('Excel-/Web-Tabelle: eine echte Tabelle 2 × 2, kein Absatz mit Geviert-Abstand (U2d)', JSON.stringify(xlTab) === '[[["Name","Note"],["Anna","5"]]]' && !xl.some(b => /\u2003/.test(b.text)), { xl: xl.map(b => b.text), xlTab });
 
   /* ---------- 4. Band-Menü «Ausfüllfelder ▾» (BUG-08) ---------- */

@@ -1057,32 +1057,38 @@
   }
   /* U2d (SONST-Q17): HTML-Tabelle aus der Zwischenablage (Excel, Web, Word …) -> Tabellenblock wie «Tabelle einfügen» (30-tabellen.js).
      Rückgabe { block } oder { zeilen, spalten } ohne block, wenn sie kleiner als 2 × 2 oder grösser als die Grenze von 30-tabellen.js ist (dann bleibt es Text).
-     Gitter wie leseTabelle; die Breite ist die letzte Spalte, in der eine Zelle beginnt (colspan="99" macht keine 99 Spalten),
-     cs und rs reichen höchstens bis zum Rand. Zellinhalt immer durch LW.saeubern; kopfzeilen 1 nur, wenn die erste Zeile nur aus th besteht. */
-  function tabelleAusHtml(t, stile) {
-    var rows = t.rows, R = rows.length, belegt = [], start = [], W = 0, r, c;
-    for (r = 0; r < R; r++) belegt[r] = belegt[r] || [];
+     Gitter wie leseTabelle. Spaltenzahl: die grösste Zeilenbreite (Ende der letzten Zelle) bis zur Grenze, mindestens bis zur letzten Spalte, in der eine Zelle
+     beginnt; so macht colspan="99" keine 99 Spalten, und rechts verbundene Spalten bleiben. cs und rs reichen höchstens bis zum Rand.
+     Zellinhalt immer durch LW.saeubern ohne fremde Stile (Ziel 2: Zellformate aus Excel und Word werden nicht übernommen, das Aussehen kommt aus dem
+     Tabellenstil); kopfzeilen 1 nur, wenn die erste Zeile nur aus th besteht. */
+  function tabelleAusHtml(t) {
+    var rows = t.rows, R = rows.length, grenze = LW.tabellen || {}, belegt = [], start = [], W = 0, ende = 0, r, c;
+    if (R > grenze.maxZeilen) {   // zu viele Zeilen: kein Gitter bauen, für die Meldung reicht die grösste Zellenzahl einer Zeile
+      for (r = 0; r < R; r++) W = Math.max(W, rows[r].cells.length);
+      return { zeilen: R, spalten: W };
+    }
+    for (r = 0; r < R; r++) belegt[r] = [];
     for (r = 0; r < R; r++) {
       c = 0; start[r] = [];
       Array.prototype.forEach.call(rows[r].cells, function (z) {
         while (belegt[r][c]) c++;
-        var cs = Math.max(1, z.colSpan || 1), rs = z.rowSpan > 0 ? z.rowSpan : R - r;
-        rs = Math.min(rs, R - r); cs = Math.min(cs, 1000);
+        var cs = Math.min(Math.max(1, z.colSpan || 1), 1000), rs = Math.min(z.rowSpan > 0 ? z.rowSpan : R - r, R - r);
         for (var k = 1; k < cs; k++) if (belegt[r][c + k]) { cs = k; break; }   // fehlerhaftes HTML: nie über eine Zelle aus einer oberen Zeile
         start[r].push({ c: c, cs: cs, rs: rs, z: z });
         for (var dr = 0; dr < rs; dr++) for (var dc = 0; dc < cs; dc++) belegt[r + dr][c + dc] = true;
         W = Math.max(W, c + 1);
         c += cs;
       });
+      if (c <= grenze.maxSpalten) ende = Math.max(ende, c);
     }
-    var grenze = LW.tabellen || {};
-    if (R < 2 || W < 2 || !(R <= grenze.maxZeilen && W <= grenze.maxSpalten)) return { zeilen: R, spalten: W };
+    W = Math.max(W, ende);
+    if (R < 2 || W < 2 || !(W <= grenze.maxSpalten)) return { zeilen: R, spalten: W };
     var zeilen = [], sp = [];
     for (c = 0; c < W; c++) sp.push(1);
     for (r = 0; r < R; r++) { zeilen[r] = []; for (c = 0; c < W; c++) zeilen[r][c] = null; }
     for (r = 0; r < R; r++) start[r].forEach(function (s) {
       var cs = Math.min(s.cs, W - s.c), dr, dc;
-      zeilen[r][s.c] = { html: LW.saeubern(s.z.innerHTML, { stile: stile }), cs: cs, rs: s.rs };
+      zeilen[r][s.c] = { html: LW.saeubern(s.z.innerHTML, { stile: 'eigene' }), cs: cs, rs: s.rs };
       for (dr = 0; dr < s.rs; dr++) for (dc = 0; dc < cs; dc++) if (dr || dc) zeilen[r + dr][s.c + dc] = { weg: true };
     });
     for (r = 0; r < R; r++) for (c = 0; c < W; c++) if (!zeilen[r][c]) zeilen[r][c] = { html: '', cs: 1, rs: 1 };
@@ -1113,7 +1119,7 @@
       Array.prototype.forEach.call(k.childNodes, function (c) {
         if (c.nodeType === 1 && /^(STYLE|SCRIPT|META|LINK|TITLE|HEAD)$/.test(c.tagName)) return;
         if (tabellen && c.nodeType === 1 && c.tagName === 'TABLE' && !(c.parentElement && c.parentElement.closest('table'))) {
-          var tb = tabelleAusHtml(c, stile);
+          var tb = tabelleAusHtml(c);
           if (tb.block) { schliesse(); teile.push(tb.block); return; }
           if (!teile.zuGross && tb.zeilen >= 2 && tb.spalten >= 2) teile.zuGross = tb;
         }
