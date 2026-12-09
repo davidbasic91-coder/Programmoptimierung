@@ -172,7 +172,9 @@
   };
   var geplant = false;
   function plane() { if (geplant) return; geplant = true; requestAnimationFrame(function () { geplant = false; H.zeichne(); }); }
-  ['doc-geladen', 'doc-geaendert', 'modus', 'ansicht', 'zoom'].forEach(function (n) { LW.an(n, function () { H.zeichne(); plane(); }); });
+  /* P1 (BUG-22/PERF-19): nur noch einmal je Bild zeichnen (vorher sofort und im nächsten Bild noch einmal, bei jedem Tastendruck über alle Seiten).
+     Im nächsten Bild sind auch die Seiten fertig, die der Editor oder der Textfluss nach dem Ereignis neu zeichnen; vor dem Malen ist alles da. */
+  ['doc-geladen', 'doc-geaendert', 'modus', 'ansicht', 'zoom'].forEach(function (n) { LW.an(n, plane); });
 
   /* ---------- Ziehen: neue Linie aus dem Lineal oder bestehende Linie anfassen ---------- */
   var tippEl = null;
