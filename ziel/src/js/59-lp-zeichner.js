@@ -198,6 +198,52 @@
   }
   Z.bereinige = bereinige;
 
+  /* ---------- html_legacy über eine Positivliste (S1, SEC-03) ----------
+     Starre Bausteine kommen aus fremden Dateien (Dossier, Projektdatei). Erst bleibt nur, was auf der Liste steht (Elemente, Attribute), dann prüft
+     bereinige() die Werte (Adressen, Stile). <style> fällt im Baustein ganz weg: Der Import nimmt jedes <style> des Dossiers schon ins Dossier-CSS
+     (48-lp-import.js, «css» aus allen style-Knoten), das auf das Dossier eingegrenzt ist. SVG im Baustein geht durch LW.svgBereinigeKnoten (00-kern.js).
+     Unbekannte HTML-Elemente werden ausgepackt (Inhalt bleibt), Elemente aus LEGACY_WEG und fremden Namensräumen (z. B. MathML) fallen mit Inhalt weg. */
+  const HTML_NS = 'http://www.w3.org/1999/xhtml', SVG_NS = 'http://www.w3.org/2000/svg';
+  const LEGACY_ELEMENTE = new Set(('a abbr address article aside b bdi bdo big blockquote br button caption center cite code col colgroup data dd del details dfn div dl dt em ' +
+    'fieldset figcaption figure font footer h1 h2 h3 h4 h5 h6 header hgroup hr i img input ins kbd label legend li main mark meter nav ol optgroup option output p pre progress q ' +
+    'rp rt ruby s samp section select small span strike strong sub summary sup table tbody td textarea tfoot th thead time tr tt u ul var wbr').split(' '));
+  const LEGACY_WEG = new Set(['script', 'style', 'template', 'iframe', 'frame', 'frameset', 'object', 'embed', 'applet', 'noscript', 'noembed', 'title', 'head', 'meta', 'link', 'base', 'form', 'dialog', 'portal', 'slot']);
+  const LEGACY_ATTRIBUTE = new Set(('align alt bgcolor border cellpadding cellspacing checked cite class color cols colspan datetime dir disabled face for headers height hidden ' +
+    'id label lang max maxlength min multiple open placeholder readonly rel reversed role rows rowspan scope selected size span start step style summary tabindex target title ' +
+    'translate type valign value width wrap').split(' '));
+  const LEGACY_NAME = new Set(['input', 'select', 'textarea', 'button', 'option']);
+  function legacyAttribute(e, name) {
+    for (const a of Array.from(e.attributes)) {
+      const n = a.name.toLowerCase(), w = a.value;
+      let ok = LEGACY_ATTRIBUTE.has(n) || n.startsWith('aria-')
+        || (/^data-[a-z0-9][a-z0-9_.-]*$/.test(n) && !/^data-(lw-|block$|rahmen$|art$|text$)/.test(n))
+        || (n === 'name' && LEGACY_NAME.has(name)) || (n === 'src' && name === 'img') || (n === 'href' && name === 'a');
+      if (ok && n === 'id') ok = !/^lw-/i.test(w);
+      if (ok && n === 'style') ok = !/position\s*:\s*(fixed|sticky)/i.test(cssKlartext(w));   // nichts über das Werkzeug legen
+      if (ok && n === 'class' && /(^|\s)lw-/i.test(w)) { e.setAttribute('class', w.split(/\s+/).filter((c) => c && !/^lw-/i.test(c)).join(' ')); continue; }
+      if (!ok) e.removeAttribute(a.name);
+    }
+  }
+  function legacyPositiv(wurzel) {
+    for (const k of Array.from(wurzel.children || [])) {
+      const name = String(k.localName || '').toLowerCase();
+      if (k.namespaceURI === SVG_NS && name === 'svg') { LW.svgBereinigeKnoten(k); continue; }
+      if (k.namespaceURI !== HTML_NS || LEGACY_WEG.has(name)) { k.remove(); continue; }
+      legacyPositiv(k);
+      if (!LEGACY_ELEMENTE.has(name)) { k.replaceWith(...Array.from(k.childNodes)); continue; }
+      legacyAttribute(k, name);
+    }
+    return wurzel;
+  }
+  function legacyBereinige(wurzel) { return bereinige(legacyPositiv(wurzel)); }
+  /** html_legacy-Text -> bereinigter Text (auch fürs Modell, z. B. beim Laden einer Projektdatei, 34-fassungen.js). */
+  Z.legacyHtml = function (html) {
+    const t = document.createElement('template');
+    t.innerHTML = typeof html === 'string' ? html : '';
+    legacyBereinige(t.content);
+    return t.innerHTML;
+  };
+
   /* ---------- kleine DOM-Helfer (zeichnen/hilfe.js) ---------- */
   function el(k, tag, klasse, ...kinder) {
     const e = k.dok.createElement(tag);
@@ -655,7 +701,7 @@
   B.html_legacy = (b, k) => {
     const t = k.dok.createElement('template');
     t.innerHTML = b.props.html;
-    bereinige(t.content);
+    legacyBereinige(t.content);
     // Schaubilder (SVG) nennen «Century Gothic» ohne Ersatz; im Werkzeug steht der Name für Inter, das Dossier nimmt Questrial
     for (const f of t.content.querySelectorAll('[font-family*="Century Gothic"]')) f.setAttribute('font-family', 'Questrial, sans-serif');
     for (const f of t.content.querySelectorAll('[style*="Century Gothic"]')) f.setAttribute('style', f.getAttribute('style').replace(/(["'])?Century Gothic\1?/g, 'Questrial'));

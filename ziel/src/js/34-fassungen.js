@@ -326,6 +326,8 @@
       if (typeof b.id !== 'string') b.id = LW.neueId('b');
       if (b.typ === 'absatz') b.html = LW.saeubern(typeof b.html === 'string' ? b.html : '');
       else if (b.typ === 'tabelle') b.zeilen.forEach(function (z) { z.forEach(function (c) { if (c && !c.weg) c.html = LW.saeubern(typeof c.html === 'string' ? c.html : ''); }); });
+      /* SEC-03: starre Bausteine eines Lernpfads (typ 'lp', art 'html_legacy') schon im Modell säubern, nicht erst beim Zeichnen */
+      else if (b.typ === 'lp' && b.art === 'html_legacy' && b.props && typeof b.props === 'object') b.props.html = LW.lpZeichner ? LW.lpZeichner.legacyHtml(b.props.html) : '';
     });
     // Bilder, Filme und Ton aus der Datei: nur sauber geformte Einträge mit bekanntem Typ (Film und Ton seit Etappe 5)
     var medien = {};
