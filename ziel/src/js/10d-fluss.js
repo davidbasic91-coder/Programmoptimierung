@@ -193,10 +193,24 @@
           } else aus.ueberlauf = kappeIn(e0, vorlauf.versatz);   // K-02: Rest des Absatzes ist höher als der letzte Rahmen: abschneiden, als Übersatz zählen
         }
       }
+      /* P1 (PERF-20): Blöcke schubweise anhängen und erst dann messen. Bisher kam jeder Block einzeln dazu, und jedes Lesen von offsetTop
+         erzwang eine neue Berechnung von Stil und Lage (gemessen: rund 35 je Rahmen, je 3 bis 4 ms im 50-Seiten-Dokument). Lage und Höhe eines
+         Blocks hängen nur von den Blöcken davor ab, darum ist der erste Block, der unten hinausragt, derselbe. Bevor er genauer gemessen wird
+         (Zeilen, Witwen und Waisen), kommen die Blöcke dahinter wieder weg: Der Rahmen sieht dann genau so aus wie beim Messen Block für Block.
+         Rückweg: LW.fluss.schub = 1 (wieder Block für Block). */
+      var els = [], drin = pos, schub = Math.max(1, F.schub | 0);
+      function haengeAn(bis) {
+        for (var j = drin; j < bis; j++) {
+          var ej = els[j - pos] || (els[j - pos] = LW.editor.zeichneBlock(bloecke[j], eintraege, j, kontext));
+          c.appendChild(ej);
+        }
+        drin = Math.max(drin, bis);
+      }
       for (var i = pos; i < bloecke.length; i++) {
-        var e = LW.editor.zeichneBlock(bloecke[i], eintraege, i, kontext);
-        c.appendChild(e);
+        if (i >= drin) { haengeAn(Math.min(bloecke.length, drin + schub)); if (schub > 1) schub *= 2; }
+        var e = els[i - pos];
         if (e.offsetTop + e.offsetHeight > h + 1) {
+          if (drin > i + 1) { for (var w = i + 1; w < drin; w++) els[w - pos].remove(); drin = i + 1; }
           if (F.zeilen && darfTeilen && teilbar(kontext.doc, bloecke[i])) {
             var s1 = schnittIn(e, 0);
             if (s1) { aus.k++; aus.teil = { idx: i, schnitt: s1 }; return aus; }
@@ -209,6 +223,7 @@
     } finally { c.remove(); }
     return aus;
   }
+  F.schub = 8;   // P1: so viele Blöcke kommen im ersten Schub in die Messkopie, danach je doppelt so viele
   function markiere(id, st, liste, sichtbar) {
     var letzt = liste[liste.length - 1], sEl = LW.editor.seiteEl(letzt.seite.id), rEl = rahmenEl(sEl, letzt.rahmen.id);
     var ueber = F.uebersatz(id);
