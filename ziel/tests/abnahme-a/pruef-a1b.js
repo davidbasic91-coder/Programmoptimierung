@@ -8,7 +8,7 @@
 //                   suchen im Checkout dieses Programms (…/ziel/neu/index.html -> zwei Ordner höher, Funktion GREP_ORT), nicht im Repo dieses Skripts.
 //   mit URL:        prüft das Programm unter dieser Adresse (die Quelltext-Kriterien greifen dann auf das Repo dieses Skripts zu).
 // Umgebung: LW_ZEIGEN=1 (Browser sichtbar), LW_CHROMIUM=pfad (eigener Chromium), LW_KEIN_BAU=1 (nicht neu bauen),
-//   LW_BASIS_SCHUTZ_ZEILEN=<Zahl> (Zeilen von 97-schutz.js vor dem Paket, Vorgabe 527, gilt nur für main 6cde001; A1b-8).
+//   LW_BASIS_SCHUTZ_ZEILEN=<Zahl> (Zeilen von 97-schutz.js vor dem Paket, Vorgabe 527, Stand main aad1c69 nach P1; A1b-8).
 // ACHTUNG: Der Ausgangswert 527 (A1b-8) gilt für main 6cde001. Nach dem Merge von P1 (ändert 97-schutz.js) ist er NEU ZU BESTIMMEN
 //   (Befehl: wc -l ziel/src/js/97-schutz.js auf dem Stand nach P1, vor dem Paket A1b) und per LW_BASIS_SCHUTZ_ZEILEN zu übergeben;
 //   sonst misst «kürzer um 50 bis 90» gegen einen falschen Ausgang.
