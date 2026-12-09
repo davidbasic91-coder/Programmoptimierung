@@ -302,7 +302,7 @@ H.fuehreAus(async t => {
   const priv = path.join(__dirname, '..', 'privat', 'test-kontext-claude.js');
   const r = cp.spawnSync(process.execPath, [priv], { cwd: path.dirname(priv), encoding: 'utf8' });
   t.pruefe('tests/privat/test-kontext-claude.js bleibt grün', r.status === 0, (r.stdout || '') + (r.stderr || ''));
-  t.bekannt('U4-PRIVAT', 'tests/privat/test-kontext-claude.js deckt Kasten-Felder ab (Datei gehört nicht zum Auftrag, siehe Bericht)', /kasten/i.test(require('fs').readFileSync(priv, 'utf8')));
+  t.pruefe('tests/privat/test-kontext-claude.js deckt Kasten-Felder ab (baut Kästen, prüft Kontext, Lösung und Übernahme)', (function (q) { return /typ: 'kasten'/.test(q) && /\[b_k1 text\] ABC/.test(q) && /GEHEIM/.test(q) && /uebernehmen: Kasten-Text/.test(q); })(require('fs').readFileSync(priv, 'utf8')));
 }, 'U4: Claude-Reiter, freier Auftrag, Kästen im Kontext');
 
 /* Text ohne Marken (für Vergleiche ausserhalb der Seite) */

@@ -1,6 +1,6 @@
 /* test-kontext-claude.js: Test «Kontext für Claude» (A11): Kontexttext bauen, Antwort lesen, «alt passt» prüfen, Änderungen anwenden.
    Aufruf: node material-bau/werkzeug/test-kontext-claude.js
-   Lädt src/js/00-kern.js, 06-modell.js, 06b-story.js und 90-hilfe-adapter.js ohne Browser (Attrappen). Dialoge, Zwischenablage und Tastatur sind hier NICHT geprüft (nur im Browser). */
+   Lädt src/js/00-kern.js, 06-modell.js, 06b-story.js und 90-hilfe-adapter.js ohne Browser (Attrappen); für die Kästen (U4) zusätzlich 59-kasten-daten.js. Dialoge, Zwischenablage und Tastatur sind hier NICHT geprüft (nur im Browser). */
 'use strict';
 var fs = require('fs'), vm = require('vm'), path = require('path');
 var P = path.resolve(__dirname, '..', '..');
@@ -115,6 +115,69 @@ pruefe('Ohne Dokument gesperrt', rk.ok === false && /Dokument/.test(rk.meldung))
 gleich('sperre ohne Dokument', typeof K.sperre(), 'string');
 d = frisch();
 gleich('sperre: frei', K.sperre(), '');
+
+/* --- Kästen (U4, IDEE-02): Felder im Kontext, Lösung nie, Änderungen an Kasten-Feldern ---
+   Die Arten kommen aus 59-kasten-daten.js (reine Daten). LW.kasten.art ist hier eine Attrappe (59-kasten.js braucht den Browser).
+   Ohne Fassungsmodul (07-dossier.js braucht den Browser) prüft dieser Teil nur den Rückfall in K.baue: Blöcke «Nur Lehrperson» und Lösungen
+   fehlen trotzdem. Den Filter für Textstellen, Notizen und Kommentare prüft tests/browser/test-u4.js. */
+vm.runInContext(fs.readFileSync(path.join(P, 'src', 'js', '59-kasten-daten.js'), 'utf8'), kontext, { filename: '59-kasten-daten.js' });
+LW.kasten = { art: function (id) { return LW.kastenDaten.arten.filter(function (a) { return a.id === id; })[0] || null; } };
+pruefe('Kasten-Arten: «Merken» ohne Lösung, «Kernfrage» mit Lösung', LW.kasten.art('merken').teile.loesung === false && LW.kasten.art('kq').teile.loesung === true);
+function kastenDok() {
+  var e = frisch();
+  e.seiten[0].rahmen[1].bloecke = [
+    abs('b_x1', 'Allein im Rahmen'),
+    { id: 'b_k1', typ: 'kasten', art: 'merken', text: 'ABC', loesung: 'GEHEIM' },
+    { id: 'b_k2', typ: 'kasten', art: 'kq', titel: 'Frage eins', text: 'Warum <b>fällt</b> der Apfel?', eintraege: [{ titel: '', text: 'Erster Eintrag' }] },
+    { id: 'b_k3', typ: 'kasten', art: 'kq', text: 'Kernfrage mit Lösung', loesung: 'VORHANDEN' },
+    { id: 'b_k4', typ: 'kasten', art: 'kq', text: 'LEHRKASTEN', fassung: 'lehr' },
+    { id: 'b_l1', typ: 'absatz', vorlage: 'standard', html: 'LEHRABSATZ', fassung: 'lehr' }
+  ];
+  return e;
+}
+d = kastenDok();
+t = K.baue(d, {});
+pruefe('Kasten: Kopfzeile mit Kennung und Art', t.indexOf('[b_k1] (Kasten «Merken»)') >= 0);
+pruefe('Kasten: Text mit Kennung und Feldname', t.indexOf('[b_k1 text] ABC') >= 0);
+pruefe('Kasten: Titel und Eintrag mit Feldname', t.indexOf('[b_k2 titel] Frage eins') >= 0 && t.indexOf('[b_k2 eintrag-1] Erster Eintrag') >= 0);
+pruefe('Kasten: Text ohne HTML-Marken', t.indexOf('[b_k2 text] Warum fällt der Apfel?') >= 0);
+pruefe('Kasten: keine Lösung im Kontext', t.indexOf('GEHEIM') < 0 && t.indexOf('VORHANDEN') < 0);
+pruefe('Kasten: Feld «loesung» nur beim Kasten ohne Lösung, dessen Art eine Lösung kennt', t.indexOf('[b_k2 loesung]') >= 0 && t.indexOf('[b_k1 loesung]') < 0 && t.indexOf('[b_k3 loesung]') < 0);
+pruefe('Kasten: Blöcke «Nur Lehrperson» fehlen (auch ohne Fassungsmodul)', t.indexOf('LEHRKASTEN') < 0 && t.indexOf('LEHRABSATZ') < 0 && t.indexOf('b_k4') < 0);
+pruefe('Kasten: Anleitung nennt «feld»', t.indexOf('"feld":"text"') >= 0 && t.indexOf('"feld":"loesung","alt":""') >= 0);
+var an = K.anfrage(d, { aufgabe: 'Vereinfache alles' });
+pruefe('anfrage: Auftrag unter AUFGABE, angezeigter Teil enthält Auftrag und Text, nicht die Anweisung', /AUFGABE\nVereinfache alles/.test(an.ganz) && /Vereinfache alles/.test(an.text) && an.text.indexOf('[b_k1 text] ABC') >= 0 && an.text.indexOf('ANWEISUNG') < 0);
+
+gleich('lies: Kasten-Feld bleibt', (K.lies('[{"block":"b_k1","feld":"text","alt":"ABC","neu":"ABD"}]') || {}).aenderungen, [{ block: 'b_k1', alt: 'ABC', neu: 'ABD', feld: 'text' }]);
+gleich('lies: «b_k2 titel» als Block wird geteilt', (K.lies('[{"block":"[b_k2 titel]","alt":"eins","neu":"zwei"}]') || {}).aenderungen, [{ block: 'b_k2', alt: 'eins', neu: 'zwei', feld: 'titel' }]);
+var lf = K.lies('[{"block":"b_k1","feld":"html","alt":"A","neu":"B"},{"block":"b_k1","feld":5,"alt":"A","neu":"B"},{"block":"b_k1","feld":"eintrag-2","alt":"A","neu":"B"}]');
+gleich('lies: unbekanntes Feld verworfen, eintrag-N gilt', [lf.aenderungen.length, lf.verworfen, lf.aenderungen[0].feld], [1, 2, 'eintrag-2']);
+
+gleich('pruefe: Kasten-Text passt', K.pruefe(d, { block: 'b_k1', feld: 'text', alt: 'ABC', neu: 'ABD' }), '');
+gleich('pruefe: Kasten ohne feld = Text', K.pruefe(d, { block: 'b_k1', alt: 'ABC', neu: 'ABD' }), '');
+pruefe('pruefe: Kasten-Feld fehlt', /kein Feld/.test(K.pruefe(d, { block: 'b_k1', feld: 'eintrag-1', alt: 'x', neu: 'y' })));
+pruefe('pruefe: Kasten-Text passt nicht', /passt nicht/.test(K.pruefe(d, { block: 'b_k1', feld: 'text', alt: 'XYZ', neu: 'y' })));
+pruefe('pruefe: Titel ohne Spitzklammern', /Spitzklammern/.test(K.pruefe(d, { block: 'b_k2', feld: 'titel', alt: 'eins', neu: '<b>x</b>' })));
+gleich('pruefe: Lösung in Kasten ohne Lösung', K.pruefe(d, { block: 'b_k2', feld: 'loesung', alt: '', neu: 'Weil die Erde ihn anzieht.' }), '');
+pruefe('pruefe: keine Lösung in Kasten mit Lösung', /schon eine Lösung/.test(K.pruefe(d, { block: 'b_k3', feld: 'loesung', alt: '', neu: 'x' })));
+pruefe('pruefe: keine Lösung in Art ohne Lösung («Merken»)', /kein Feld für eine Lösung/.test(K.pruefe(d, { block: 'b_k1', feld: 'loesung', alt: '', neu: 'x' })));
+pruefe('pruefe: Lösung braucht leeres alt', /leer/.test(K.pruefe(d, { block: 'b_k2', feld: 'loesung', alt: 'etwas', neu: 'x' })));
+pruefe('pruefe: Block «Nur Lehrperson» gesperrt', /Lehrperson/.test(K.pruefe(d, { block: 'b_l1', alt: 'LEHR', neu: 'x' })) && /Lehrperson/.test(K.pruefe(d, { block: 'b_k4', feld: 'text', alt: 'LEHR', neu: 'x' })));
+pruefe('pruefe: Absatz hat kein Feld «titel»', /kein Feld/.test(K.pruefe(d, { block: 'b_x1', feld: 'titel', alt: 'Allein', neu: 'x' })));
+
+LW.zustand.doc = d; LW.verlaufLeeren();
+function kasten(id) { return K.suche(LW.zustand.doc, id).block; }
+var rk1 = K.uebernehmen({ block: 'b_k1', feld: 'text', alt: 'ABC', neu: 'ABD' });
+pruefe('uebernehmen: Kasten-Text ABC -> ABD, Lösung bleibt', rk1.ok === true && kasten('b_k1').text === 'ABD' && kasten('b_k1').loesung === 'GEHEIM');
+gleich('uebernehmen: ein Rückgängig-Schritt', LW.verlaufStand().rueck, 1);
+LW.rueckgaengig();
+gleich('Rückgängig stellt den Kasten-Text her', kasten('b_k1').text, 'ABC');
+pruefe('uebernehmen: Titel', K.uebernehmen({ block: 'b_k2', feld: 'titel', alt: 'eins', neu: 'zwei' }).ok === true && kasten('b_k2').titel === 'Frage zwei');
+pruefe('uebernehmen: Eintrag', K.uebernehmen({ block: 'b_k2', feld: 'eintrag-1', alt: 'Erster', neu: 'Neuer' }).ok === true && kasten('b_k2').eintraege[0].text === 'Neuer Eintrag');
+var rl1 = K.uebernehmen({ block: 'b_k2', feld: 'loesung', alt: '', neu: '<img src=x onerror=1>\nZeile zwei' });
+gleich('uebernehmen: Lösung maskiert, Zeilenumbruch als <br>', [rl1.ok, kasten('b_k2').loesung], [true, '&lt;img src=x onerror=1&gt;<br>Zeile zwei']);
+var vorK = JSON.stringify(LW.zustand.doc), rk3 = K.uebernehmen({ block: 'b_k3', feld: 'loesung', alt: '', neu: 'x' });
+pruefe('uebernehmen: Kasten mit Lösung bleibt unverändert', rk3.ok === false && JSON.stringify(LW.zustand.doc) === vorK && kasten('b_k3').loesung === 'VORHANDEN');
 
 console.log(ok + ' Prüfungen bestanden, ' + fehler + ' fehlgeschlagen.');
 process.exit(fehler ? 1 : 0);
