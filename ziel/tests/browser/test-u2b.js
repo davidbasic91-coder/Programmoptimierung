@@ -14,8 +14,7 @@
    Dazu: Titel, Tab, Enter (Zeilenumbruch), Feld bleibt beim automatischen Speichern offen, rascher zweiter Doppelklick, Fett im Band, Moduswechsel von aussen, ⌘S, Kommentare, Schutz, keine Seitenfehler (ladeSchrift).
    Aufruf (in ziel/tests): node browser/test-u2b.js */
 'use strict';
-const H = require('../hilfen'), path = require('path');
-const { execFileSync } = require('child_process');
+const H = require('../hilfen');
 
 /* ---------- Hilfen in der Seite ---------- */
 const schritte = t => t.lw(() => LW.verlaufStand().rueck);
@@ -403,13 +402,7 @@ H.fuehreAus(async t => {
   await t.warte(i => LW.editor.festGewaehlt() === i, id, 3000).catch(() => {});
   const band2 = await t.lw(() => document.querySelectorAll('#lw-band button').length);
   t.pruefe('K10 Band vor und nach einer Inline-Änderung gleich', band1 === band2, { band1, band2, dlg: await dialoge(t) });
-  let diff = 'unbekannt';
-  try {
-    const wurzel = path.resolve(__dirname, '..', '..', '..');
-    const mb = execFileSync('git', ['merge-base', 'origin/main', 'HEAD'], { cwd: wurzel, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
-    diff = execFileSync('git', ['diff', mb, '--', 'ziel/src/js/10-editor.js'], { cwd: wurzel, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
-  } catch (e) { diff = 'git nicht verfügbar: ' + e.message; }
-  t.pruefe('K10 git diff an 10-editor.js leer', diff === '', diff.slice(0, 200));
+  /* K10 «git diff an 10-editor.js leer» entfernt (A1a): Die Prüfung galt nur für den Ast von U2b und würde jedes spätere Paket rot machen, das 10-editor.js nach SPEC ändern muss. */
 
   /* ================= Hüllen: Kommentare und Schutz (Bedingung von A) ================= */
   await neuesDok(t, 'U2b Hüllen');
