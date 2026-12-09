@@ -148,7 +148,7 @@ Für jedes Teilpaket gilt der Etappe-4-Ablauf: Charakterisierungstests → Umset
   1. **Vorstudie:** Zeigen, dass ein Doppelklick auf den Text eines Kastens ein schreibbares Feld innerhalb des festen Blocks öffnet, ohne dass `10-editor.js` geändert werden muss und ohne dass Auswahl, Rückgängig oder Autosave stören. Geht das nicht, bricht C ab und meldet es (Frage 5, Rückfall: Dialog bleibt).
   2. **Kasten:** Doppelklick auf Titel oder Text eines Kastens schreibt **direkt auf der Seite**. Beim Verlassen des Felds (Klick daneben, Tab) gilt die Änderung als **ein** Rückgängig-Schritt, über denselben Weg wie der Dialog (`LW.aendern`, `59-kasten.js:309`). `Esc` bricht ab. Es bleiben nur `<b> <i> <u> <br>` (wie `rein()`).
   3. **Dialog bleibt** für alles andere (Art, Farbe, Einträge, Lösung): über Rechtsklick «… bearbeiten …» und `Enter` auf dem gewählten Kasten (0 Funktionsverlust). Die Lösung wird nie auf der Seite geschrieben (Lehrfassung nur im Dialog, Standard Lernende).
-  4. **Form:** Doppelklick auf eine Form mit Text-Fläche (nicht Linie/Pfeil) schreibt den Text direkt in der Form (reiner Text, einfarbig, wie `62-formen.js:1-4` beschreibt). `Esc` bricht ab, Verlassen übernimmt (ein Schritt). «Form bearbeiten …» im Kontextmenü öffnet den Dialog weiter. Linien und Pfeile öffnen beim Doppelklick weiter den Dialog.
+  4. **Form:** Doppelklick auf eine Form mit Text-Fläche (nicht Linie/Pfeil) schreibt den Text direkt in der Form (reiner Text, einfarbig, wie `62-formen.js:1-4` beschreibt). `Esc` bricht ab, Verlassen übernimmt (ein Schritt). «Form bearbeiten …» im Kontextmenü öffnet den Dialog weiter. Linien und Linien mit Pfeilspitze (ohne Textfläche) öffnen beim Doppelklick weiter den Dialog. **Entscheid des Auftraggebers (9.12.2026, «Jaaa»):** Massgebend ist die Textfläche; gefüllte Blockpfeile (z. B. `pfeil-rechts`) haben eine und werden direkt beschrieben.
   5. Keine Änderung der Exporte: Der geänderte Text steht in PDF, Word und PowerPoint wie ein über den Dialog geänderter.
   6. `IDEE-05` (Formen im Eigenschaften-Panel) ist **nicht** Teil dieses Pakets (Abschnitt 5).
 - **Ja/Nein-Prüfkriterien** (Browser-Test `test-u2b.js`):
@@ -159,7 +159,7 @@ Für jedes Teilpaket gilt der Etappe-4-Ablauf: Charakterisierungstests → Umset
   - [ ] Rechtsklick auf den Kasten → «… bearbeiten …» öffnet den Dialog wie vorher; `Enter` auf dem gewählten Kasten ebenso.
   - [ ] Ein Kasten mit Lösung `GEHEIM`: Die Seitenansicht im Modus «Lernende» zeigt «GEHEIM» weder vor noch nach der Inline-Änderung; PDF-Export der Lernendenfassung enthält «GEHEIM» nicht.
   - [ ] Doppelklick auf eine «Rechteck»-Form: Der Text ist direkt in der Form schreibbar; Eingabe «Hallo» und Verlassen setzt `rahmen.text === 'Hallo'` mit 1 Rückgängig-Schritt.
-  - [ ] Doppelklick auf einen Pfeil öffnet den Dialog «Form bearbeiten» wie vorher.
+  - [ ] Doppelklick auf eine Linie mit Pfeilspitze (ohne Textfläche) öffnet den Dialog «Form bearbeiten» wie vorher; Doppelklick auf einen gefüllten Blockpfeil (`pfeil-rechts`) macht dessen Text direkt schreibbar.
   - [ ] PDF-Export mit dem inline geänderten Kasten und der Form enthält beide neuen Texte (Textauszug des PDF, wie `test-export.js`).
   - [ ] Die Zahl der Schaltflächen im Band (`#lw-band button`) ist unverändert. `git diff` an `10-editor.js` ist leer (oder die Änderung ist im PR begründet und `A1a` danach gestellt).
 
