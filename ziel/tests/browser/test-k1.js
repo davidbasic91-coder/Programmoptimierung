@@ -90,6 +90,9 @@ H.fuehreAus(async t => {
     st.bloecke = [LW.neuerBlock('standard', 'A0' + LANG), k].concat([1, 2, 3, 4, 5].map(i => LW.neuerBlock('standard', 'A' + i + LANG)));
   }), LANG);
   await t.warte(() => LW.zustand.doc.seiten.length >= 3);
+  /* P1: warten, bis der Textfluss fertig ist (Seitenzahl 800 ms unverändert, nichts mehr geplant). Vorher stand hier nur «>= 3 Seiten»:
+     Die Seiten aus dem Teil BUG-01 waren dann oft noch da (gemessen vor P1: 1 von 3 Läufen rot, Editor 6 Seiten, PDF 4). */
+  await t.warte(() => { const n = LW.zustand.doc.seiten.length; if (window.__k1n !== n) { window.__k1n = n; window.__k1t = performance.now(); return false; } return !LW.fluss.beschaeftigt() && performance.now() - window.__k1t > 800; }, null, 60000);
   const editorSeiten = await t.lw(() => LW.zustand.doc.seiten.length);
   const fassungen = {};
   for (const w of ['alle', 'lehr', 'lern']) {

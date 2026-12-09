@@ -9,8 +9,49 @@
 
   /* ---------- Ereignisse ---------- */
   var hoerer = {};
-  LW.an = function (name, fn) { (hoerer[name] = hoerer[name] || []).push(fn); };
-  LW.anZuerst = function (name, fn) { (hoerer[name] = hoerer[name] || []).unshift(fn); };   // vor allen anderen Hörern (z. B. Zwischenspeicher verwerfen)
+  /* P1 (PERF-07/ARCH-04): LW.an und LW.anZuerst geben eine Abmeldefunktion zurück. Sie nimmt genau diese Anmeldung wieder weg
+     (mehrfaches Aufrufen schadet nicht). Wer Hörer für einen Dialog anmeldet, meldet sie beim Schliessen damit ab. */
+  function abmelder(name, fn) {
+    var weg = false;
+    return function () {
+      if (weg) return; weg = true;
+      var l = hoerer[name], i = l ? l.indexOf(fn) : -1;
+      if (i >= 0) l.splice(i, 1);
+    };
+  }
+  LW.an = function (name, fn) { (hoerer[name] = hoerer[name] || []).push(fn); return abmelder(name, fn); };
+  LW.anZuerst = function (name, fn) { (hoerer[name] = hoerer[name] || []).unshift(fn); return abmelder(name, fn); };   // vor allen anderen Hörern (z. B. Zwischenspeicher verwerfen)
+  LW.hoererZahl = function (name) { return (hoerer[name] || []).length; };   // für Prüfungen (Lecks)
+
+  /* P1 (PERF-07): Ein gemeinsamer MutationObserver auf #lw-seiten (childList, subtree) statt einem je Modul (72-uebergaenge, 73-animationen,
+     77-aufnahme). Jeder Hörer bekommt dieselbe Liste der Änderungen wie bisher sein eigener Beobachter. 97-schutz.js behält seinen eigenen:
+     Er verwirft mit takeRecords() die Änderungen, die er selbst macht; bei einem gemeinsamen Beobachter gingen sie auch den anderen verloren.
+     Rückgabe false: kein
+     #lw-seiten oder kein MutationObserver (dann wie bisher nichts beobachten). LW.seitenBeobachter.hoerer: Zahl der Hörer (für Prüfungen). */
+  var seitenBeob = null, seitenHoerer = [];
+  LW.beobachteSeiten = function (fn) {
+    if (typeof document === 'undefined' || typeof MutationObserver !== 'function') return false;
+    if (!seitenBeob) {
+      var b = document.getElementById('lw-seiten'); if (!b) return false;
+      seitenBeob = new MutationObserver(function (liste) {
+        seitenHoerer.slice().forEach(function (f) { try { f(liste); } catch (e) { console.error('LW Seiten-Beobachter', e); } });
+      });
+      seitenBeob.observe(b, { childList: true, subtree: true });
+    }
+    seitenHoerer.push(fn);
+    LW.seitenBeobachter.hoerer = seitenHoerer.length;
+    return true;
+  };
+  LW.seitenBeobachter = { hoerer: 0 };
+  /* Betrifft eine der Änderungen die Seiten selbst (Seite kam, ging oder wurde ersetzt; ein direktes Kind einer Seite kam oder ging)?
+     Getipptes und alles andere in den Rahmen nicht. Für Zeichen, die direkt an der Seite hängen. */
+  LW.seitenEbene = function (liste) {
+    for (var i = 0; i < liste.length; i++) {
+      var t = liste[i].target;
+      if (t && t.nodeType === 1 && (t.id === 'lw-seiten' || t.classList.contains('lw-seite'))) return true;
+    }
+    return false;
+  };
   LW.melde = function (name, daten) {
     (hoerer[name] || []).slice().forEach(function (fn) {
       try { fn(daten); } catch (e) { console.error('LW Ereignis ' + name, e); }
@@ -358,15 +399,29 @@
   };
 
   /* ---------- Dokument-Zugriff ---------- */
+  /* P1 (PERF-07): Merkzettel id -> Stelle in doc.seiten statt bei jedem Aufruf über alle Seiten zu laufen. Jeder Treffer wird geprüft
+     (an der gemerkten Stelle steht eine Seite mit dieser id); sonst wird der Zettel einmal neu gelesen. Kein Abmelden nötig. */
+  var seitenOrt = { seiten: null, karte: null };
+  function seitenIndex(d, id) {
+    var o = seitenOrt, i;
+    if (o.seiten === d.seiten) { i = o.karte[id]; if (i !== undefined && d.seiten[i] && d.seiten[i].id === id) return i; }
+    var k = Object.create(null);
+    for (i = 0; i < d.seiten.length; i++) if (d.seiten[i] && !(d.seiten[i].id in k)) k[d.seiten[i].id] = i;
+    seitenOrt = { seiten: d.seiten, karte: k };
+    i = k[id];
+    if (i !== undefined && d.seiten[i].id === id) return i;
+    if (i === undefined && typeof id === 'string') return -1;
+    for (i = 0; i < d.seiten.length; i++) if (d.seiten[i].id === id) return i;   // Kennung kein Text (z. B. Zahl): genau wie bisher vergleichen
+    return -1;
+  }
   LW.seite = function (id) {
     var d = LW.zustand.doc; if (!d) return null;
-    for (var i = 0; i < d.seiten.length; i++) if (d.seiten[i].id === id) return d.seiten[i];
-    return null;
+    var i = seitenIndex(d, id);
+    return i < 0 ? null : d.seiten[i];
   };
   LW.seitenNr = function (id) {
     var d = LW.zustand.doc; if (!d) return -1;
-    for (var i = 0; i < d.seiten.length; i++) if (d.seiten[i].id === id) return i;
-    return -1;
+    return seitenIndex(d, id);
   };
   /* A3 (Vorschau): Merkzettel id -> Fundort. Früher lief jeder Aufruf über alle Seiten und Rahmen; bei Flussrahmen rechnet jeder Zugriff
      auf rahmen.bloecke den Anteil neu (06b-story.js), dadurch wuchs ein Aufruf quadratisch mit der Seitenzahl (gemessen 21 ms bei 150 Seiten).
@@ -670,7 +725,7 @@
     doc.geaendert = LW.jetzt();
     var zeichnen = geaendert.slice();   // Seiten mit Rahmen einer geänderten Story neu zeichnen
     if (stGeaendert.length && LW.story) LW.story.seitenVon(doc, stGeaendert).forEach(function (id) { if (zeichnen.indexOf(id) < 0) zeichnen.push(id); });
-    LW.melde('doc-geaendert', { seitenIds: zeichnen, kopf: kopfAnders, titel: titel, ohneRendern: !!opt.ohneRendern, seitenGeaendert: geaendert, storiesGeaendert: stGeaendert });
+    LW.melde('doc-geaendert', { seitenIds: zeichnen, kopf: kopfAnders, titel: titel, ohneRendern: !!opt.ohneRendern, tippen: !!opt.tippen, seitenGeaendert: geaendert, storiesGeaendert: stGeaendert });
     meldeVerlauf();
     return true;
   };

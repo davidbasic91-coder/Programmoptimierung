@@ -267,6 +267,7 @@
   E.zeichne = function () {
     var b = seitenBehaelter(); if (!b) return;
     b.textContent = '';
+    E.auswahlVergessen();   // P1: Blöcke neu, gemerkte Auswahl gilt nicht mehr
     nummernSig = null; schmuckSig = null; ueberlaufMerk = {};   // alles wird neu gezeichnet: Gemerktes gilt nicht mehr
     var doc = LW.zustand.doc;
     setzeVorlagenCss();
@@ -283,6 +284,7 @@
   function zeichneSeiteNeu(id) {
     if (gezeigt && gezeigt !== LW.zustand.doc) { E.zeichne(); return; }   // gefilterte Sicht: ganz neu
     var alt = E.seiteEl(id), s = LW.seite(id);
+    E.auswahlVergessen();   // P1: Blöcke dieser Seite neu
     if (!s) { if (alt) alt.remove(); return; }
     var neu = E.rendereSeite(s, { bearbeitbar: bearbeitbar() });
     if (alt) alt.replaceWith(neu); else E.zeichne();
@@ -363,33 +365,69 @@
     bandMerk = m;
     return ok;
   };
-  /* Auswahl für Module */
+  /* Auswahl für Module.
+     P1 (PERF-21): Das Band fragt E.auswahl() bei jedem Auffrischen für jeden Befehl ab (gemessen: 166 Aufrufe je Tastendruck). Darum wird
+     das Ergebnis je Auswahl einmal berechnet und gemerkt. Es gilt, solange dieselben Grenzpunkte gewählt sind (Knoten und Versatz von Anfang
+     und Ende: Jede Auswahländerung ändert sie, darum braucht es dafür keinen eigenen selectionchange-Hörer, der beim Tippen ein zweites Mal
+     rechnen liesse), der Rahmen noch im Dokument steht und der Stand (auswahlStand) gleich ist. Der Stand wechselt bei Eingabe, doc-geladen,
+     doc-geaendert (ausser dem reinen Übernehmen des Getippten, das das DOM nicht ändert), Neuzeichnen einer Seite und wenn der Textfluss
+     Fortsetzungen zeichnet (E.auswahlVergessen).
+     Zurück kommt jedes Mal ein neues Objekt mit der echten Range der Auswahl (wie bisher), nur die abgeleiteten Werte stammen aus dem Merker.
+     E.auswahlBerechnungen zählt die echten Berechnungen (für Prüfungen). Rückweg: LW.editor.auswahlMerken = false. */
+  var auswahlStand = 0, auswahlMerk = null;
+  E.auswahlBerechnungen = 0;
+  E.auswahlMerken = true;
+  E.auswahlVergessen = function () { auswahlStand++; auswahlMerk = null; };
+  LW.an('doc-geladen', E.auswahlVergessen);
+  LW.an('doc-geaendert', function (d) { if (!(d && d.ohneRendern && d.tippen)) E.auswahlVergessen(); });
+  /* Kind des Rahmens, in dem der Grenzpunkt (knoten, versatz) liegt oder das gleich danach beginnt */
+  function kindImRahmen(rEl, knoten, versatz) {
+    if (knoten === rEl) return rEl.childNodes[versatz] || null;
+    var k = knoten;
+    while (k && k.parentNode !== rEl) k = k.parentNode;
+    return k || null;
+  }
   E.auswahl = function () {
     var sel = window.getSelection(), leer = { seitenId: LW.zustand.seitenId, rahmenId: null, blockIds: [], range: null, text: '', inTabelle: null };
-    var r = sel.rangeCount ? sel.getRangeAt(0) : null;
+    var r = sel.rangeCount ? sel.getRangeAt(0) : null, ausMerk = false;
     if (bandMerk && !(r && rahmenElVon(r.startContainer))) {   // M-06: Auswahl ausserhalb des Texts (Feld im Band): die gemerkte Markierung gilt weiter
       var pa = punktAus(bandMerk.a), pb = punktAus(bandMerk.b), rm = pa && pb ? document.createRange() : null;
-      try { if (rm) { rm.setStart(pa[0], pa[1]); rm.setEnd(pb[0], pb[1]); r = rm; } } catch (e) { /* Markierung nicht mehr im Text */ }
+      try { if (rm) { rm.setStart(pa[0], pa[1]); rm.setEnd(pb[0], pb[1]); r = rm; ausMerk = true; } } catch (e) { /* Markierung nicht mehr im Text */ }
     }
     if (!r) return leer;
+    var m = auswahlMerk;
+    if (E.auswahlMerken && m && m.stand === auswahlStand && m.band === (ausMerk ? bandMerk : null) && m.seite === LW.zustand.seitenId &&
+        m.sc === r.startContainer && m.so === r.startOffset && m.ec === r.endContainer && m.eo === r.endOffset &&
+        (!m.rEl || (m.rEl.isConnected && m.rEl.contains(r.startContainer)))) {
+      if (!m.rEl) return leer;
+      return { seitenId: m.seitenId, rahmenId: m.rahmenId, blockIds: m.blockIds.slice(), range: r, text: m.text, inTabelle: m.inTabelle, rahmenEl: m.rEl };
+    }
+    E.auswahlBerechnungen++;
+    auswahlMerk = { stand: auswahlStand, band: ausMerk ? bandMerk : null, seite: LW.zustand.seitenId, sc: r.startContainer, so: r.startOffset, ec: r.endContainer, eo: r.endOffset, rEl: null };
     var rEl = rahmenElVon(r.startContainer);
     if (!rEl || !seitenBehaelter() || !seitenBehaelter().contains(rEl)) return leer;
     var ids = [];
-    Array.prototype.forEach.call(rEl.children, function (c) {
-      if (!c.hasAttribute('data-block') || !r.intersectsNode(c)) return;
+    /* Nur die Kinder ab dem Anfang der Range prüfen (bisher alle Kinder des Rahmens mit intersectsNode; im 50-Seiten-Fluss der grösste Teil
+       der Tippzeit). Die Kinder, die eine Range schneidet, liegen lückenlos hintereinander und beginnen beim Kind mit dem Anfangspunkt
+       (schneidet es die Range nicht, ist sie leer an einer Grenze zwischen zwei Kindern und schneidet keines). Das erste Kind, das sie nicht
+       schneidet, beendet die Suche. Prüfung und Regel je Kind wie bisher. */
+    for (var c = kindImRahmen(rEl, r.startContainer, r.startOffset); c && r.intersectsNode(c); c = c.nextSibling) {
+      if (c.nodeType !== 1 || !c.hasAttribute('data-block')) continue;
       if (!r.collapsed && ids.length) {   // Markierung endet genau am Anfang dieses Blocks (z. B. Dreifachklick): Er gehört nicht dazu
         var rc = document.createRange(); rc.selectNodeContents(c);
-        if (r.compareBoundaryPoints(Range.START_TO_END, rc) <= 0) return;
+        if (r.compareBoundaryPoints(Range.START_TO_END, rc) <= 0) continue;
       }
       ids.push(c.getAttribute('data-block'));
-    });
+    }
     if (r.collapsed) { var b0 = blockElVon(r.startContainer); ids = b0 ? [b0.getAttribute('data-block')] : ids; }
     var inTab = null, bEl = blockElVon(r.startContainer);
     if (bEl && bEl.tagName === 'TABLE') {
-      var c = (r.startContainer.nodeType === 3 ? r.startContainer.parentNode : r.startContainer).closest('td,th');
-      if (c) inTab = { blockId: bEl.getAttribute('data-block'), zeile: c.parentNode.rowIndex, spalte: c.cellIndex, zelle: c };
+      var zc = (r.startContainer.nodeType === 3 ? r.startContainer.parentNode : r.startContainer).closest('td,th');
+      if (zc) inTab = { blockId: bEl.getAttribute('data-block'), zeile: zc.parentNode.rowIndex, spalte: zc.cellIndex, zelle: zc };
     }
-    return { seitenId: rEl.parentNode.getAttribute('data-seite'), rahmenId: rEl.getAttribute('data-rahmen'), blockIds: ids, range: r, text: r.collapsed ? '' : r.toString(), inTabelle: inTab, rahmenEl: rEl };
+    var aus = { seitenId: rEl.parentNode.getAttribute('data-seite'), rahmenId: rEl.getAttribute('data-rahmen'), blockIds: ids, range: r, text: r.collapsed ? '' : r.toString(), inTabelle: inTab, rahmenEl: rEl };
+    auswahlMerk.rEl = rEl; auswahlMerk.seitenId = aus.seitenId; auswahlMerk.rahmenId = aus.rahmenId; auswahlMerk.blockIds = ids.slice(); auswahlMerk.text = aus.text; auswahlMerk.inTabelle = inTab;
+    return aus;
   };
 
   /* ---------- DOM -> Modell ---------- */
@@ -1000,6 +1038,7 @@
     var seitenId = rEl.parentNode.getAttribute('data-seite');
     schmutzig[seitenId] = true;
     LW.zustand.seitenId = seitenId;
+    E.auswahlVergessen();   // P1: Eingabe kann Blöcke anlegen oder entfernen
     nummeriereDom(rEl); setzeLeer(rEl);
     LW.melde('tippt', { seitenId: seitenId });
     if (komponiert) return;
@@ -1232,10 +1271,14 @@
     var nurSeiten = !d.kopf && Array.isArray(d.seitenIds) ? d.seitenIds : null;   // sonst alles
     if (d.ohneRendern) { planeUeberlauf(nurSeiten); return; }
     var m = E.merkeAuswahl(), fl = document.getElementById('lw-arbeitsflaeche'), oben = fl ? fl.scrollTop : 0;
+    /* P1 (BUG-25): Steht der Fokus auf einem Knopf der Statusleiste, holt das Wiederherstellen der Auswahl ihn sonst in den Text.
+       Nur dort: Ein Klick im Band oder in einer Leiste soll den Fokus wie bisher in den Text zurückgeben (Band mit Tastatur: 14-band.js mitFokus). */
+    var fokus = document.activeElement, fokusHalten = fokus && fokus.closest && fokus.closest('#lw-status') ? fokus : null;
     if (d.kopf || !d.seitenIds) { E.zeichne(); if (fl) fl.scrollTop = oben; }
     else d.seitenIds.forEach(zeichneSeiteNeu);
     setzeVorlagenCss();
     if (!(d.marke && E.setzeAuswahl(d.marke))) E.setzeAuswahl(m);
+    if (fokusHalten && fokusHalten.isConnected && document.activeElement !== fokusHalten) fokusHalten.focus({ preventScroll: true });
     planeUeberlauf(nurSeiten);
     if (d.kopf || !d.seitenIds) folgeBreite();   // neues Format: Das Blatt passt sich wieder an die Breite an
   });

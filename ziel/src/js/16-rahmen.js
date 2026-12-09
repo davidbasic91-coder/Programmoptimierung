@@ -87,9 +87,14 @@
     var nr = LW.seitenNr(LW.zustand.seitenId) + 1;
     return (doc.art === 'praesentation' ? 'Folie ' : 'Seite ') + (nr > 0 ? nr : 'wird berechnet');   // A6
   }
+  /* P1 (BUG-25/PERF-05): Stand, zu dem der Pfad zuletzt gezeichnet wurde. Ändert sich nur der Inhalt (Tippen), bleibt der Pfad stehen
+     (und mit ihm der Fokus); nur die Seitenzahl folgt (zeichnePfadSeite). */
+  var pfadSig = null;
+  function pfadStand() { var d = LW.zustand.doc; return [LW.zustand.ansicht, d ? d.id : '', d ? d.titel : '', d ? d.art : ''].join('\u0001'); }
   function zeichnePfad() {
     var pfad = document.getElementById('lw-pfad'); if (!pfad) return;
     var a = LW.zustand.ansicht, doc = LW.zustand.doc;
+    pfadSig = pfadStand();
     var hatte = document.activeElement && pfad.contains(document.activeElement) ? document.activeElement.getAttribute('data-pfad') : null;
     pfad.textContent = '';
     var namen = { bibliothek: 'Bibliothek', editor: 'Editor', funktionen: 'Funktionsverzeichnis', export: 'Export' };
@@ -597,7 +602,7 @@
       if (LW.story && LW.story.probeLaeuft && LW.story.probeLaeuft()) { speicherTimer = setTimeout(autoSpeichern, 500); return; }   // K1 (BUG-06): nie den Stand mitten in der Probe speichern
       if (LW.zustand.speicher !== 'konflikt') jetztSpeichern();
     }, 1500);
-    if (LW.zustand.ansicht !== 'bibliothek') zeichnePfad();   // Titel und Seitenzahl; die Knöpfe bleiben stehen
+    if (LW.zustand.ansicht !== 'bibliothek') { if (pfadStand() !== pfadSig) zeichnePfad(); else zeichnePfadSeite(); }   // Titel und Seitenzahl; die Knöpfe bleiben stehen (P1: neu gezeichnet nur bei anderem Titel)
   });
   LW.an('tippt', function () { if (LW.zustand.speicher === 'gespeichert') setzeSpeicher('offen'); });
   /* Original-1:1-Dossier (35-htmldossier.js): hat keinen Kern-Speicherlauf, meldet nur seinen Stand. Die Statuszeile folgt ihm; gespeichert wird dort nur über D.speichern. */

@@ -26,14 +26,11 @@
     if (E && E.zoomGleiten) E.zoomGleiten(z);
   }
 
-  function baueAnsichtKnoepfe() {
-    if (!ansichtBox) return;
-    ansichtBox.textContent = '';
-    var doc = LW.zustand.doc;
-    var pres = !!(doc && doc.art === 'praesentation');
-    var lern = LW.zustand.modus === 'lernende';
-
-    var liste = pres ? [
+  /* P1 (BUG-25/PERF-05): Die Ansichtsknöpfe entstehen nur einmal je Satz (Präsentation oder Dokument). Bei jedem Anlass (Tippen,
+     Auswahlwechsel …) werden nur ihre Merkmale nachgeführt; so bleibt ein Knopf mit dem Fokus derselbe Knopf und behält den Fokus. */
+  var ansichtSatz = null;
+  function ansichtListe(pres, lern) {
+    return pres ? [
       { sym: 'folie', titel: 'Normalansicht', aktiv: !lern, gedrueckt: !lern, aktion: function () { if (LW.setzeModus) LW.setzeModus('bearbeiten'); } },
       { sym: 'sortieren', titel: 'Foliensortierung', befehl: 'seiten.sortieren' },
       { sym: 'abspielen', titel: 'Bildschirmpräsentation starten', befehl: 'schau.start' }
@@ -42,36 +39,49 @@
       { sym: 'sortieren', titel: 'Seiten sortieren', befehl: 'seiten.sortieren' },
       { sym: 'gliederung', titel: 'Navigationsbereich', befehl: 'navigation.zeigen' }
     ];
+  }
+  function setzeMerkmal(e, n, w) { if (w == null) { if (e.hasAttribute(n)) e.removeAttribute(n); } else if (e.getAttribute(n) !== w) e.setAttribute(n, w); }
 
-    liste.forEach(function (a) {
-      var b = el('button', {
-        type: 'button',
-        class: 'lw-st-btn lw-st-ansicht-btn lw-w',
-        'aria-label': a.titel,
-        'data-tipp': a.titel,
-        'data-tipp-lage': 'oben'
-      }, [ui.sym(a.sym)]);
-      if (a.gedrueckt != null) b.setAttribute('aria-pressed', a.gedrueckt ? 'true' : 'false');
-      else if (a.befehl && LW.befehle[a.befehl] && LW.befehle[a.befehl].gedrueckt) {
-        b.setAttribute('aria-pressed', LW.befehle[a.befehl].gedrueckt() ? 'true' : 'false');
-      }
-      var gesperrt = false;
+  function baueAnsichtKnoepfe() {
+    if (!ansichtBox) return;
+    var doc = LW.zustand.doc;
+    var pres = !!(doc && doc.art === 'praesentation');
+    var lern = LW.zustand.modus === 'lernende';
+    var liste = ansichtListe(pres, lern), satz = pres ? 'praesentation' : 'dokument';
+
+    if (ansichtSatz !== satz || ansichtBox.children.length !== liste.length) {
+      ansichtBox.textContent = '';
+      ansichtSatz = satz;
+      liste.forEach(function (a) {
+        var b = el('button', {
+          type: 'button',
+          class: 'lw-st-btn lw-st-ansicht-btn lw-w',
+          'aria-label': a.titel,
+          'data-tipp': a.titel,
+          'data-tipp-lage': 'oben'
+        }, [ui.sym(a.sym)]);
+        b.addEventListener('mousedown', function (e) { e.preventDefault(); });
+        b.addEventListener('click', function () {
+          if (a.befehl) LW.fuehreAus(a.befehl);
+          else if (a.aktion) a.aktion();
+          aktualisiere();
+        });
+        ansichtBox.appendChild(b);
+      });
+    }
+
+    liste.forEach(function (a, i) {
+      var b = ansichtBox.children[i], gedrueckt = null, tipp = a.titel, gesperrt = false;
+      if (a.gedrueckt != null) gedrueckt = a.gedrueckt ? 'true' : 'false';
+      else if (a.befehl && LW.befehle[a.befehl] && LW.befehle[a.befehl].gedrueckt) gedrueckt = LW.befehle[a.befehl].gedrueckt() ? 'true' : 'false';
       if (a.befehl && LW.befehlAktiv) {
         var r = LW.befehlAktiv(a.befehl);
-        if (r !== true) {
-          gesperrt = true;
-          b.setAttribute('aria-disabled', 'true');
-          if (typeof r === 'string') b.setAttribute('data-tipp', a.titel + ' · ' + r);
-        }
+        if (r !== true) { gesperrt = true; if (typeof r === 'string') tipp = a.titel + ' · ' + r; }
       }
-      b.addEventListener('mousedown', function (e) { e.preventDefault(); });
-      b.addEventListener('click', function () {
-        if (a.befehl) LW.fuehreAus(a.befehl);
-        else if (a.aktion) a.aktion();
-        aktualisiere();
-      });
-      if (!gesperrt) b.removeAttribute('aria-disabled');
-      ansichtBox.appendChild(b);
+      setzeMerkmal(b, 'aria-label', a.titel);
+      setzeMerkmal(b, 'data-tipp', tipp);
+      setzeMerkmal(b, 'aria-pressed', gedrueckt);
+      setzeMerkmal(b, 'aria-disabled', gesperrt ? 'true' : null);
     });
   }
 

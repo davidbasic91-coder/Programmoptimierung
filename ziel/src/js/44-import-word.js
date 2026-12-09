@@ -1331,9 +1331,9 @@
   function flussAbwarten(maxMs) {
     return new Promise(function (ok) {
       var t0 = Date.now(), letzt = 0, aktiv = true;
-      LW.an('fluss-fertig', function () { if (aktiv) letzt = Date.now(); });
+      var abmelden = LW.an('fluss-fertig', function () { if (aktiv) letzt = Date.now(); });   // P1 (PERF-07): nach dem Warten wieder abmelden
       var iv = setInterval(function () {
-        if ((letzt && Date.now() - letzt > 700) || Date.now() - t0 > maxMs) { aktiv = false; clearInterval(iv); ok(!!letzt); }
+        if ((letzt && Date.now() - letzt > 700) || Date.now() - t0 > maxMs) { aktiv = false; abmelden(); clearInterval(iv); ok(!!letzt); }
       }, 150);
     });
   }
