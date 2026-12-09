@@ -45,7 +45,7 @@ Der Auftrag lautet Gesamtcheck. Jeder Prüfer deckt seine Dimension über den **
 ## Projekt
 - Quelle: `ziel/src/js/*.js` und `ziel/src/css/*.css`, Reihenfolge in `ziel/src/REIHENFOLGE.json`.
 - Soll-Zustand: `ziel/soll/`. Bisheriger Stand zum Nachschlagen: `ziel/referenz/`.
-- Nichts installieren und nichts herunterladen ohne Rückfrage.
+- Nichts installieren und nichts herunterladen ohne Rückfrage. **Ausnahme (Freigabe des Auftraggebers, 9.12.2026):** Playwright für Browser-Tests, nur unter `ziel/tests/`.
 - Auf dem Mac des Auftraggebers liegt das GitHub-Werkzeug unter `~/.local/bin/gh` (nicht im PATH). Mit vollem Pfad aufrufen.
 - Fremdcode in `ziel/original/lib/` ist nicht Prüfgegenstand.
 - Endgültiges Löschen nur nach ausdrücklicher Bestätigung.

@@ -132,7 +132,7 @@ Setup, Zusammenführung und Pull Requests übernimmt der Orchestrator selbst. Co
   - Grössen-Check: Dateianzahl, Zeilen, Stack. Bei sehr kleinem Projekt (unter ca. 1 500 Zeilen) können Prüfer gebündelt werden.
 - **Ergebnis:** `CLAUDE.md`, `docs/etappe-1-karte.md`, `docs/etappe-1-baseline.md`.
 - **A dokumentiert zusätzlich [Review B]:** Welche globalen Symbole die Bibliotheken in `ziel/original/lib/` zur Laufzeit bereitstellen, damit #6 und #7 keine falschen «undefiniert»-Funde melden. Dazu legt A eine **Ersatzprüfung für #15** fest, die in `ziel/` läuft (`bauen.py`, `node --check`, Browser-Rauchtest).
-- **Tor 1 (Nutzer):** Der Nutzer bestätigt Karte und Ziele, bevor die Prüfer in Etappe 2 starten. Das ist kurz und verhindert Prüfung am Ziel vorbei. **Mit entschieden wird: Browser-Tests mit Playwright unter `ziel/tests/`** (Vorschlag C). Es gibt in `ziel/` noch kein Testgerüst. Installiert wird erst nach dem OK des Nutzers.
+- **Tor 1 (Nutzer):** Der Nutzer bestätigt Karte und Ziele, bevor die Prüfer in Etappe 2 starten. Das ist kurz und verhindert Prüfung am Ziel vorbei. **Mit entschieden wird: Browser-Tests mit Playwright unter `ziel/tests/`** (Vorschlag C). Es gibt in `ziel/` noch kein Testgerüst. **Vorab freigegeben vom Nutzer am 9.12.2026:** C darf Playwright für Browser-Tests unter `ziel/tests/` installieren und nutzen (Abhängigkeiten nur dort, `node_modules/` nicht einchecken). Die Bestätigung der Karte bei Tor 1 bleibt beim Nutzer.
 
 ### Etappe 2: Analysieren (A und B parallel, dann Gegenprüfung)
 - **Ziele:** Bugs, Sicherheit, Architektur, Testlücken, Performance finden. Funde gegenprüfen.
@@ -270,7 +270,7 @@ Jede Übergabe wird als **GitHub-Issue** angelegt («Ü3a: Funde Bugs/Architektu
 | Feste Dateinamen | B: 3.4 | Etappen und Übergabetabelle |
 | Bibliotheken und `bloecke-grundwert.txt` nach `ziel/` | C: Abschnitt 4, B: 4 | **Übernommen auf Wunsch des Nutzers.** Lizenzhinweise in `ziel/original/lib/LIZENZEN.md`. Schriften bleiben draussen |
 | #9 bei Ü3a vor Ü5 | C, Nutzer bestätigt | Übernommen, Bedingungen in der Übergabetabelle |
-| Playwright-Testgerüst | C | Entscheidung bei Tor 1, nichts wird vorher installiert |
+| Playwright-Testgerüst | C | **Freigegeben vom Nutzer am 9.12.2026**, Installation unter `ziel/tests/` |
 | Neuer Prüfer #17 (Soll-Ist, UX/UI), Präfixe `UX-`, `SOLL-` | B: 1.1 | Übernommen |
 | B darf Prüfumfang nach Modulgruppen schneiden | B: 1.2 | Übernommen |
 | Signale pro Paket über den PR, Integrations-Branch, Issue Ü5 durch B | C: 3, B: 3 | Übernommen |
