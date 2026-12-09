@@ -7,6 +7,7 @@
    - UX-11: «Neues Dokument» hat nur noch die Arten «Dokument (A4)» und «Präsentation (16:9)».
    Proben: Word und PowerPoint aus proben/erzeuge.js (wie test-import.js), proben/einfach.html, proben/lernpfad-klein.html,
    PDFs aus pdf-lib mit Standardschrift (wie pruef-u1b.js), eine Projektdatei aus einem neuen Dokument, eine .txt.
+   Die Charakterisierung (Commit 6e61829) hatte 24 Prüfungen als t.bekannt; seit der Umsetzung sind alle t.pruefe.
    Aufruf (in ziel/tests): node browser/test-u1c.js */
 'use strict';
 const H = require('../hilfen'), fs = require('fs'), path = require('path');
@@ -114,8 +115,8 @@ H.fuehreAus(async t => {
   /* ---------- 1: «Datei übernehmen» ohne Menü, Wähler mit allen Endungen ---------- */
   let w = await waehler(t);
   const toks = w.accept.toLowerCase().split(',').map(s => s.trim());
-  t.bekannt('UX-02b', 'Klick auf «Datei übernehmen» öffnet direkt einen Dateiwähler, kein Menü', !!w.fc && w.menue === 0, { waehler: !!w.fc, menue: w.menue });
-  t.bekannt('UX-02b', 'Wähler: accept enthält .docx .pptx .html .pdf .json', ['.docx', '.pptx', '.html', '.pdf', '.json'].every(e => toks.includes(e)), w.accept);
+  t.pruefe('UX-02b: Klick auf «Datei übernehmen» öffnet direkt einen Dateiwähler, kein Menü', !!w.fc && w.menue === 0, { waehler: !!w.fc, menue: w.menue });
+  t.pruefe('UX-02b: Wähler: accept enthält .docx .pptx .html .pdf .json', ['.docx', '.pptx', '.html', '.pdf', '.json'].every(e => toks.includes(e)), w.accept);
 
   /* ---------- 2: über den Wähler: .docx, .pptx, Projektdatei, .pdf ---------- */
   async function ueberWaehler(datei) {
@@ -129,22 +130,22 @@ H.fuehreAus(async t => {
   let r = await ueberWaehler(P.docx), n, i;
   n = r.ok && await wartePlus(t, r.vor.length) ? await neue(t, r.vor) : [];
   i = n.length === 1 ? await info(t, n[0].id, 'Erster Absatz der Word-Probe.') : null;
-  t.bekannt('UX-02b', 'Wähler .docx: 1 Dokument mehr, Art Dokument, Text da', !!i && i.art === 'dokument' && i.text, i);
+  t.pruefe('UX-02b: Wähler .docx: 1 Dokument mehr, Art Dokument, Text da', !!i && i.art === 'dokument' && i.text, i);
   const docxWahl = i;
   if (r.ok) await t.warte(() => document.querySelector('.lw-wi-bericht'), null, 30000).catch(() => {});   // Bericht abwarten, dann schliesst zurBibliothek ihn
   r = await ueberWaehler(P.pptx);
   n = r.ok && await wartePlus(t, r.vor.length) ? await neue(t, r.vor) : [];
   i = n.length === 1 ? await info(t, n[0].id, 'Probe Folie eins') : null;
-  t.bekannt('UX-02b', 'Wähler .pptx: 1 Präsentation mehr', !!i && i.art === 'praesentation' && i.text, i);
+  t.pruefe('UX-02b: Wähler .pptx: 1 Präsentation mehr', !!i && i.art === 'praesentation' && i.text, i);
   if (r.ok) await toastDa(t, /PowerPoint-Datei übernommen/, 30000);
   r = await ueberWaehler(P.projekt);
   n = r.ok && await wartePlus(t, r.vor.length) ? await neue(t, r.vor) : [];
-  t.bekannt('UX-02b', 'Wähler Projektdatei: lädt als neues Dokument mit dem Titel der Probe', n.length === 1 && n[0].titel === PROJEKT_TITEL && n[0].art === 'dokument', n);
+  t.pruefe('UX-02b: Wähler Projektdatei: lädt als neues Dokument mit dem Titel der Probe', n.length === 1 && n[0].titel === PROJEKT_TITEL && n[0].art === 'dokument', n);
   if (r.ok) await toastDa(t, /Projektdatei übernommen/, 30000);
   r = await ueberWaehler(P.pdfA);
   const pdfOffen = r.ok && await t.warte(() => { const z = LW.pdfwerkstatt.zustand && LW.pdfwerkstatt.zustand(); return !!(z && z.dateien.length >= 1 && document.querySelector('.lw-pw')); }, null, 30000).then(() => true, () => false);
   const wl = await werkstatt(t);
-  t.bekannt('UX-02b', 'Wähler .pdf: PDF-Werkstatt offen, die Datei in der Liste', pdfOffen && !!wl && wl.includes('Alpha.pdf'), wl);
+  t.pruefe('UX-02b: Wähler .pdf: PDF-Werkstatt offen, die Datei in der Liste', pdfOffen && !!wl && wl.includes('Alpha.pdf'), wl);
   t.pruefe('Wähler .pdf: kein Dokument angelegt', (await liste(t)).length === r.vor.length);
 
   /* ---------- 3: Lernpfad-HTML ohne 5-Knöpfe-Dialog, gewöhnliches HTML wie vor dem Paket ---------- */
@@ -155,7 +156,7 @@ H.fuehreAus(async t => {
   n = await neue(t, r.vor);
   i = n.length === 1 ? await info(t, n[0].id, 'Lernpfad') : null;
   const dlg = await t.lw(() => window.__u1cDlg.length);
-  t.bekannt('UX-02b', 'Wähler Lernpfad-HTML: kein Dialog mit Modus-Knöpfen, 1 Dokument «Frei gestalten» (herkunft lernpfad-frei)', frei && dlg === 0 && !!i && i.herkunft === 'lernpfad-frei' && !i.lernpfad, { frei, dlg, i });
+  t.pruefe('UX-02b: Wähler Lernpfad-HTML: kein Dialog mit Modus-Knöpfen, 1 Dokument «Frei gestalten» (herkunft lernpfad-frei)', frei && dlg === 0 && !!i && i.herkunft === 'lernpfad-frei' && !i.lernpfad, { frei, dlg, i });
   // gewöhnliches HTML: Referenz über den unveränderten Befehl import.html, dann über den Wähler
   await zurBibliothek(t);
   let vor = await liste(t);
@@ -168,7 +169,7 @@ H.fuehreAus(async t => {
   n = r.ok && await wartePlus(t, r.vor.length) ? await neue(t, r.vor) : [];
   i = n.length === 1 ? await info(t, n[0].id, 'Probe Überschrift HTML') : null;
   t.pruefe('Referenz import.html: gewöhnliches HTML ergibt ein Dokument mit dem Text', !!refInfo && refInfo.art === 'dokument' && refInfo.text, refInfo);
-  t.bekannt('UX-02b', 'Wähler gewöhnliches HTML: gleiche Art, gleicher Titel, gleiche Seitenzahl wie import.html, kein Lernpfad', !!i && !!refInfo && i.art === refInfo.art && i.titel === refInfo.titel && i.seiten === refInfo.seiten && i.text && !i.lernpfad && !i.herkunft, { i, refInfo });
+  t.pruefe('UX-02b: Wähler gewöhnliches HTML: gleiche Art, gleicher Titel, gleiche Seitenzahl wie import.html, kein Lernpfad', !!i && !!refInfo && i.art === refInfo.art && i.titel === refInfo.titel && i.seiten === refInfo.seiten && i.text && !i.lernpfad && !i.herkunft, { i, refInfo });
   if (r.ok) await t.warte(() => document.querySelector('.lw-hi-bericht'), null, 30000).catch(() => {});
 
   /* ---------- 4: dieselbe .docx per Drop ---------- */
@@ -177,9 +178,9 @@ H.fuehreAus(async t => {
   let m = await ziehe(t, [P.docx]);
   n = await wartePlus(t, vor.length, 20000) ? await neue(t, vor) : [];
   i = n.length === 1 ? await info(t, n[0].id, 'Erster Absatz der Word-Probe.') : null;
-  t.bekannt('UX-02b', 'Drop .docx: dasselbe Ergebnis wie die Dateiwahl (Art, Titel, Seiten, Rahmen, Text)', !!i && !!docxWahl && i.art === docxWahl.art && i.titel === docxWahl.titel && i.seiten === docxWahl.seiten && i.rahmen === docxWahl.rahmen && i.text, { i, docxWahl });
-  t.bekannt('UX-02b', 'Drop: während dragover ist die Bibliothek hervorgehoben (ist-ziel), nach drop nicht mehr', m.waehrend && !m.nach, m);
-  t.bekannt('UX-02b', 'Drop: dragover und drop werden abgefangen (preventDefault, sonst öffnet der Browser die Datei)', m.verhindert.dragover && m.verhindert.drop, m.verhindert);
+  t.pruefe('UX-02b: Drop .docx: dasselbe Ergebnis wie die Dateiwahl (Art, Titel, Seiten, Rahmen, Text)', !!i && !!docxWahl && i.art === docxWahl.art && i.titel === docxWahl.titel && i.seiten === docxWahl.seiten && i.rahmen === docxWahl.rahmen && i.text, { i, docxWahl });
+  t.pruefe('UX-02b: Drop: während dragover ist die Bibliothek hervorgehoben (ist-ziel), nach drop nicht mehr', m.waehrend && !m.nach, m);
+  t.pruefe('UX-02b: Drop: dragover und drop werden abgefangen (preventDefault, sonst öffnet der Browser die Datei)', m.verhindert.dragover && m.verhindert.drop, m.verhindert);
   if (n.length) await t.warte(() => document.querySelector('.lw-wi-bericht'), null, 30000).catch(() => {});
   // Ziehen ohne Dateien (z. B. Text): keine Hervorhebung, nichts abgefangen
   await zurBibliothek(t);
@@ -195,21 +196,21 @@ H.fuehreAus(async t => {
   vor = await liste(t);
   await ziehe(t, [P.txt]);
   let da = await toastDa(t, /nicht übernehmen/, 5000);
-  t.bekannt('UX-02b', 'Drop .txt: Hinweis «Das kann das Werkzeug nicht übernehmen …»', da, await toastText(t, /übernehmen/));
+  t.pruefe('UX-02b: Drop .txt: Hinweis «Das kann das Werkzeug nicht übernehmen …»', da, await toastText(t, /übernehmen/));
   t.pruefe('Drop .txt: Zahl der Dokumente gleich', (await liste(t)).length === vor.length);
   w = await waehler(t);
   if (w.fc) await w.fc.setFiles(P.txt);
   da = !!w.fc && await toastDa(t, /nicht übernehmen/, 5000);
-  t.bekannt('UX-02b', 'Wähler .txt: Hinweis, Zahl der Dokumente gleich', da && (await liste(t)).length === vor.length);
+  t.pruefe('UX-02b: Wähler .txt: Hinweis, Zahl der Dokumente gleich', da && (await liste(t)).length === vor.length);
   const satz = await toastText(t, /nicht übernehmen/);
-  t.bekannt('UX-02b', 'Hinweis nennt die möglichen Arten (Word, PowerPoint, HTML, PDF, Projektdateien)', !!satz && /Word, PowerPoint, HTML, PDF und Projektdateien/.test(satz), satz);
+  t.pruefe('UX-02b: Hinweis nennt die möglichen Arten (Word, PowerPoint, HTML, PDF, Projektdateien)', !!satz && /Word, PowerPoint, HTML, PDF und Projektdateien/.test(satz), satz);
 
   /* ---------- 6: mehrere Dateien ---------- */
   await zurBibliothek(t);
   await ziehe(t, [P.pdfA, P.pdfB]);
   const zwei = await t.warte(() => { const z = LW.pdfwerkstatt.zustand && LW.pdfwerkstatt.zustand(); return !!(z && z.dateien.length >= 2); }, null, 20000).then(() => true, () => false);
   let wl2 = await werkstatt(t);
-  t.bekannt('UX-02b', 'Drop zwei PDFs: beide in der Werkstattliste', zwei && !!wl2 && wl2.length === 2 && wl2.includes('Alpha.pdf') && wl2.includes('Gamma.pdf'), wl2);
+  t.pruefe('UX-02b: Drop zwei PDFs: beide in der Werkstattliste', zwei && !!wl2 && wl2.length === 2 && wl2.includes('Alpha.pdf') && wl2.includes('Gamma.pdf'), wl2);
   // bei offener Werkstatt (über der Bibliothek) kommt eine weitere PDF dazu (W.oeffne aus U1b)
   if (zwei) {
     await t.lw(b => LW.importDatei && LW.importDatei(new File([Uint8Array.from(atob(b), c => c.charCodeAt(0))], 'Delta.pdf', { type: 'application/pdf' })), P.pdfB.buffer.toString('base64'));
@@ -220,7 +221,7 @@ H.fuehreAus(async t => {
   vor = await liste(t);
   await ziehe(t, [P.docx, P.pdfA]);
   da = await toastDa(t, /einzeln/, 5000);
-  t.bekannt('UX-02b', 'Drop .docx und .pdf zusammen: Hinweis «Zieh die Dateien einzeln»', da, await toastText(t, /einzeln/));
+  t.pruefe('UX-02b: Drop .docx und .pdf zusammen: Hinweis «Zieh die Dateien einzeln»', da, await toastText(t, /einzeln/));
   t.pruefe('Drop gemischt: nichts angelegt, Werkstatt nicht offen', (await liste(t)).length === vor.length && (await werkstatt(t)) === null, await werkstatt(t));
 
   /* ---------- 7: Einzelbefehle bleiben (0 Funktionsverlust) ---------- */
@@ -233,8 +234,8 @@ H.fuehreAus(async t => {
   t.pruefe('Befehl pdfwerkstatt.zeigen öffnet die PDF-Werkstatt', await t.warte(() => { const e = document.querySelector('.lw-pw'); return !!(e && e.offsetParent !== null); }, null, 15000).then(() => true, () => false));
   await zurBibliothek(t);
   t.pruefe('Knopf «PDF-Werkstatt» bleibt in der Kopfzeile der Bibliothek', await t.lw(() => !!document.getElementById('lw-pdfwerkstatt-kopf')));
-  t.bekannt('UX-02b', 'LW.importDatei gibt es', await t.lw(() => typeof LW.importDatei === 'function'));
-  t.bekannt('UX-02b', 'Die vier Importmodule haben nimmDatei', await t.lw(() => [LW.wordImport, LW.pptxImport, LW.importHtml].every(x => x && typeof x.nimmDatei === 'function') && typeof LW.projektNimmDatei === 'function'));
+  t.pruefe('UX-02b: LW.importDatei gibt es', await t.lw(() => typeof LW.importDatei === 'function'));
+  t.pruefe('UX-02b: Die vier Importmodule haben nimmDatei', await t.lw(() => [LW.wordImport, LW.pptxImport, LW.importHtml].every(x => x && typeof x.nimmDatei === 'function') && typeof LW.projektNimmDatei === 'function'));
 
   /* ---------- 8: BUG-18, Dossier im Original in Gruppen, Filter und Papierkorb ---------- */
   const dossierId = await t.lw(async html => { const r = await LW.htmlDossier.ausText(html, 'probe-dossier.html'); await LW.htmlDossier.schliessen(true); return r.doc.id; }, fs.readFileSync(LERNPFAD, 'utf8'));
@@ -244,10 +245,10 @@ H.fuehreAus(async t => {
     zaehler: document.querySelector('#ansicht-bibliothek .lw-bib-kopf .lw-zaehlmarke').textContent,
     gruppen: [...document.querySelectorAll('#ansicht-bibliothek .lw-bib-gruppenkopf')].map(h => h.textContent.trim()) }));
   const sichtbar = await t.lw(id => !!document.querySelector('#ansicht-bibliothek .lw-karte-offen[data-dok="' + id + '"]'), dossierId);
-  t.bekannt('BUG-18', 'Gruppieren nach Art: alle Karten sichtbar (so viele wie der Zähler), auch das Dossier im Original', gr.karten === gr.eintraege && String(gr.eintraege) === gr.zaehler && sichtbar, gr);
-  t.bekannt('BUG-18', 'Gruppe «Dossiers im Original» erscheint', gr.gruppen.some(g => /^Dossiers im Original/.test(g)), gr.gruppen);
+  t.pruefe('BUG-18: Gruppieren nach Art: alle Karten sichtbar (so viele wie der Zähler), auch das Dossier im Original', gr.karten === gr.eintraege && String(gr.eintraege) === gr.zaehler && sichtbar, gr);
+  t.pruefe('BUG-18: Gruppe «Dossiers im Original» erscheint', gr.gruppen.some(g => /^Dossiers im Original/.test(g)), gr.gruppen);
   const opts = await t.lw(() => [...document.querySelectorAll('#bib-f-art option')].map(o => o.value));
-  t.bekannt('BUG-18', 'Art-Filter hat eine Wahl für htmldossier', opts.includes('htmldossier'), opts);
+  t.pruefe('BUG-18: Art-Filter hat eine Wahl für htmldossier', opts.includes('htmldossier'), opts);
   if (opts.includes('htmldossier')) {
     await t.page.locator('#bib-f-art').selectOption('htmldossier');
     const f = await t.lw(() => [...document.querySelectorAll('#ansicht-bibliothek .lw-karte-offen')].map(k => k.getAttribute('data-dok')));
@@ -259,7 +260,7 @@ H.fuehreAus(async t => {
   await t.lw(() => { LW.fuehreAus('bibliothek.papierkorb'); });
   await t.warte(() => document.querySelector('#ansicht-bibliothek .lw-bib-korbname'), null, 15000);
   const korb = await t.lw(id => { const z = document.querySelector('#ansicht-bibliothek .lw-bib-korbzeile[data-dok="' + id + '"] .lw-bib-korbname'); return z ? z.textContent : null; }, dossierId);
-  t.bekannt('BUG-18', 'Papierkorb: «Dossier im Original», nicht «Dokument»', !!korb && /Dossier im Original/.test(korb) && !/Dokument/.test(korb), korb);
+  t.pruefe('BUG-18: Papierkorb: «Dossier im Original», nicht «Dokument»', !!korb && /Dossier im Original/.test(korb) && !/Dokument/.test(korb), korb);
   await t.lw(() => { LW.fuehreAus('bibliothek.filter-zuruecksetzen'); });
   await t.warte(() => !document.querySelector('#ansicht-bibliothek .lw-bib-korb'), null, 10000);
 
@@ -271,7 +272,7 @@ H.fuehreAus(async t => {
   }
   await neuDialog();
   const arten = await t.lw(() => [...document.querySelectorAll('.lw-dialog .lw-segment button')].map(b => b.textContent.trim()));
-  t.bekannt('UX-11', '«Neues Dokument»: genau 2 Arten «Dokument (A4)» und «Präsentation (16:9)»', JSON.stringify(arten) === JSON.stringify(['Dokument (A4)', 'Präsentation (16:9)']), arten);
+  t.pruefe('UX-11: «Neues Dokument»: genau 2 Arten «Dokument (A4)» und «Präsentation (16:9)»', JSON.stringify(arten) === JSON.stringify(['Dokument (A4)', 'Präsentation (16:9)']), arten);
   await t.page.keyboard.press('Escape');
   for (const [art, knopf] of [['dokument', 'Dokument (A4)'], ['praesentation', 'Präsentation (16:9)']]) {
     for (const mitVorlage of [false, true]) {
@@ -302,7 +303,7 @@ H.fuehreAus(async t => {
     await t.page.locator('#lw-menues .lw-menu-eintrag', { hasText: 'Wo wird gespeichert?' }).click();
     await t.warte(() => [...document.querySelectorAll('[role=dialog]')].some(d => /Wo wird gespeichert/.test(d.innerText)), null, 10000);
     const txt = await t.lw(() => [...document.querySelectorAll('[role=dialog]')].map(d => d.innerText).join(' '));
-    t.bekannt('SOLL-08', 'Hilfe «Wo wird gespeichert?» nennt nicht den verborgenen Reiter «Export», sondern «Exportieren» und «Projektdatei speichern»', !/Reiter «Export»/.test(txt) && /«Exportieren»/.test(txt) && /«Projektdatei speichern»/.test(txt), txt.slice(0, 400));
+    t.pruefe('SOLL-08: Hilfe «Wo wird gespeichert?» nennt nicht den verborgenen Reiter «Export», sondern «Exportieren» und «Projektdatei speichern»', !/Reiter «Export»/.test(txt) && /«Exportieren»/.test(txt) && /«Projektdatei speichern»/.test(txt), txt.slice(0, 400));
     await t.page.keyboard.press('Escape');
   } else t.pruefe('Hilfemenü mit «Wo wird gespeichert?» erreichbar (Ablage im Browser)', false, { hilfe, hilfeOffen });
 
