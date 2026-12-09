@@ -629,6 +629,81 @@
     return { html: html, text: text };
   };
 
+  /* ---------- Markdown zu echten Blöcken (U3a, UX-03) ---------- */
+  /* Wie inline(), aber mit den Zeichen des Modells: fett <b>, kursiv <i>. s ist schon maskiert (LW.esc). */
+  function inlineModell(s) {
+    return s.replace(/\*\*(.+?)\*\*|__(.+?)__/g, function (m, a, b) { return '<b>' + (a || b) + '</b>'; })
+      .replace(/(^|[\s(])\*([^*\s](?:[^*]*[^*\s])?)\*(?=[\s).,;:!?]|$)/g, '$1<i>$2</i>')
+      .replace(/(^|[\s(])_([^_\s](?:[^_]*[^_\s])?)_(?=[\s).,;:!?]|$)/g, '$1<i>$2</i>')
+      .replace(/`([^`]+)`/g, '$1').replace(/~~(.+?)~~/g, '$1');
+  }
+  var MAX_SPALTEN = 12;   // wie 30-tabellen.js
+  /* mdZuBloecken(md) -> [Modellblock]. Eine Quelle für Vorschau und Einfügen.
+     # / ## / ### (und tiefer) -> Absätze der Vorlagen u1 / u2 / u3; «- » «* » «+ » -> Absätze mit liste { art: 'punkt' }, «1. » -> liste { art: 'nummer' }
+     (Einzug ab 2 Leerzeichen: ebene 1 bis 3); Aufgaben «- [ ]» behalten ☐/☑ vor dem Text. Tabellenzeilen «| … |» -> Block «tabelle»
+     (kopfzeilen 1, wenn die zweite Zeile die Trennlinie ist). Fett und kursiv -> <b>/<i>, alles andere Text, maskiert über LW.esc.
+     Zitat- und Callout-Zeichen, Links, Einbettungen und Kommentare fallen weg wie bei mdZuHtml. Kein Block trägt «fassung» (Vault-Text ist für alle). */
+  V.mdZuBloecken = function (md) {
+    var zeilen = putze(String(md == null ? '' : md).replace(/\r\n?/g, '\n'), true).split('\n'), aus = [], buf = [], zaun = null, tab = null;
+    function absatz(text, vorlage, liste, roh) {
+      text = String(text).trim();
+      if (!text) return;
+      var b = LW.neuerBlock(vorlage || 'standard', roh ? LW.esc(text) : inlineModell(LW.esc(text)));
+      if (liste) b.liste = liste;
+      aus.push(b);
+    }
+    function fluss() { if (buf.length) { absatz(buf.join(' ')); buf = []; } }
+    function tabZu() {
+      if (!tab) return;
+      var n = 0;
+      tab.zeilen.forEach(function (z) { if (z.length > n) n = z.length; });
+      if (n) {
+        var tb = { id: LW.neueId('b'), typ: 'tabelle', kopfzeilen: tab.kopf ? 1 : 0, spalten: [], zeilen: [] };
+        for (var c = 0; c < n; c++) tb.spalten.push(1);
+        tab.zeilen.forEach(function (z) {
+          var zeile = [];
+          for (var c = 0; c < n; c++) zeile.push({ html: z[c] ? inlineModell(LW.esc(z[c])) : '', cs: 1, rs: 1 });
+          tb.zeilen.push(zeile);
+        });
+        aus.push(tb);
+      }
+      tab = null;
+    }
+    function zellen(z) {
+      var teile = z.trim().replace(/^\|/, '').replace(/\|$/, '').split(/(?<!\\)\|/).map(function (c) { return c.replace(/\\\|/g, '|').trim(); });
+      if (teile.length > MAX_SPALTEN) teile = teile.slice(0, MAX_SPALTEN - 1).concat([teile.slice(MAX_SPALTEN - 1).filter(Boolean).join(' · ')]);
+      return teile;
+    }
+    zeilen.forEach(function (roh) {
+      var z = roh, f = /^\s*(```|~~~)/.exec(z), m;
+      if (f) { fluss(); tabZu(); zaun = zaun ? null : f[1]; return; }
+      if (zaun) { absatz(z.replace(/\s+$/, ''), 'standard', null, true); return; }
+      if (/^\s*>/.test(z)) z = z.replace(/^(\s*>\s?)+/, '').replace(/^\[![^\]]*\][+-]?\s*/, '');
+      if (/^\s*\|.*\|\s*$/.test(z)) {
+        fluss();
+        if (/^[\s|:-]+$/.test(z)) { if (tab && tab.zeilen.length === 1 && !tab.trenner) { tab.kopf = true; tab.trenner = true; } return; }
+        if (!tab) tab = { zeilen: [], kopf: false, trenner: false };
+        tab.zeilen.push(zellen(z));
+        return;
+      }
+      tabZu();
+      if (!z.trim()) { fluss(); return; }
+      if (/^\s*([-*_])(\s*\1){2,}\s*$/.test(z)) { fluss(); return; }
+      if ((m = /^\s{0,3}(#{1,6})\s+(.+?)\s*#*\s*$/.exec(z))) { fluss(); absatz(m[2], 'u' + Math.min(3, m[1].length)); return; }
+      if ((m = /^(\s*)([-*+]|\d+[.)])\s+(.*)$/.exec(z))) {
+        fluss();
+        var ebene = Math.min(3, Math.floor(m[1].replace(/\t/g, '  ').length / 2)), r = m[3], k = /^\[( |x|X)\]\s+(.*)$/.exec(r);
+        var art = /\d/.test(m[2]) ? 'nummer' : 'punkt';
+        if (k && art === 'punkt') r = (k[1] === ' ' ? '☐ ' : '☑ ') + k[2];
+        absatz(r, 'standard', { art: art, ebene: ebene });
+        return;
+      }
+      buf.push(z.trim());
+    });
+    fluss(); tabZu();
+    return aus;
+  };
+
   /* V.inhalt(treffer, umfang) -> Promise<{ md, titel, abschnitt, rel, vault, vaultName, ausDatei }>. umfang: 'abschnitt' (Standard) oder 'notiz'.
      Liest wenn möglich die Datei selbst (dort steht fett noch drin) und fällt sonst auf den Index zurück. Schreibt nichts. */
   V.inhalt = function (t, umfang) {
