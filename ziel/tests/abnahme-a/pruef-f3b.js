@@ -50,6 +50,7 @@
 //  F3b-JS  Zusatz (zählt für den Exit): 0 pageerror über den ganzen Lauf (Schrift-404 als Netzfehler ausgenommen wie in pruef-u1c.js).
 //
 // Auslegungen (SPEC lässt offen; nach dem Bau anpassen, falls anders):
+//  - Gezählt werden nur SICHTBARE Schalter (SPEC Ziel 4: «nur sichtbar»): ein versteckter Schalter zählt wie keiner.
 //  - Der Schalter «Mit Lösungsseiten» wird als Bedienelement (button, role=switch/checkbox/button, input) im Rahmen des Originals (.lw-hd, ohne den Inhalts-iframe) gesucht, dessen Text,
 //    aria-label, title oder umgebendes label «Mit Lösungsseiten» enthält. «An» = aria-pressed/aria-checked «true» oder checked.
 //  - Der Druck wird mit Druckmedium (page.emulateMedia print) ausgelöst, damit auch «Seiten für den Druck ausblenden» (@media print) gemessen wird. Gezählt wird, was im Rahmen,
@@ -332,8 +333,8 @@ const SCHALTER = () => {
   });
   return out;
 };
-const SCHALTER_INFO = '(function(){var f=' + SCHALTER.toString() + ';var a=f();return {n:a.length,an:a.length?(a[0].getAttribute("aria-pressed")==="true"||a[0].getAttribute("aria-checked")==="true"||a[0].checked===true):null,tag:a.length?a[0].tagName.toLowerCase():null};})()';
-const SCHALTER_KLICK = '(function(){var f=' + SCHALTER.toString() + ';var a=f();if(!a.length)return false;a[0].click();return true;})()';
+const SCHALTER_INFO = '(function(){var f=' + SCHALTER.toString() + ';var a=f().filter(function(e){var r=e.getBoundingClientRect(),c=getComputedStyle(e);return r.width>0&&r.height>0&&c.visibility!=="hidden"&&c.display!=="none";});return {n:a.length,an:a.length?(a[0].getAttribute("aria-pressed")==="true"||a[0].getAttribute("aria-checked")==="true"||a[0].checked===true):null,tag:a.length?a[0].tagName.toLowerCase():null};})()';
+const SCHALTER_KLICK = '(function(){var f=' + SCHALTER.toString() + ';var a=f().filter(function(e){var r=e.getBoundingClientRect();return r.width>0&&r.height>0;});if(!a.length)return false;a[0].click();return true;})()';
 const RAHMEN_BEREIT = () => { var f = document.querySelector('.lw-hd-rahmen'); return !!(f && f.contentDocument && f.contentDocument.querySelectorAll('section.page').length > 0); };
 const RAHMEN_SEITEN = () => { var f = document.querySelector('.lw-hd-rahmen'); return f && f.contentDocument ? f.contentDocument.querySelectorAll('section.page').length : -1; };
 async function origLage(t, html, name) {

@@ -7,7 +7,7 @@
 //   ohne Argument:  baut neu/index.html mit bauen.py (ausser LW_KEIN_BAU=1) und prüft diese Datei. Mit URL (http…) wird das Programm unter der Adresse geprüft.
 //   Die Datei wird über einen eigenen kleinen HTTP-Server (Node) ausgeliefert, der Ordner daneben (lib/, schriften/) mit. Nichts wird installiert oder verändert.
 // Umgebung: LW_ZEIGEN=1 (Browser sichtbar), LW_CHROMIUM=pfad (eigener Chromium), LW_KEIN_BAU=1 (nicht neu bauen), LW_NUR=A1a-3 (nur diese Zeilen; Komma),
-//   LW_VORHER=<Pfad zur index.html des Stands VOR dem Paket> (nur für A1a-6, siehe dort; ohne Angabe läuft nur die innere Gegenprobe).
+//   LW_VORHER=<Pfad zur index.html des Stands VOR dem Paket> (nur für A1a-6, siehe dort; ohne Angabe läuft nur die innere Gegenprobe, A1a-6 ist dann ROT).
 //   Quelltext-Kriterien (Zeilenzahlen, «Datei unverändert») hat dieses Paket in der SPEC nicht; deshalb gibt es hier keinen Quellbaum-Zugriff.
 //
 // Alles wird über die Oberfläche hergestellt (neues Dokument über den Dialog, Klicks und Tasten) und am Modell/DOM (Namensraum LW) und am
@@ -50,7 +50,7 @@
 //     der ersten 3 Seiten und aller ihrer Rahmen und Absätze, einmal mit und einmal ohne die neuen Attribute (role/aria-level an Absätzen, aria-hidden an
 //     Fortsetzungen, aria-label an Rahmen, role/aria-label/lang an Seiten; entfernt per Skript), Abweichung höchstens 0,5 px (fängt CSS, das an den Attributen
 //     hängt), und Rahmen stehen dort, wo das Modell sie hinlegt (x, y, b, h in mm mal Seitenmassstab, höchstens 0,5 px); (b) nur mit LW_VORHER=<index.html des
-//     Stands vor dem Paket>: dasselbe Probe-Dokument in beiden Ständen, alle Rechtecke (relativ zu #lw-seiten) höchstens 0,5 px auseinander. Ohne LW_VORHER läuft nur (a)
+//     Stands vor dem Paket>: dasselbe Probe-Dokument in beiden Ständen, alle Rechtecke (relativ zu #lw-seiten) höchstens 0,5 px auseinander. Ohne LW_VORHER läuft nur (a), und die Zeile ist ROT (nicht gemessen ist nicht bestanden)
 //     und die Zeile sagt das. Wer das Kriterium vollständig abnehmen will, setzt LW_VORHER auf den Bau von main.
 //  4. A1a-2, «fokussierbar»: a[href], button, input, select, textarea, [tabindex], [contenteditable="true"] innerhalb des aria-hidden-Elements.
 //  5. Erwartung gegen den heutigen Stand (main): A1a-1, -2, -4, -5 ROT (Neues). A1a-3 und A1a-6 sind Wächter («bleibt wie vorher») und heute grün.
@@ -374,7 +374,7 @@ async function a1a_6(browser, z) {
   } finally { await t.ctx.close(); }
   const innen = vergleiche(nach, ohne);
   const modell = Math.max.apply(null, nach.map(s => s.modellAbw)), geprueft = nach.reduce((a, s) => a + s.rahmenGeprueft, 0);
-  let aussen = null, aussenText = 'nicht gemessen (LW_VORHER nicht gesetzt: nur innere Gegenprobe, Vergleich vor/nach unvollständig)';
+  let aussen = null, aussenText = 'NICHT GEMESSEN, darum nicht bestanden (LW_VORHER=<index.html von main> setzen)';
   if (z.urlVorher) {
     const tv = await oeffne(browser, z.urlVorher);
     try {
@@ -385,7 +385,8 @@ async function a1a_6(browser, z) {
       aussenText = 'Vorher-Stand gegen jetzt: ' + aussen.n + ' Rechtecke, grösste Abweichung ' + (isFinite(aussen.max) ? aussen.max.toFixed(2) + ' px' : 'Aufbau verschieden') + (aussen.text ? ' (' + aussen.text + ')' : '');
     } finally { await tv.ctx.close(); }
   }
-  const ok = innen.max <= 0.5 && modell <= 0.5 && geprueft > 0 && (!aussen || aussen.max <= 0.5);
+  // Ohne Vorher-Stand ist das Kriterium «vor/nach» nicht gemessen und gilt darum nicht als bestanden.
+  const ok = innen.max <= 0.5 && modell <= 0.5 && geprueft > 0 && !!aussen && aussen.max <= 0.5;
   return { ok, text: 'ohne die neuen Attribute (' + entfernt + ' entfernt) gegen mit: ' + innen.n + ' Rechtecke, grösste Abweichung ' + (isFinite(innen.max) ? innen.max.toFixed(2) + ' px' : 'Aufbau verschieden') + (innen.text ? ' (' + innen.text + ')' : '') +
     '; Rahmen gegen Modell (' + geprueft + ' Rahmen): ' + modell.toFixed(2) + ' px; ' + aussenText };
 }
