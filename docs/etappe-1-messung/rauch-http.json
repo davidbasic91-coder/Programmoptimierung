@@ -1,0 +1,192 @@
+[
+ {
+  "lauf": 1,
+  "tLoadWand": 721,
+  "antwortEnde": 511,
+  "domInteractive": 632,
+  "dcl": 694,
+  "load": 713,
+  "paint": {
+   "first-paint": 304,
+   "first-contentful-paint": 304
+  },
+  "longtasks": [
+   227,
+   84,
+   76
+  ],
+  "dom": 1447,
+  "heapMB": 18,
+  "lw": true,
+  "version": "0.2.0",
+  "ansicht": "bibliothek",
+  "lwKeys": 394,
+  "title": "Lernwerkzeug",
+  "sichtbarerText": "Zum Inhalt springen Bibliothek Befehle suchen Strg+K ? Neues Dokument Datei übernehmen PDF-Werkstatt Bibliothek 0 Papierkorb (0) Nur in diesem Browser gespeichert Noch kein Dokument Lege ein Dokument (A4) oder eine Präsentation (16:9) an und schreib direkt los. Neues Dokument Nur in diesem Browser",
+  "fehler": [
+   "Failed to load resource: the server responded with a status of 404 (File not found)",
+   "Failed to load resource: the server responded with a status of 404 (File not found)"
+  ],
+  "warn": 0,
+  "fehlReq": [
+   "http://localhost:8765/schriften/InterVariable.woff2 net::ERR_ABORTED"
+  ],
+  "reqs": [
+   "200 index.html",
+   "404 schriften/InterVariable.woff2",
+   "404 schriften/questrial/Questrial-Regular.ttf"
+  ]
+ },
+ {
+  "lauf": 2,
+  "tLoadWand": 645,
+  "antwortEnde": 475,
+  "domInteractive": 579,
+  "dcl": 622,
+  "load": 642,
+  "paint": {
+   "first-paint": 232,
+   "first-contentful-paint": 232
+  },
+  "longtasks": [
+   242,
+   75,
+   57
+  ],
+  "dom": 1447,
+  "heapMB": 18,
+  "lw": true,
+  "version": "0.2.0",
+  "ansicht": "bibliothek",
+  "lwKeys": 394,
+  "title": "Lernwerkzeug",
+  "sichtbarerText": "Zum Inhalt springen Bibliothek Befehle suchen Strg+K ? Neues Dokument Datei übernehmen PDF-Werkstatt Bibliothek 0 Papierkorb (0) Nur in diesem Browser gespeichert Noch kein Dokument Lege ein Dokument (A4) oder eine Präsentation (16:9) an und schreib direkt los. Neues Dokument Nur in diesem Browser",
+  "fehler": [
+   "Failed to load resource: the server responded with a status of 404 (File not found)",
+   "Failed to load resource: the server responded with a status of 404 (File not found)"
+  ],
+  "warn": 0,
+  "fehlReq": [
+   "http://localhost:8765/schriften/InterVariable.woff2 net::ERR_ABORTED"
+  ],
+  "reqs": [
+   "200 index.html",
+   "404 schriften/InterVariable.woff2",
+   "404 schriften/questrial/Questrial-Regular.ttf"
+  ]
+ },
+ {
+  "lauf": 3,
+  "tLoadWand": 710,
+  "antwortEnde": 451,
+  "domInteractive": 558,
+  "dcl": 659,
+  "load": 704,
+  "paint": {
+   "first-paint": 264,
+   "first-contentful-paint": 264
+  },
+  "longtasks": [
+   233,
+   78,
+   131
+  ],
+  "dom": 1447,
+  "heapMB": 18,
+  "lw": true,
+  "version": "0.2.0",
+  "ansicht": "bibliothek",
+  "lwKeys": 394,
+  "title": "Lernwerkzeug",
+  "sichtbarerText": "Zum Inhalt springen Bibliothek Befehle suchen Strg+K ? Neues Dokument Datei übernehmen PDF-Werkstatt Bibliothek 0 Papierkorb (0) Nur in diesem Browser gespeichert Noch kein Dokument Lege ein Dokument (A4) oder eine Präsentation (16:9) an und schreib direkt los. Neues Dokument Nur in diesem Browser",
+  "fehler": [
+   "Failed to load resource: the server responded with a status of 404 (File not found)",
+   "Failed to load resource: the server responded with a status of 404 (File not found)"
+  ],
+  "warn": 0,
+  "fehlReq": [
+   "http://localhost:8765/schriften/InterVariable.woff2 net::ERR_ABORTED"
+  ],
+  "reqs": [
+   "200 index.html",
+   "404 schriften/InterVariable.woff2",
+   "404 schriften/questrial/Questrial-Regular.ttf"
+  ]
+ },
+ {
+  "lauf": 4,
+  "tLoadWand": 624,
+  "antwortEnde": 434,
+  "domInteractive": 553,
+  "dcl": 598,
+  "load": 618,
+  "paint": {
+   "first-paint": 244,
+   "first-contentful-paint": 244
+  },
+  "longtasks": [
+   200,
+   84,
+   60
+  ],
+  "dom": 1447,
+  "heapMB": 18,
+  "lw": true,
+  "version": "0.2.0",
+  "ansicht": "bibliothek",
+  "lwKeys": 394,
+  "title": "Lernwerkzeug",
+  "sichtbarerText": "Zum Inhalt springen Bibliothek Befehle suchen Strg+K ? Neues Dokument Datei übernehmen PDF-Werkstatt Bibliothek 0 Papierkorb (0) Nur in diesem Browser gespeichert Noch kein Dokument Lege ein Dokument (A4) oder eine Präsentation (16:9) an und schreib direkt los. Neues Dokument Nur in diesem Browser",
+  "fehler": [
+   "Failed to load resource: the server responded with a status of 404 (File not found)",
+   "Failed to load resource: the server responded with a status of 404 (File not found)"
+  ],
+  "warn": 0,
+  "fehlReq": [
+   "http://localhost:8765/schriften/InterVariable.woff2 net::ERR_ABORTED"
+  ],
+  "reqs": [
+   "200 index.html",
+   "404 schriften/InterVariable.woff2",
+   "404 schriften/questrial/Questrial-Regular.ttf"
+  ]
+ },
+ {
+  "lauf": 5,
+  "tLoadWand": 620,
+  "antwortEnde": 214,
+  "domInteractive": 550,
+  "dcl": 596,
+  "load": 617,
+  "paint": {
+   "first-paint": 224,
+   "first-contentful-paint": 224
+  },
+  "longtasks": [
+   211,
+   89,
+   64
+  ],
+  "dom": 1447,
+  "heapMB": 18,
+  "lw": true,
+  "version": "0.2.0",
+  "ansicht": "bibliothek",
+  "lwKeys": 394,
+  "title": "Lernwerkzeug",
+  "sichtbarerText": "Zum Inhalt springen Bibliothek Befehle suchen Strg+K ? Neues Dokument Datei übernehmen PDF-Werkstatt Bibliothek 0 Papierkorb (0) Nur in diesem Browser gespeichert Noch kein Dokument Lege ein Dokument (A4) oder eine Präsentation (16:9) an und schreib direkt los. Neues Dokument Nur in diesem Browser",
+  "fehler": [
+   "Failed to load resource: the server responded with a status of 404 (File not found)",
+   "Failed to load resource: the server responded with a status of 404 (File not found)"
+  ],
+  "warn": 0,
+  "fehlReq": [
+   "http://localhost:8765/schriften/InterVariable.woff2 net::ERR_ABORTED"
+  ],
+  "reqs": [
+   "200 index.html",
+   "404 schriften/InterVariable.woff2",
+   "404 schriften/questrial/Questrial-Regular.ttf"
+  ]
+ }
+]
