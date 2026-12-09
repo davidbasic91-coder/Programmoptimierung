@@ -46,3 +46,10 @@
 .lw-pw-feld-name{font-size:max(var(--fs-klein),var(--fs-mini,12px));font-weight:700;overflow-wrap:anywhere}
 .lw-pw-text{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;font-size:max(var(--fs-klein),var(--fs-mini,12px));line-height:var(--lh-klein);color:var(--text)}
 @media (max-width:1100px){.lw-dialog--pw .lw-pw{grid-template-columns:200px minmax(0,1fr) 260px}}
+/* U1b: Dialog «In ein Dokument übernehmen» (zwei Wahlkarten aus 20-teile.css nebeneinander) */
+.lw-pw-ins{display:flex;flex-direction:column;gap:var(--a3)}
+.lw-pw-ins>p{margin:0}
+.lw-pw-wahlen{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--a2)}
+.lw-pw-wahl{width:100%;font:inherit}
+.lw-pw-wahl small{font-size:max(var(--fs-klein),var(--fs-mini,12px));line-height:var(--lh-klein);overflow-wrap:anywhere}
+@media (max-width:520px){.lw-pw-wahlen{grid-template-columns:minmax(0,1fr)}}

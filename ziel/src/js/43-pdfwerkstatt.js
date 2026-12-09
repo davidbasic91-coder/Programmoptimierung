@@ -10,7 +10,9 @@
   var T = {
     titel: 'PDF-Werkstatt', oeffnen: 'PDF öffnen …', leer: 'Öffne eine PDF-Datei oder ziehe sie hierher. Das Original bleibt unverändert: jede Änderung gibt eine neue Datei.',
     neu: 'Als neue Datei in der Liste. Das Original bleibt unverändert.', speichern: 'Speichern', alsPdf: 'Als PDF speichern', entfernen: 'Aus der Liste nehmen',
-    verlust: 'Die Vorlesestruktur dieses PDFs geht dabei verloren. Das ist die Struktur, aus der ein Vorlesegerät den Text liest.', trotzdem: 'Trotzdem'
+    verlust: 'Die Vorlesestruktur dieses PDFs geht dabei verloren. Das ist die Struktur, aus der ein Vorlesegerät den Text liest.', trotzdem: 'Trotzdem',
+    insDokument: 'In ein Dokument übernehmen …',
+    ohneBild: 'Seitenbilder gibt es nur mit dem Seitenzeichner pdf.js, und der ist in dieser Ausgabe nicht dabei.'
   };
   var Z = null, api = null;   // Z: Zustand des offenen Fensters
 
@@ -170,7 +172,8 @@
     k('Teilen vor Seite', 'seite', function () { tun('teilen'); });
     k('Zusammenfügen …', 'plus', zusammenMenue);
     k('Alle wählen', 'haken', function () { var a = []; for (var i = 1; i <= d.info.seiten; i++) a.push(i); setzeAuswahl(a, Z.seite); });
-    if (d) elLeiste.appendChild(ui.knopf(T.alsPdf, 'haupt', function () { herunterladen(d); }, 'download'));
+    k(T.insDokument, 'seite-plus', insDokumentDialog, 'Öffne zuerst eine PDF-Datei.');   // U1b (UX-02): hinter «Alle wählen», damit zusammenMenue seinen Knopf (8.) weiter findet
+    if (d)elLeiste.appendChild(ui.knopf(T.alsPdf, 'haupt', function () { herunterladen(d); }, 'download'));
   }
   function tun(was, arg) {
     var d = aktiv(); if (!d) return;
@@ -386,6 +389,103 @@
     elReiterInhalt.appendChild(p);
     var dok = Z.dok; if (!dok) { p.textContent = ''; return; }
     dok.text(Z.seite).then(function (t) { p.textContent = t || 'Auf dieser Seite gibt es keinen Text. Vielleicht ist sie ein eingescanntes Bild.'; }, function () { p.textContent = 'Der Text liess sich nicht lesen.'; });
+  }
+
+  /* ---------- In ein Dokument übernehmen (U1b, UX-02) ----------
+     Ein Knopf, ein kleiner Dialog: «Text» (Vorgabe) oder «Seite als Bild», für die gewählten Seiten. Ziel ist immer ein NEUES Dokument in der
+     Bibliothek (SPEC Runde 2, Frage 3): Das offene Dokument wird nie verändert, die Werkstatt bleibt offen. */
+  function seitenWort(s) { return s.length === 1 ? 'Seite ' + s[0] : 'Seiten ' + s.slice(0, -1).join(', ') + ' und ' + s[s.length - 1]; }
+  /* Absätze aus dem Text einer Seite: Leerzeile = neuer Absatz, einfache Zeilenwechsel werden zu Leerzeichen (kein Seitenumbruch erzwungen) */
+  function absaetzeAus(text) {
+    return String(text || '').split(/\n[ \t]*\n+/).map(function (a) { return a.replace(/\s*\n\s*/g, ' ').replace(/[ \t]+/g, ' ').trim(); }).filter(Boolean);
+  }
+  function textDokument(dok, seiten, titel) {
+    var absaetze = [], p = Promise.resolve();
+    seiten.forEach(function (n) { p = p.then(function () { return dok.text(n); }).then(function (t) { absaetze = absaetze.concat(absaetzeAus(t)); }); });
+    return p.then(function () {
+      if (!absaetze.length) {
+        ui.toast((seiten.length === 1 ? 'Auf dieser Seite gibt es keinen Text.' : 'Auf den gewählten Seiten gibt es keinen Text.') + ' Vielleicht ' + (seiten.length === 1 ? 'ist sie ein eingescanntes Bild' : 'sind sie eingescannte Bilder') + '. Es ist kein Dokument entstanden.' + (dok.art === 'pdfjs' ? ' Versuche «Seite als Bild».' : ''), 'hinweis');
+        return null;
+      }
+      var doc = LW.neuesDokument(titel, 'dokument', { ohneVorlage: true }), s = doc.seiten[0], h = s.rahmen[0], v0 = LW.rahmenBloecke(h, doc)[0];
+      var vorlage = (v0 && v0.vorlage) || 'standard';
+      /* frischer Hauptrahmen mit allen Absätzen (das Dokument hat noch keinen Textfluss, nichts ist geteilt) */
+      s.rahmen[0] = Object.assign({}, h, { bloecke: absaetze.map(function (a) { return LW.neuerBlock(vorlage, LW.esc(a)); }) });
+      /* wie «Neues Dokument» (16-rahmen.js LW.neu, E5): Textfluss an; er verteilt langen Text beim Öffnen auf weitere Seiten */
+      if (LW.story && LW.story.hauptstoryBilden) { try { LW.story.hauptstoryBilden(doc); } catch (e) { console.warn('LW pdfwerkstatt: Textfluss nicht eingeschaltet', e); } }
+      return doc;
+    });
+  }
+  /* Je gewählte Seite eine Seite im neuen Dokument mit einem freien Bild (PNG aus pdf.js), so breit wie der Satzspiegel, höchstens so hoch wie er */
+  var BILD_PX = 1600;   // Breite der Seitenbilder in Bildpunkten (unter der Grenze von 2400 in 08-medien.js: das Bild bleibt, wie es ist)
+  function bildDokument(d, dok, seiten, titel, lauf) {
+    var doc = LW.neuesDokument(titel, 'dokument', { ohneVorlage: true }), f = doc.format, ra = doc.raender, bMax = f.b - ra.l - ra.r, hMax = f.h - ra.o - ra.u, p = Promise.resolve();
+    lauf.id = doc.id;   // die Bilder liegen schon vor dem Dokument in der Ablage: bei einem Fehler räumt insDokument sie weg
+    seiten.forEach(function (n, k) {
+      p = p.then(function () { return dok.bild(n, BILD_PX); }).then(function (c) {
+        if (!c) throw new Error('Kein Seitenbild für Seite ' + n);
+        return new Promise(function (ok, nein) { c.toBlob(function (b) { if (b) ok(b); else nein(new Error('Das Seitenbild ist leer.')); }, 'image/png'); });
+      }).then(function (blob) { return LW.medien.ausBlob(blob, titel + ' Seite ' + n + '.png'); })
+        .then(function (m) { return LW.medien.speichere(m, doc.id); })
+        .then(function (m) {
+          var seite = k === 0 ? doc.seiten[0] : LW.neueSeite(doc, 'text');
+          if (k > 0) doc.seiten.push(seite);
+          var v = m.hpx && m.bpx ? m.hpx / m.bpx : 1.414, b = LW.rund(Math.min(bMax, hMax / v));
+          var r = LW.neuerBildrahmen(m, LW.rund(ra.l + (bMax - b) / 2), ra.o, b);
+          r.alt = 'Seite ' + n + ' von ' + d.name;
+          seite.rahmen.push(r);
+        });
+    });
+    return p.then(function () { return doc; });
+  }
+  /* Liest die Seiten mit einem eigenen Seitenzeichner (unabhängig davon, ob man in der Werkstatt inzwischen eine andere Datei wählt oder sie schliesst) */
+  function insDokument(d, seiten, wahl) {
+    var fort = ui.fortschritt ? ui.fortschritt('Das Dokument wird angelegt …') : null, lauf = { id: null }, eigen = null;
+    return R.oeffne(d.bytes).then(function (dok) {
+      eigen = dok;
+      return wahl === 'bild' ? bildDokument(d, dok, seiten, stamm(d.name), lauf) : textDokument(dok, seiten, stamm(d.name));
+    }).then(function (doc) {
+      if (eigen) { eigen.schliessen(); eigen = null; }
+      if (!doc) return null;
+      lauf.id = doc.id;
+      return LW.ablage.speichern(doc).then(function () {
+        if (fort) { fort.weg(); fort = null; }
+        ui.toast('«' + doc.titel + '» liegt als neues Dokument in der Bibliothek (' + seitenWort(seiten) + (wahl === 'bild' ? ' als Bild' : ' als Text') + ').', 'ok',
+          { knoepfe: [{ text: 'Öffnen', aktion: function () { if (api) api.schliessen(); LW.oeffne(doc.id); } }] });
+        if (LW.zustand.ansicht === 'bibliothek' && LW.zeichneBibliothek) LW.zeichneBibliothek();
+        return doc;
+      });
+    }).then(function (doc) { if (fort) fort.weg(); return doc; }, function (e) {
+      if (fort) fort.weg();
+      if (eigen) eigen.schliessen();
+      console.error('LW pdfwerkstatt: in ein Dokument übernehmen', e);
+      var weg = lauf.id ? LW.ablage.loeschen(lauf.id).catch(function () {}) : Promise.resolve();
+      return weg.then(function () {
+        if (ui.fehler) ui.fehler('Das Dokument liess sich nicht anlegen', e); else ui.toast('Das Dokument liess sich nicht anlegen. Versuche es noch einmal.', 'fehler');
+        return null;
+      });
+    });
+  }
+  function insDokumentDialog() {
+    var d = aktiv(), dok = Z && Z.dok;
+    if (!d) return;
+    if (!dok) { ui.toast('Die Seiten werden noch geladen. Versuche es gleich noch einmal.', 'hinweis'); return; }
+    var seiten = gewaehlt(), wahl = 'text', karten = {}, ohneBild = dok.art !== 'pdfjs';
+    function karte(id, titel, text, grund) {
+      var b = el('button', { type: 'button', class: 'lw-wahlkarte lw-pw-wahl', 'data-wahl': id, 'aria-pressed': id === wahl ? 'true' : 'false',
+        on: { click: function () { if (grund) { ui.toast(grund, 'hinweis'); return; } wahl = id; Object.keys(karten).forEach(function (k) { karten[k].setAttribute('aria-pressed', k === wahl ? 'true' : 'false'); }); } } },
+        [el('b', { text: titel }), el('small', { text: grund || text })]);
+      if (grund) { b.setAttribute('aria-disabled', 'true'); b.setAttribute('data-grund', grund); }
+      karten[id] = b; return b;
+    }
+    var inhalt = el('div', { class: 'lw-pw-ins' }, [
+      el('p', { text: 'Aus «' + d.name + '» ' + (seiten.length === 1 ? 'wird ' : 'werden ') + seitenWort(seiten) + ' übernommen. Es entsteht ein neues Dokument in der Bibliothek; ein offenes Dokument bleibt, wie es ist.' }),
+      el('div', { class: 'lw-pw-wahlen', role: 'group', 'aria-label': 'Wie übernehmen?' }, [
+        karte('text', 'Text', 'Der Text der Seiten als Absätze, zum Weiterschreiben.' + (ohneBild ? ' Ohne pdf.js ist es ein einfacher Auszug, er kann Lücken haben.' : '')),
+        karte('bild', 'Seite als Bild', 'Jede Seite als Bild auf einer eigenen Seite, so wie sie aussieht.', ohneBild ? T.ohneBild : null)])
+    ]);
+    ui.dialog({ titel: 'In ein Dokument übernehmen', breite: 480, klasse: 'lw-dialog--pw-ins', inhalt: inhalt, knoepfe: [{ text: 'Abbrechen', art: 'ghost' },
+      { text: 'Übernehmen', art: 'haupt', aktion: function () { var w = wahl; (LW.einmal ? LW.einmal('pdfwerkstatt-ins-dokument', 'Die Übernahme', function () { return insDokument(d, seiten, w); }) : insDokument(d, seiten, w)); } }] });
   }
 
   /* ---------- Fenster ---------- */
