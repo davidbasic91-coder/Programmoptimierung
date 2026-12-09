@@ -41,6 +41,7 @@ H.fuehreAus(async t => {
   await t.lw(() => { LW.lpFrei = window.__lpFrei; });
 
   // 2) Mit LW.lpFrei: ein Klick, kein Dialog, direkt «Frei gestalten»
+  await t.lw(() => { window.__toastOpt = []; const orig = LW.ui.toast; LW.ui.toast = function (text, art, opt) { window.__toastOpt.push({ text: String(text), opt: Object.assign({}, opt, { knoepfe: undefined }) }); return orig.apply(this, arguments); }; });
   n0 = await anzahl(t);
   w = await importiere(t);
   t.pruefe('Mit LW.lpFrei: kein Zwischendialog, Dossier wird direkt frei übernommen', w === 'meldung', w);
@@ -51,6 +52,11 @@ H.fuehreAus(async t => {
   const knoepfe = await t.lw(() => [...document.querySelectorAll('#lw-toasts .lw-toast button')].map(b => b.innerText.trim()).filter(Boolean));
   t.pruefe('Meldung nach der Übernahme hat den Knopf «Anders übernehmen …»', knoepfe.includes('Anders übernehmen …'), knoepfe);
   t.pruefe('Meldung hat weiterhin «Bericht zeigen»', knoepfe.includes('Bericht zeigen'), knoepfe);
+  // Entscheid Auftraggeber (PR #22): Die Meldung bleibt stehen, bis man sie schliesst. Geprüft ohne feste Wartezeit: Die Meldung wurde ohne Dauer und mit
+  // «bleibt» aufgerufen (Aufzeichnung von LW.ui.toast), und sie hat den Knopf «Meldung schliessen» (02-ui.js).
+  const opt = await t.lw(() => (window.__toastOpt || []).filter(x => /frei übernommen/.test(x.text)).map(x => x.opt)[0] || null);
+  t.pruefe('Meldung bleibt stehen, bis man sie schliesst (keine Dauer, bleibt: true)', !!opt && opt.bleibt === true && !opt.dauer, opt);
+  t.pruefe('Meldung hat den Knopf «Meldung schliessen»', await t.lw(() => [...document.querySelectorAll('#lw-toasts .lw-toast')].some(x => /frei übernommen/.test(x.innerText) && x.querySelector('[aria-label="Meldung schliessen"]'))));
 
   // 3) «Anders übernehmen …»: Abbrechen, dann jeder der drei Wege; das Frei-Dokument bleibt bestehen
   if (knoepfe.includes('Anders übernehmen …')) {

@@ -753,7 +753,7 @@
           var knoepfe = [];
           if (r.bericht && LW.lpFrei.berichtZeilen && ui.bericht) knoepfe.push({ text: 'Bericht zeigen', aktion: function () { ui.bericht('Bericht zur freien Übernahme', LW.lpFrei.berichtZeilen(r.bericht), { einleitung: '«' + f.name + '» ist übernommen. Das hat das Werkzeug in der Datei gefunden und umgesetzt:' }); } });
           knoepfe.push({ text: 'Anders übernehmen …', aktion: function () { anders(text); } });
-          ui.toast(t, 'ok', { dauer: 30000, knoepfe: knoepfe });
+          ui.toast(t, 'ok', { bleibt: true, knoepfe: knoepfe });   // bleibt, bis man sie schliesst (Entscheid Auftraggeber, PR #22)
           return null;
         });
         return H.ausText(text, f.name);
