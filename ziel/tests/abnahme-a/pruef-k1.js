@@ -177,7 +177,7 @@ async function k1_2(browser, ziel) {
       LW.aendern('Folie mit Kasten und Lösung in einer Kette', d => {
         var s = LW.neueSeite(d, 'zwei-inhalte'); d.seiten.push(s);
         var fr = s.rahmen.filter(r => r.typ === 'text' && r.rolle !== 'titel'), a = fr[0], b = fr[1];
-        var k = LW.kasten.neu(LW.kasten.arten()[0].id); k.text = 'KASTENTEXT'; k.loesung = 'LOESUNGSTEXT';
+        var art = LW.kasten.arten().find(function (a) { return a.teile && a.teile.loesung === true; }) || LW.kasten.arten()[0]; var k = LW.kasten.neu(art.id); k.text = 'KASTENTEXT'; k.loesung = 'LOESUNGSTEXT';
         a.bloecke = [LW.neuerBlock('standard', 'Vorspann'), k, LW.neuerBlock('standard', 'Nachspann')];
         b.bloecke = [LW.neuerBlock('standard', 'Zweiter Rahmen')];
         LW.story.verketten(d, a.id, b.id);
@@ -192,9 +192,10 @@ async function k1_2(browser, ziel) {
     const erg = [];
     for (const f of ['alle', 'lehr', 'lern']) erg.push(await pdfLesen(t, f));
     const gut = e => !e.fehler && !e.zeit && e.typeErrors === 0 && e.kopf === '%PDF-' && e.seiten >= 1 && e.kasten;
-    const ok = erg.every(gut) && !erg.find(e => e.fassung === 'lern').loesung;
+    const lehrHat = erg.find(e => e.fassung === 'lehr').loesung;   // Gegenprobe: ohne Lösung in «lehr» wäre «keine Lösung in lern» leer
+    const ok = erg.every(gut) && lehrHat && !erg.find(e => e.fassung === 'lern').loesung;
     return { ok, text: erg.map(e => e.fassung + ': ' + (gut(e) ? 'PDF ' + e.seiten + ' S.' : (e.zeit ? 'keine Antwort' : e.fehler ? 'Fehlerhinweis' : !e.kopf ? 'keine Datei' : 'Inhalt unvollständig')) + (e.typeErrors ? ', TypeError ' + e.typeErrors : '')).join('; ') +
-      '; Lösungstext in «lern» ' + (erg.find(e => e.fassung === 'lern').loesung ? 'JA (Leck)' : 'nein') };
+      '; Lösungstext in «lehr» ' + (lehrHat ? 'ja' : 'NEIN (Gegenprobe fehlt)') + '; Lösungstext in «lern» ' + (erg.find(e => e.fassung === 'lern').loesung ? 'JA (Leck)' : 'nein') };
   } finally { await t.ctx.close(); }
 }
 
