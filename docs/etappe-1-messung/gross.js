@@ -13,7 +13,7 @@ const { chromium } = require('playwright'); const fs = require('fs');
     if (art === 'projekt') { const doc = LW.projektPruefen(text); await LW.projektMedienAblegen(doc); await LW.ablage.speichern(doc); await LW.oeffne(doc.id); LW.setzeModus && LW.setzeModus('bearbeiten'); }
     else {
       aus.istLernpfad = !!(LW.lpImport && LW.lpImport.istLernpfad(text));
-      if (aus.istLernpfad) { const t = performance.now(); const e = LW.lpImport.liesSync(text, name); aus.liesSync_ms = Math.round(performance.now() - t); aus.lpSeiten = e.doc && e.doc.seiten && e.doc.seiten.length; }
+      if (aus.istLernpfad) { const t = performance.now(); try { const e = LW.lpImport.liesSync(text, name); aus.liesSync_ms = Math.round(performance.now() - t); aus.lpSeiten = e.doc && e.doc.seiten && e.doc.seiten.length; } catch (x) { aus.liesSync_fehler = String(x).slice(0, 160); aus.liesSync_ms = Math.round(performance.now() - t); } }
       const t = performance.now(); const e2 = await LW.importHtml.ausText(text, name, {}); aus.ausText_ms = Math.round(performance.now() - t); aus.bericht = JSON.stringify(e2 && e2.bericht || '').slice(0, 200);
     }
     aus.bisOffen_ms = Math.round(performance.now() - t0);

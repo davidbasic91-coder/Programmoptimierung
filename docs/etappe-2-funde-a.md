@@ -57,7 +57,28 @@ Profil beim Tippen von 82 Zeichen im importierten HTML (**gemessen**): 1990 ms i
 
 Folgerung von A: Das ist der erste Fund, der die erlebte Langsamkeit im Test nachstellt, ohne Glas-Bewegung. Neuer Fund **PERF-20** (Tabelle Abschnitt 4). Nicht die Seitenzahl allein ist der Auslöser (60 Seiten ohne Fluss sind schnell), sondern ein langer Textfluss über viele Rahmen, wie ihn der HTML-Import anlegt.
 
-Grenzen: kein echtes Lernpfad-Dossier gemessen (im privaten Repo liegt nur die kleine Ersatz-Probe); PERF-13 (Lernpfad-Import) und PERF-14 (Lernpfad-PDF) bleiben ungemessen. Rückgängig wurde nicht gemessen (mein Aufruf war falsch). Nur ein Lauf je Dokument.
+Grenzen: Rückgängig wurde nicht gemessen (mein Aufruf war falsch). Nur ein Lauf je Dokument. PERF-14 (Lernpfad-PDF) bleibt ungemessen.
+
+### 2.2 Nachtrag: echtes Lernpfad-Dossier des Auftraggebers
+
+Der Auftraggeber hat das Dossier «LS 1.05 Arbeitsdossier» als HTML geliefert (5,2 MB, 116 Seiten im Original). Die Datei liegt nicht im Repo. **Gemessen** mit denselben Skripten:
+
+| Schritt | Wert |
+|---|---|
+| Import über `LW.importHtml.ausText` (der Weg der Oberfläche) | 8,0 s, dabei eine Aufgabe von 7,7 s ohne Unterbruch (die Seite reagiert so lange nicht) |
+| Bis alles ruhig ist | 19,5 s, 106 lange Aufgaben, zusammen 17,2 s |
+| Ergebnis | 162 Seiten, ein Textfluss über 162 Rahmen, 17 338 DOM-Knoten |
+| Tippen, 200 ms Abstand | **363 ms je Zeichen**, 67 lange Aufgaben bis 693 ms |
+| Tippen, 30 ms Abstand | 37 ms je Zeichen, 33 lange Aufgaben bis 306 ms |
+| Speichern | 43 ms |
+| `LW.lpImport.liesSync` direkt | bricht nach 26 ms ab: «Verlust: Seite 2 («karte»): Fussleiste fehlt (div.faden2) …». Der Import der Oberfläche übernimmt die Datei trotzdem (duldsamer Weg) |
+
+Profil beim Tippen von 82 Zeichen (**gemessen**, 35,3 s gesamt):
+- 24,7 s in `E.auswahl` (`10-editor.js:366`), davon 23,6 s in `intersectsNode`. `E.auswahl` geht über alle Kinder des Rahmens und fragt jedes mit `intersectsNode` (**gelesen**, Zeile 377-378). Aufgerufen wird es über `aktualisiere` der Leiste (`14d-band-zeichner.js:664`) → `LW.befehlAktiv` → `aktiv` vieler Befehle, also viele Male je Tastendruck.
+- 6,0 s in `F.verteile` / `messe` (`10d-fluss.js`), wie in 2.1.
+- 3,2 s Browser-Arbeit (Layout).
+
+Folgerung von A: Die Langsamkeit, die der Auftraggeber beschreibt, ist an seinem eigenen Dossier nachgestellt. Zwei Ursachen, beide unabhängig von der Glas-Bewegung: **PERF-21** (Auswahl wird je Tastendruck viele Male neu berechnet, grösster Anteil) und **PERF-20** (Textfluss-Verteilung). Dazu der Import (PERF-13 bestätigt: 7,7 s blockiert).
 
 ## 3. Tests im privaten Repo (zu TEST-02)
 
@@ -145,6 +166,48 @@ Die 44 gegen `ziel/src` grünen Tests (536 KB, alle aus `material-bau/werkzeug/`
 | PERF-18 | #16 | `12c-nummerierung.js:173-182` | niedrig | Nummerierung nachführen bei jedem Lesen (nur mit `doc.nummerierungen`) | nicht nachgeprüft |
 | PERF-19 | #16 | `44-import-word.js:1334` | niedrig | Kleine Leckstelle: Hörer ohne Abmeldung | nicht nachgeprüft |
 | PERF-20 | A | `10d-fluss.js:163`, `:338` | hoch | Tippen in einem langen Textfluss (HTML-Import, 50 Rahmen): 232–324 ms je Zeichen, sobald der Umbruch wechselt. Die Verteilung misst die folgenden Rahmen mit erzwungenem Layout neu. Vorschlag: Verteilung beim Tippen aufschieben und bündeln, früh abbrechen, sobald ein Rahmen unverändert endet, Messkopien wiederverwenden | **gemessen** von A (Abschnitt 2.1) |
+| PERF-21 | A | `10-editor.js:366-378`, `14d-band-zeichner.js:664` | hoch | Tippen im Lernpfad-Dossier (162 Seiten): 363 ms je Zeichen. 70 % der Zeit in `E.auswahl` (`intersectsNode` über alle Blöcke des Rahmens), das die Leiste je Tastendruck für viele Befehle neu aufruft. Vorschlag: Auswahl je Tastendruck einmal berechnen und zwischenspeichern (bis zur nächsten Auswahländerung), Leiste nach dem Tippen gebündelt und verzögert auffrischen, in `E.auswahl` nur vom Start- bis zum Endblock gehen statt über alle Kinder | **gemessen** von A (Abschnitt 2.2) |
+
+## 4a. Zweiter Sicherheitsdurchgang (#4b)
+
+Grund: Der erste Prüfer #4 hatte 96 der 153 JS-Dateien nie geöffnet. Vier Sonnet-Prüfer haben diese 96 Dateien in vier Paketen vollständig gelesen (strikt lesend, nichts ausgeführt). Rohberichte: `docs/etappe-2-rohberichte/a-04b-sicherheit-paket1-sonnet.md` bis `-paket4-sonnet.md`. Alles in dieser Tabelle ist Befund der Subagenten, ausser wo «A» steht.
+
+Gesamtbild der Pakete 1, 2 und 4: **keine ausnutzbare XSS-Stelle** in den gelesenen Dateien, kein Fund «kritisch» oder «hoch». Neu ist eine Fehlerklasse, die #4 verneint hatte: Schlüssel aus dem Dokument auf gewöhnlichen Objekten (`__proto__`, `constructor`).
+
+| ID | Paket | Ort | Schwere | Kurz | Nachprüfung durch A |
+|---|---|---|---|---|---|
+| SEC-21 | 1 | `06c-kaskade.js:98`, `00-kern.js:153-155` | mittel | CSS-Einschleusung über `schrift` einer Zeichenvorlage: `LW.schriftCss` filtert nicht, die lokale Funktion in `06-modell.js:559-562` schon | Zitate gelesen, stimmen. Wirkung nicht ausgeführt |
+| SEC-22 | 1 | `12-text.js:302`, `:328-340`, `06c-kaskade.js:220` | niedrig | `vorlage: "__proto__"` führt zu Schreibzugriff auf `Object.prototype` (Schrift, Grösse, Farbe im Band) | `12-text.js:328-340` gelesen, stimmt. Nicht ausgeführt |
+| SEC-23 | 1 | `13i-anker.js:46`, `12c-nummerierung.js:46`, `13-objekte.js:127` | niedrig | Ids mit Prototyp-Namen lassen das Zeichnen abstürzen | nicht nachgeprüft |
+| SEC-24 | 1 | `13f-ebenen.js:25`, `13-objekte.js:195` u. a. | niedrig | Felder ohne Typprüfung (`ebenen: [null]`) lassen Zeichnen oder Dialog abstürzen | nicht nachgeprüft |
+| SEC-25 | 1 | `13g-hilfslinien.js:71-72` | niedrig | `format.b = 1e999` gibt Endlosschleife beim Raster | Zitat gelesen, stimmt |
+| SEC-26 | 1 | 25 Stellen, Liste im Rohbericht | niedrig | Ids in Selektoren (Ergänzung zu SEC-06) | nicht nachgeprüft |
+| SEC-41 | 2 | `15-schau.js:348-349`, `:413-414` | mittel | F5, «Vom Anfang», «Ab dieser Folie» zeigen «Nur Lehrperson»-Inhalte und Lösungsseiten; nur der Dialog «Vorführen …» filtert. **Entscheid des Auftraggebers nötig: Absicht?** | `15-schau.js:348-349` gelesen, stimmt. Anzeige nicht ausgeführt |
+| SEC-42 | 2 | `38-barrierefrei.js:61`, `:293-299` | mittel | Regex in `linkNorm` quadratisch, läuft von selbst nach dem Öffnen | Zitat gelesen. Laufzeit nicht gemessen |
+| SEC-43 | 2 | `43-pdfwerkstatt-kern.js:94-101` | mittel | PDF-Namensbaum ohne Besuchsliste: präparierte PDF hängt die Werkstatt | nicht nachgeprüft |
+| SEC-44 | 2 | `43-pdfwerkstatt-kern.js:307-308` | mittel | Endlosschleife in der `/Parent`-Kette beim Zusammenfügen | Zitat gelesen, stimmt |
+| SEC-45 | 2 | `41-bibliothek-plus.js:212-234` | niedrig | `klasse`/`lernsituation` ungeprüft: Bibliothek zeigt keine Karten mehr | nicht nachgeprüft |
+| SEC-46 | 2 | `48-lp-import-arten.js:445-519` | niedrig | Lernpfad-Import: CSS-Regex quadratisch, ohne Zwischenspeicher | nicht nachgeprüft |
+| SEC-47 | 2 | `18-befehlsfeld.js:119-126`, `38-barrierefrei.js`, `36-felder.js` | niedrig | Im Modus «Lernende» lesen ⌘K, Barrierefreiheit und Felder-Übersicht das ganze Dokument | nicht nachgeprüft |
+| SEC-48 | 2 | `41-bibliothek-plus.js:98` | niedrig | «Kopie für neue Klasse» entfernt Schutz und Kennwort ohne Abfrage. **Entscheid des Auftraggebers** | Zitat gelesen, stimmt |
+| SEC-49 | 2 | `14i-band-befehle.js:175-187` | niedrig | wie SEC-22, weitere Schreibstellen | nicht nachgeprüft |
+| SEC-50 | 2 | `30-tabellen.js:319` u. a., `17d-bereich-auswahl.js:87` | niedrig | Ids in Selektoren (Ergänzung zu SEC-06) | nicht nachgeprüft |
+| SEC-51 | 2 | `00-kern.js:275-296`, `36-felder.js:250` | niedrig | Prototyp-Namen als Ids: `TypeError` in `LW.block` | nicht nachgeprüft |
+| SEC-81 | 4 | `76-handzettel.js:315`, `40-export-pdf.js:1762` | mittel | `doc.sprache` ungeprüft im PDF-Katalog (pdf-lib schreibt den Wert roh). PPTX-Export prüft denselben Wert (`42-export-pptx.js:1995`) | alle drei Stellen und `setLanguage` in pdf-lib gelesen, stimmt. Wirkung im Betrachter ungeprüft |
+| SEC-82 | 4 | `79-lineal.js:47`, `:70-74` | niedrig | wie SEC-22, über das Lineal | nicht nachgeprüft |
+| SEC-83 | 4 | `80-pruefregeln.js:88`, `:108` | niedrig | Block-Id `__proto__` schreibt `Object.prototype.n` | Zitat gelesen, stimmt |
+| SEC-84 | 4 | `89-sprache-rechtschreibung.js:57`, `:136` | niedrig | Fremdes Dokument schreibt ohne Rückfrage in die persönliche Wortliste | nicht nachgeprüft |
+| SEC-85 | 4 | `79-lineal.js:265`, `:346` | niedrig | wie SEC-25, im Lineal | nicht nachgeprüft |
+| SEC-86 | 4 | 9 Stellen, Liste im Rohbericht | niedrig | Laufzeit wächst quadratisch mit fremdem Text (alles vermutet) | nicht nachgeprüft |
+| SEC-87 | 4 | `76-handzettel.js:339-397` | niedrig | Handzettel ohne Fassungswahl, kann Lösungen enthalten | nicht nachgeprüft |
+| SEC-88 | 4 | `78-schwebe.js:208`, `:405-411` | niedrig | Schwebefenster verliert den Modus «Lernende» | nicht nachgeprüft |
+| SEC-89 | 4 | `73-animationen.js:28`, `81-stilsuche.js:205` | niedrig | Ids in Selektoren (Ergänzung zu SEC-06) | nicht nachgeprüft |
+
+Paket 3 (SEC-61 ff., 25 Dateien, darunter die Lernpfad-Nachbarn) lief bei diesem Stand noch.
+
+Gemeinsamer Vorschlag aller drei Prüfer (IDEE-21, IDEE-81): **eine zentrale Eingangsprüfung** für fremde Dokumente nach `LW.migriere` (Ids nach `^[\w-]{1,64}$` ohne Prototyp-Namen, `sprache` gegen das PPTX-Muster, `format`/`raender` als endliche Zahlen in Grenzen, `block.vorlage` nur auf eigene Vorlagen, `vorlagen[*].schrift` gefiltert, Listenlängen begrenzt). Sie schlösse SEC-06, 21 bis 26, 45, 49 bis 51, 81 bis 83, 85 und 89 an einer Stelle. Dazu ein Test «feindliche Projektdatei» in Etappe 4 (IDEE-23, IDEE-82).
+
+Abdeckung nach dem zweiten Durchgang: Pakete 1 und 2 melden alle 51 Dateien als ganz gelesen, Paket 4 19 von 20 (eine Datentabelle teilweise). Die 40 Dateien, die #4 nur teilweise gelesen hat, bleiben teilweise gelesen.
 
 ## 5. Hinweise von B aus Ü3a (Issue #7), von A eingeordnet
 
@@ -183,7 +246,7 @@ Die 44 gegen `ziel/src` grünen Tests (536 KB, alle aus `material-bau/werkzeug/`
 ## 8. Was ich für unklar halte
 
 - Ob die Glas-Bewegung auf dem Mac des Auftraggebers die erlebte Langsamkeit erklärt. Schnelltest für ihn: «Ruhiger Modus» und «Deckende Flächen» im Hilfe-Menü, oder «Bewegung reduzieren» in macOS.
-- Die Langsamkeit erlebt der Auftraggeber «bei Lernpfaddossiers mit mehreren Seiten z.b. oder bei grösseren html». Für grösseres HTML ist ein Auslöser gemessen (PERF-20). Für echte Lernpfad-Dossiers fehlt eine Probedatei: Ob dort derselbe Weg oder der Lernpfad-Zeichner bremst, ist offen.
+- Die Langsamkeit erlebt der Auftraggeber «bei Lernpfaddossiers mit mehreren Seiten z.b. oder bei grösseren html». Für beides ist die Ursache im Testbrowser gemessen (PERF-20, PERF-21, Abschnitte 2.1 und 2.2). Auf dem Mac des Auftraggebers ist nichts gemessen.
 - Ob `F.verteile` wirklich früh abbricht, wenn die folgenden Rahmen unverändert bleiben (es gibt `opt.ab` und Zeitscheiben, **gelesen**), und warum es im Test trotzdem so teuer ist.
 - Ob die Laufzeit des Artefakts die Seite abschottet und was `full-access` genau erlaubt (SEC-01).
 - Ob die Tests des privaten Repos gegen `ziel/src` laufen (Abschnitt 3).
