@@ -18,6 +18,8 @@ body[data-modus="lernende"] #lw-border-rechts,body:not([data-ansicht="editor"]) 
 #lw-panel.lw-panel--gestapelt>#lw-panel-inhalt{min-height:80px}
 .lw-bereiche-teiler{position:relative;flex:none;height:10px;margin:0 8px;cursor:row-resize;touch-action:none;display:flex;align-items:center;justify-content:center}
 .lw-bereiche-teiler[hidden]{display:none}
+/* U2c (SOLL-05, WCAG 2.5.8): sichtbar 10 px hoch, Trefferfläche 24 px (je 7 px darüber und darunter) */
+.lw-bereiche-teiler::before{content:"";position:absolute;left:0;right:0;top:-7px;bottom:-7px}
 .lw-bereiche-teiler::after{content:"";width:44px;height:3px;border-radius:3px;background:var(--linie);transition:width var(--t-schnell,180ms) var(--gleit),background-color var(--t-schnell,180ms) var(--gleit)}
 .lw-bereiche-teiler:hover::after,.lw-bereiche-teiler:focus-visible::after{width:72px;background:var(--sand-farbe)}
 .lw-bereiche-teiler:focus-visible{outline:2px solid var(--fokus);outline-offset:1px;border-radius:var(--r1)}

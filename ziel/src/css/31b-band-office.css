@@ -75,8 +75,10 @@
 .lw-bo-geteilt:hover{background-color:var(--flaeche-erhoeht)}
 .lw-bo-geteilt--g{flex-direction:row;height:68px}
 .lw-bo-geteilt--g .lw-bo-teil-haupt{height:68px;border-top-right-radius:0;border-bottom-right-radius:0;padding-right:4px}
-.lw-bo-teil-pfeil{flex:none;display:inline-flex;align-items:center;justify-content:center;width:18px;min-height:24px;padding:0;border:0;border-left:1px solid var(--linie-leise);border-radius:0 var(--r-karte) var(--r-karte) 0;background-color:transparent;color:var(--text);cursor:pointer}
+.lw-bo-teil-pfeil{position:relative;flex:none;display:inline-flex;align-items:center;justify-content:center;width:18px;min-height:24px;padding:0;border:0;border-left:1px solid var(--linie-leise);border-radius:0 var(--r-karte) var(--r-karte) 0;background-color:transparent;color:var(--text);cursor:pointer}
 .lw-bo-teil-pfeil:hover{background-color:var(--auswahl)}
+/* U2c (SOLL-05, WCAG 2.5.8): sichtbar 18 px breit, Trefferfläche 25 px (5 px in den eigenen Hauptteil, 2 px in den Abstand rechts) */
+.lw-bo-teil-pfeil::before{content:"";position:absolute;top:0;bottom:0;left:-5px;right:-2px}
 .lw-bo-wort-mit-pfeil{display:inline-flex;align-items:center;gap:2px;max-width:100%}
 .lw-bo-pfeil{font-size:var(--fs-mini);line-height:1;opacity:.85}
 
@@ -113,8 +115,10 @@
 .lw-bo-groesse-eingabe{width:40px;height:26px;padding:0 2px 0 8px;border:0;background:transparent;color:var(--text);font-family:var(--schrift);font-size:var(--fs-mini);text-align:center}
 .lw-bo-groesse-eingabe:focus{outline:none}
 .lw-bo-groesse-kombi:focus-within{outline:2px solid var(--fokus);outline-offset:1px}
-.lw-bo-groesse-pfeil{display:inline-flex;align-items:center;justify-content:center;width:22px;height:26px;padding:0;border:0;border-left:1px solid var(--linie-leise);background:transparent;color:var(--text);cursor:pointer}
+.lw-bo-groesse-pfeil{position:relative;display:inline-flex;align-items:center;justify-content:center;width:22px;height:26px;padding:0;border:0;border-left:1px solid var(--linie-leise);background:transparent;color:var(--text);cursor:pointer}
 .lw-bo-groesse-pfeil:hover{background-color:var(--flaeche-erhoeht)}
+/* U2c (SOLL-05, WCAG 2.5.8): Trefferfläche 25 x 26 px (3 px in das eigene Eingabefeld; das Kombifeld schneidet ab) */
+.lw-bo-groesse-pfeil::before{content:"";position:absolute;top:0;bottom:0;left:-3px;right:0}
 .lw-bo-groesse-eingabe[aria-disabled="true"],.lw-bo-groesse-pfeil[aria-disabled="true"]{opacity:var(--aus);cursor:not-allowed}
 
 /* E12 Drehregler-Popover */
@@ -127,12 +131,18 @@
 .lw-bo-zahlblock-felder{display:flex;flex-direction:column;gap:4px}
 .lw-bo-zahl-zeile{display:flex;align-items:center;gap:6px}
 .lw-bo-zahl-label{font-size:var(--fs-mini);line-height:24px;color:var(--text);min-width:48px}
-.lw-bo-zahl-box{display:inline-flex;align-items:center;height:24px;border:1px solid var(--feld-linie);border-radius:var(--r1);background-color:var(--feld);overflow:hidden}
+.lw-bo-zahl-box{display:inline-flex;align-items:center;height:24px;border:1px solid var(--feld-linie);border-radius:var(--r1);background-color:var(--feld)}
 .lw-bo-zahl-box:focus-within{outline:2px solid var(--fokus);outline-offset:1px}
-.lw-bo-zahl-eingabe{width:64px;height:22px;padding:0 6px;border:0;background:transparent;color:var(--text);font-family:var(--schrift);font-size:var(--fs-mini);text-align:right}
+.lw-bo-zahl-eingabe{width:52px;height:22px;padding:0 4px;border:0;background:transparent;color:var(--text);font-family:var(--schrift);font-size:var(--fs-mini);text-align:right}
 .lw-bo-zahl-eingabe:focus{outline:none}
-.lw-bo-zahl-pfeile{display:flex;flex-direction:column;border-left:1px solid var(--linie-leise)}
-.lw-bo-zahl-btn{display:grid;place-items:center;width:18px;height:11px;padding:0;border:0;background:transparent;color:var(--text);font-size:8px;line-height:1;cursor:pointer}
+/* U2c (SOLL-04, SOLL-05): Pfeile nebeneinander statt übereinander, je 24 px breit und mit der Trefferfläche 24 px hoch (übereinander hätten zwei Pfeile
+   in einem 24 px hohen Feld nie je 24 px); Schrift 12 px statt 8 px. Das Feld schneidet nicht mehr ab (overflow), darum der Rand am letzten Pfeil.
+   Das Eingabefeld ist 52 statt 64 px breit (längster Wert «10,5 cm» misst 43 px), damit das Band im Reiter «Layout» bei 1440 px seine Beschriftungen behält. */
+.lw-bo-zahl-pfeile{display:flex;flex-direction:row;align-self:stretch;border-left:1px solid var(--linie-leise)}
+.lw-bo-zahl-btn{position:relative;display:grid;place-items:center;width:24px;height:22px;padding:0;border:0;background:transparent;color:var(--text);font-size:12px;line-height:1;cursor:pointer}
+.lw-bo-zahl-btn::before{content:"";position:absolute;top:-1px;bottom:-1px;left:0;right:0}
+.lw-bo-zahl-btn:last-child{border-radius:0 var(--r1) var(--r1) 0}
+.lw-bo-zahl-eingabe{border-radius:var(--r1) 0 0 var(--r1)}
 .lw-bo-zahl-btn:hover{background-color:var(--flaeche-erhoeht)}
 .lw-bo-zahl-eingabe[aria-disabled="true"],.lw-bo-zahl-btn[aria-disabled="true"]{opacity:var(--aus);cursor:not-allowed}
 

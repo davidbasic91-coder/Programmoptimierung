@@ -11,7 +11,8 @@
 .lw-fv-filter-zeile{display:flex;align-items:center}
 .lw-fv-filter{width:100%;min-height:28px;font-size:var(--fs-mini,12px)}
 
-.lw-fv-liste{display:flex;flex-direction:column;gap:4px;min-width:0}
+/* U2c (UX-07): eigener Klassenname der Liste im Reiter (Absatz- und Zeichenvorlagen); .lw-fv-liste gehört zum Dialog «Sichern und Fassungen» (72-suchen.css) */
+.lw-fv-vorlagenliste{display:flex;flex-direction:column;gap:4px;min-width:0}
 .lw-fv-eintrag{display:flex;align-items:baseline;justify-content:space-between;gap:6px;width:100%;min-height:30px;padding:6px 9px;border:1px solid var(--linie-leise);border-radius:var(--r2);background:var(--grund);color:var(--text);text-align:left;cursor:pointer;transition:transform var(--t-schnell,180ms) var(--gleit),box-shadow var(--t-schnell,180ms) var(--gleit),border-color var(--t-schnell,180ms) var(--gleit)}
 .lw-fv-eintrag:hover{border-color:var(--linie);box-shadow:var(--schatten-karte)}
 .lw-fv-eintrag:focus-visible{outline:2px solid var(--fokus);outline-offset:1px}

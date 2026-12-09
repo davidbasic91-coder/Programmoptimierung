@@ -2,6 +2,7 @@
    Zeigt aktuelle Formatvorlage, Verwalten-Knopf, Formatierung löschen, Filter (Empfohlen / Alle) und die Liste aller
    Formatvorlagen in ihrer eigenen Darstellung. Klick weist per vorlage.setzen zu (ohne Auswahlverlust).
    K-05d: Weicht der Absatz von seiner Formatvorlage ab, steht «+» hinter dem Namen («Standard+»), dazu «Abweichungen löschen» und «Neu definieren».
+   U2c (SOLL-07): Unter der Absatzliste der Abschnitt «Zeichenvorlagen» (zeichenvorlage.setzen auf die Markierung).
    Führungslinien für Formatvorlagen warten noch. == */
 (function () {
   'use strict';
@@ -71,6 +72,38 @@
       color: vorlageFarbe(doc, v),
       fontSize: px + 'px'
     };
+  }
+
+  /* U2c (SOLL-07): Abschnitt «Zeichenvorlagen» (eingebaute «Betont», «Hervorgehoben» und eigene), dazu «Keine».
+     Klick ruft zeichenvorlage.setzen auf die Markierung; ohne Markierung meldet LW.fuehreAus den Grund und ändert nichts. */
+  function zeichenAbschnitt(doc, gesperrt) {
+    var zl = LW.zeichenvorlagen ? LW.zeichenvorlagen(doc) : {}, ganz = { vorlagen: zl };
+    var k = el('div', { class: 'lw-kachel lw-feldgruppe lw-fv-listen lw-fv-zeichen', data: { abschnitt: 'zeichenvorlagen' } }, [el('h3', { text: 'Zeichenvorlagen' })]);
+    var liste = el('div', { class: 'lw-fv-vorlagenliste', role: 'group', 'aria-label': 'Zeichenvorlagen auf den markierten Text anwenden' });
+    function eintrag(id, name, stil) {
+      var b = el('button', {
+        type: 'button', class: 'lw-fv-eintrag lw-hell', data: { 'zv-eintrag': id },
+        'aria-disabled': gesperrt ? 'true' : null,
+        title: id === 'keine' ? 'Zeichenvorlage vom markierten Text entfernen' : 'Markierten Text als «' + name + '» auszeichnen'
+      }, [el('span', { class: 'lw-fv-probe', style: stil, text: name })]);
+      b.addEventListener('mousedown', function (e) { e.preventDefault(); });
+      b.addEventListener('click', function () {
+        LW.fuehreAus('zeichenvorlage.setzen', id);
+        if (LW.panelSofort) LW.panelSofort();
+      });
+      return b;
+    }
+    Object.keys(zl).forEach(function (id) {
+      var v = (LW.vorlageWerte && LW.vorlageWerte(ganz, id)) || zl[id] || {}, stil = { fontSize: '13px' };
+      if (v.schrift) stil.fontFamily = LW.schriftCss ? LW.schriftCss(v.schrift) : v.schrift;
+      if (typeof v.fett === 'boolean') stil.fontWeight = v.fett ? '700' : '400';
+      if (typeof v.kursiv === 'boolean') stil.fontStyle = v.kursiv ? 'italic' : 'normal';
+      if (v.farbe) stil.color = /^#[0-9a-fA-F]{3,8}$/.test(v.farbe) ? v.farbe : vorlageFarbe(doc, v);
+      liste.appendChild(eintrag(id, zl[id].name || id, stil));
+    });
+    liste.appendChild(eintrag('keine', 'Keine', { fontSize: '13px', color: 'var(--text-2)' }));
+    k.appendChild(liste);
+    return k;
   }
 
   function zeichne(ziel) {
@@ -148,7 +181,7 @@
 
     /* 3. Liste aller Formatvorlagen in ihrer eigenen Darstellung */
     var vorlagen = gefilterteListe(doc);
-    var listeEl = el('div', { class: 'lw-fv-liste', role: 'listbox', 'aria-label': 'Formatvorlagen anwenden' });
+    var listeEl = el('div', { class: 'lw-fv-vorlagenliste', role: 'listbox', 'aria-label': 'Formatvorlagen anwenden' });   /* U2c (UX-07): eigener Klassenname; .lw-fv-liste (72-suchen.css, max-height 240px) gehört zum Dialog «Sichern und Fassungen» */
     var kannSetzen = !gesperrt && lage.status !== 'kein-text';
     vorlagen.forEach(function (v) {
       var gew = lage.status === 'eindeutig' && lage.id === v.id;
@@ -189,6 +222,7 @@
       alle[zielIdx].focus();
     });
     ziel.appendChild(listeEl);
+    ziel.appendChild(zeichenAbschnitt(doc, gesperrt));   /* U2c (SOLL-07): Zeichenvorlagen unter der Absatzliste */
     if (LW.nummerierungAbschnitt) ziel.appendChild(LW.nummerierungAbschnitt(doc, !!gesperrt));   /* Runde 7, M2-B (NF-01): Abschnitt «Listen» (12c-nummerierung.js) */
     if (LW.objektformate && LW.objektformate.abschnitte) { try { ziel.appendChild(LW.objektformate.abschnitte(doc, !!gesperrt)); } catch (err) { console.error('LW Objektformate', err); } }   /* Runde 7, M2-B (NF-03): «Objektformate», «Tabellenformate», «Zellenformate» (13i-objektformate.js) */
   }
