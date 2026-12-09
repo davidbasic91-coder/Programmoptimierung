@@ -287,6 +287,64 @@ H.fuehreAus(async t => {
     await schliesseDialoge();
   });
 
+  /* --- Auswahl ohne Lehr-Inhalte (Korrektur 1): Die markierte Stelle geht wie der übrige Kontext nur aus der Sicht «Lernende» hinaus --- */
+  /* Markierung im Editor setzen: von (Block, Zeichen) bis (Block, Zeichen); ohne Zeichenangabe Anfang bzw. Ende des Blocks */
+  async function markiere(vonId, vonZ, bisId, bisZ) {
+    await t.lw(a => {
+      function punkt(id, z, ende) {
+        var b = document.querySelector('#lw-seiten [data-block="' + id + '"]'); if (!b) throw new Error('Block fehlt: ' + id);
+        if (z == null) { var r0 = document.createRange(); r0.selectNodeContents(b); return ende ? [r0.endContainer, r0.endOffset] : [r0.startContainer, r0.startOffset]; }
+        var w = document.createTreeWalker(b, NodeFilter.SHOW_TEXT), n, rest = z;
+        while ((n = w.nextNode())) { if (rest <= n.nodeValue.length) return [n, rest]; rest -= n.nodeValue.length; }
+        throw new Error('Zeichen ' + z + ' fehlt in ' + id);
+      }
+      var p0 = punkt(a[0], a[1], false), p1 = punkt(a[2], a[3], true), r = document.createRange();
+      r.setStart(p0[0], p0[1]); r.setEnd(p1[0], p1[1]);
+      var s = window.getSelection(); s.removeAllRanges(); s.addRange(r);
+    }, [vonId, vonZ, bisId, bisZ]);
+  }
+  /* Senden mit der gesetzten Markierung (Klick per Skript, damit die Markierung bleibt) -> { text, ganz } aus dem Sende-Dialog */
+  async function sendeMitMarkierung() {
+    await t.lw(() => {
+      var f = document.querySelector('#lw-panel-inhalt [data-hilfe="auftrag-feld"]'); f.value = 'Vereinfache die Auswahl'; f.dispatchEvent(new Event('input', { bubbles: true }));
+      document.querySelector('#lw-panel-inhalt [data-hilfe="auftrag-senden"]').click();
+    });
+    await t.warte(() => document.querySelector('[role=dialog] [data-hilfe="gesendet"]'), null, 5000);
+    const d = await t.lw(() => ({ text: document.querySelector('[role=dialog] [data-hilfe="gesendet"]').textContent, ganz: document.querySelector('[role=dialog] [data-hilfe="auftrag"]').textContent }));
+    await schliesseDialoge();
+    return d;
+  }
+  const auswahlTeil = tx => { const m = /AUSWAHL \(markiert, in Absatz ([^)]*)\)\n([^\n]*)/.exec(tx || ''); return m ? { ids: m[1], text: m[2] } : null; };
+  await schritt('Auswahl ohne Lehr-Inhalte', async () => {
+    await setzeInhalt({ bloecke: [
+      { id: 'b_m1', html: 'Lerntext vorne <span data-lw-fassung="lehr">LEHRMARKER</span> Lerntext hinten' },
+      { id: 'b_m2', html: 'LEHRBLOCKMARKER', fassung: 'lehr' },
+      { id: 'b_m3', html: 'Danach kommt Lernstoff' }
+    ] });
+    await neuZeichnen();
+    await t.warte(() => document.querySelector('#lw-seiten [data-block="b_m1"]') && document.querySelector('#lw-seiten [data-block="b_m3"]'), null, 5000);
+    /* (1) Absatz mit Textstelle «lehr» ganz markiert */
+    await markiere('b_m1', null, 'b_m1', null);
+    const d1 = await sendeMitMarkierung(), a1 = auswahlTeil(d1.ganz);
+    K('Auswahl (Senden): Textstelle «lehr» fehlt im gezeigten Text und in der ganzen Anfrage', d1.text.indexOf('LEHRMARKER') < 0 && d1.ganz.indexOf('LEHRMARKER') < 0, a1);
+    K('Auswahl (Senden): Lern-Text der Auswahl ist da, mit Kennung', !!a1 && /\[b_m1\]/.test(a1.ids) && /Lerntext vorne/.test(a1.text) && /Lerntext hinten/.test(a1.text), a1);
+    /* Teilauswahl in einem Block: «ne LEHRMARKER Lerntext hin» (ab Zeichen 12 bis 38) -> nur der markierte Teil; die Lehr-Stelle steht wie in der Sicht «Lernende» als Lücke (___) */
+    await markiere('b_m1', 12, 'b_m1', 38);
+    const d1b = await sendeMitMarkierung(), a1b = auswahlTeil(d1b.ganz);
+    K('Teilauswahl (Senden): nur der markierte Teil, ohne Lehr-Stelle', !!a1b && d1b.ganz.indexOf('LEHRMARKER') < 0 && /^ne\s+_*\s*Lerntext hin$/.test(a1b.text.trim()), a1b);
+    /* (2) Block mit Fassung «lehr» in der Auswahl */
+    await markiere('b_m1', null, 'b_m3', null);
+    const d2 = await sendeMitMarkierung(), a2 = auswahlTeil(d2.ganz);
+    K('Auswahl (Senden): Block «lehr» fehlt (Text und Kennung)', d2.ganz.indexOf('LEHRBLOCKMARKER') < 0 && d2.text.indexOf('LEHRBLOCKMARKER') < 0 && !!a2 && a2.ids.indexOf('b_m2') < 0, a2);
+    K('Auswahl (Senden): die Lern-Blöcke um den Block «lehr» bleiben', !!a2 && /Lerntext vorne/.test(a2.text) && /Danach kommt Lernstoff/.test(a2.text) && a2.text.indexOf('LEHRMARKER') < 0, a2);
+    /* (3) Kopierweg «Kontext für Claude kopieren» mit derselben Markierung */
+    await markiere('b_m1', null, 'b_m3', null);
+    const kx = await kontextText(), a3 = auswahlTeil(kx);
+    K('Auswahl (Kopieren): weder Textstelle noch Block «lehr»', kx.indexOf('LEHRMARKER') < 0 && kx.indexOf('LEHRBLOCKMARKER') < 0, a3);
+    K('Auswahl (Kopieren): Lern-Text der Auswahl ist da', !!a3 && /Lerntext vorne/.test(a3.text) && /Danach kommt Lernstoff/.test(a3.text), a3);
+    await t.lw(() => window.getSelection().removeAllRanges());
+  });
+
   /* --- Text über 12 000 Zeichen --- */
   await schritt('Zu lang', async () => {
     await setzeInhalt({ bloecke: [{ id: 'b_lang', html: new Array(1301).join('Wort Wort ') }] });

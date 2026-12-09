@@ -389,14 +389,31 @@
       knoepfe: [{ text: 'Schliessen', art: 'ghost' }] });
     feld.focus(); feld.select();
   }
+  /* Markierung für den Kontext: { text, blockIds, teile: [{ id, html }] }. teile = das markierte Stück je Block als HTML (aus der Range,
+     auf den Block beschnitten). Hier wird nichts gefiltert: K.baue/K.anfrage bilden daraus die Auswahl in der Sicht «Lernende» (90-hilfe-adapter.js). */
+  function auswahlFuerClaude() {
+    var a = { text: '', blockIds: [], teile: [] };
+    try {
+      var w = E.auswahl(), r = w.range;
+      a.text = w.text || ''; a.blockIds = (w.blockIds || []).slice();
+      if (r && !r.collapsed && w.rahmenEl) Array.prototype.forEach.call(w.rahmenEl.children, function (bEl) {
+        var id = bEl.getAttribute('data-block');
+        if (!id || a.blockIds.indexOf(id) < 0) return;
+        var rb = document.createRange(); rb.selectNodeContents(bEl);
+        if (r.compareBoundaryPoints(Range.START_TO_START, rb) > 0) rb.setStart(r.startContainer, r.startOffset);
+        if (r.compareBoundaryPoints(Range.END_TO_END, rb) < 0) rb.setEnd(r.endContainer, r.endOffset);
+        var h = document.createElement('div'); h.appendChild(rb.cloneContents());
+        a.teile.push({ id: id, html: h.innerHTML });
+      });
+    } catch (e) { /* ohne Auswahl */ }
+    return a;
+  }
   LW.befehl('hilfe.kontext', {
     titel: 'Kontext für Claude kopieren',
     aktiv: grundKontext,
     ausfuehren: function () {
       E.syncAusDom();
-      var a = { text: '', blockIds: [] };
-      try { var w = E.auswahl(); a = { text: w.text || '', blockIds: w.blockIds || [] }; } catch (e) { /* ohne Auswahl */ }
-      var text = K.baue(LW.zustand.doc, { auswahl: a });
+      var text = K.baue(LW.zustand.doc, { auswahl: auswahlFuerClaude() });
       var fertig = function () { ui.toast('Der Kontext ist kopiert. Füge ihn bei Claude ein. Entferne vorher Namen und Angaben von Lernenden.', 'ok'); };
       if (typeof navigator !== 'undefined' && navigator.clipboard && navigator.clipboard.writeText) {
         navigator.clipboard.writeText(text).then(fertig, function () { zeigeKontextText(text); });
@@ -511,9 +528,7 @@
     text = String(text == null ? '' : text).trim();
     if (!text) { ui.toast('Schreib zuerst in das Feld «Auftrag an Claude», was Claude tun soll.', 'hinweis'); return; }
     E.syncAusDom();
-    var a = { text: '', blockIds: [] };
-    try { var w = E.auswahl(); a = { text: w.text || '', blockIds: w.blockIds || [] }; } catch (e) { /* ohne Auswahl */ }
-    var anf = K.anfrage(LW.zustand.doc, { auswahl: a, aufgabe: text });
+    var anf = K.anfrage(LW.zustand.doc, { auswahl: auswahlFuerClaude(), aufgabe: text });
     H.senden({ titel: 'Auftrag an Claude', wozu: 'deinen Auftrag ausführt und Änderungen vorschlägt', text: anf.text, auftrag: anf.ganz, json: true }).then(function (r) {
       var erg = K.lies(r.text);
       if (!erg) { ui.toast('Die Antwort von Claude war keine Liste mit Änderungen. Das Dokument ist unverändert. Versuch es noch einmal oder schreib den Auftrag genauer.', 'hinweis'); return; }

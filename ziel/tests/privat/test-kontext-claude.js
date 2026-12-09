@@ -52,6 +52,16 @@ pruefe('Kontext: Anleitung zur Antwort (JSON-Liste)', t.indexOf('[{"block":"b_xx
 pruefe('Kontext: ohne Auswahl kein Ausschnitt', t.indexOf('AUSWAHL') < 0);
 var ta = K.baue(d, { auswahl: { text: 'erste Absatz', blockIds: ['b_a1'] } });
 pruefe('Kontext: gewählter Ausschnitt mit Block-Id', /AUSWAHL[\s\S]*erste Absatz[\s\S]*b_a1/.test(ta));
+/* Korrektur 1: Auswahl nur aus der Sicht «Lernende» (ohne Fassungsmodul: Blöcke «lehr» weg, Teile mit Fassungs-Marken weg) */
+var dl = frisch(); K.suche(dl, 'b_a2').block.fassung = 'lehr';
+var tl = K.baue(dl, { auswahl: { text: 'erste Absatz', blockIds: ['b_a2'] } });
+pruefe('Auswahl: nur Block «lehr» markiert -> kein Abschnitt AUSWAHL', tl.indexOf('AUSWAHL') < 0);
+tl = K.baue(dl, { auswahl: { text: 'kurz.Zweiter', blockIds: ['b_a1', 'b_a2'] } });
+pruefe('Auswahl: Block «lehr» fällt samt Kennung weg', /AUSWAHL \(markiert, in Absatz \[b_a1\]\)/.test(tl) && !/AUSWAHL[^\n]*b_a2/.test(tl));
+tl = K.baue(frisch(), { auswahl: { text: 'x', blockIds: ['b_a1'], teile: [{ id: 'b_a1', html: 'erste <span data-lw-fassung="lehr">GEHEIMTEIL</span>' }] } });
+pruefe('Auswahl: Teil mit Fassungs-Marke ohne Fassungsmodul nicht verwendet', tl.indexOf('GEHEIMTEIL') < 0 && tl.indexOf('AUSWAHL') < 0);
+tl = K.baue(frisch(), { auswahl: { text: 'erste Abs', blockIds: ['b_a1'], teile: [{ id: 'b_a1', html: 'erste Abs' }] } });
+pruefe('Auswahl: Teil eines Absatzes bleibt nur der Teil', /AUSWAHL \(markiert, in Absatz \[b_a1\]\)\nerste Abs\n/.test(tl));
 pruefe('Kontext: Zeilenumbruch im Absatz als \\n', K.baue((function () { var e = frisch(); K.suche(e, 'b_a2').block.html = 'Eins<br>Zwei'; return e; })(), {}).indexOf('[b_a2] Eins\\nZwei') >= 0);
 var pr = frisch(); pr.art = 'praesentation';
 pruefe('Kontext: Art Präsentation', /Art: Präsentation/.test(K.baue(pr, {})));

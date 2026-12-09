@@ -229,8 +229,69 @@
     return !!(f && ((f.block && f.block.fassung === 'lehr') || (f.rahmen && f.rahmen.fassung === 'lehr') || (f.seite && (f.seite.fassung === 'lehr' || (F && F.loesungsSeite && F.loesungsSeite(f.seite))))));
   }
 
+  /* Auswahl in der Sicht «Lernende» (Korrektur 1 zu U4): Die Markierung stammt aus dem Editor und kann Lehr-Inhalte enthalten. Darum geht sie
+     durch dieselbe Sicht wie der übrige Kontext. a = { text, blockIds, teile? }, teile = [{ id, html }]: das markierte Stück je Block als HTML
+     (92-hilfe.js, aus der Range des Editors). Regeln:
+     - Ein Block zählt nur, wenn es ihn in der Lern-Sicht gibt (K.suche in sicht) und er nicht «lehr» ist; sonst fällt er samt Kennung weg.
+     - Absatz und Tabelle mit Teil: nur das markierte Stück. Es läuft als Mini-Dokument durch K.lernSicht (LW.fassung.filtere(…, 'lern')),
+       so fallen Textstellen «lehr» weg, auch wenn die Markierung nur einen Teil davon trifft (cloneContents behält das umhüllende span).
+     - Kasten und andere Blöcke: deren Text aus der Lern-Sicht (wie unter TEXT, ohne Lösung).
+     - Ohne Teile (z. B. Node-Test): a.text nur, wenn er im Lern-Text der Blöcke vorkommt; sonst der Lern-Text der Blöcke.
+     -> { ids, text } oder null (nichts bleibt) */
+  function blockLernText(b) {
+    if (b.typ === 'absatz') return LW.textAus(b.html);
+    if (b.typ === 'tabelle') {
+      var z = [];
+      (b.zeilen || []).forEach(function (zeile) { var c = []; (zeile || []).forEach(function (x) { if (x && !x.weg) c.push(LW.textAus(x.html)); }); z.push(c.join(' | ')); });
+      return z.join(' // ');
+    }
+    if (b.typ === 'kasten') {
+      var f = [], ti = kastenWert(b, 'titel'), tx = kastenWert(b, 'text');
+      if (ti !== null) f.push(LW.textAus(ti));
+      if (tx !== null) f.push(LW.textAus(tx));
+      (Array.isArray(b.eintraege) ? b.eintraege : []).forEach(function (x) { f.push(LW.textAus(x && x.text)); });
+      return f.filter(function (x) { return String(x).trim(); }).join(' · ');
+    }
+    return '';
+  }
+  function teileLern(doc, teile) {
+    var out = {}, liste = [];
+    teile.forEach(function (t) { if (t && typeof t.id === 'string' && typeof t.html === 'string' && !out.hasOwnProperty(t.id)) { out[t.id] = null; liste.push(t); } });
+    if (!liste.length) return out;
+    var mini = { v: doc.v, id: doc.id, titel: '', art: doc.art, format: doc.format, raender: doc.raender, vorlagen: doc.vorlagen, kommentare: [],
+      seiten: [{ id: 's_auswahl', rahmen: [{ id: 'r_auswahl', typ: 'text', x: 0, y: 0, b: 1, h: 1,
+        bloecke: liste.map(function (t) { return { id: t.id, typ: 'absatz', vorlage: 'standard', html: t.html }; }) }] }] };
+    var m = K.lernSicht(mini), gefiltert = m !== mini;
+    alleBloecke(m).forEach(function (e) {
+      var h = String(e.block.html || '');
+      if (!gefiltert && h.indexOf('data-lw-fassung') >= 0) return;   // ohne Fassungsmodul: Teil mit Fassungs-Marken nicht verwenden
+      if (out.hasOwnProperty(e.block.id)) out[e.block.id] = LW.textAus(h);
+    });
+    return out;
+  }
+  function auswahlLern(doc, sicht, a) {
+    if (!a || !String(a.text || '').trim()) return null;
+    var hatTeile = Array.isArray(a.teile), teile = hatTeile ? teileLern(doc, a.teile) : {};
+    var ids = [], stuecke = [], ganzLern = [];
+    (Array.isArray(a.blockIds) ? a.blockIds : []).forEach(function (id) {
+      var f = typeof id === 'string' ? K.suche(sicht, id) : null;
+      if (!f || nurLehr(f)) return;
+      var b = f.block, voll = blockLernText(b), t;
+      if ((b.typ === 'absatz' || b.typ === 'tabelle') && hatTeile && teile.hasOwnProperty(id)) t = teile[id];
+      else if (hatTeile) t = b.typ === 'absatz' || b.typ === 'tabelle' ? null : voll;
+      else t = voll;
+      if (t === null || !String(t).trim()) return;
+      ids.push(id); stuecke.push(t); ganzLern.push(voll);
+    });
+    if (!ids.length) return null;
+    var text = stuecke.join('\n');
+    if (!hatTeile && ids.length === a.blockIds.length && ganzLern.join('').indexOf(glatt(a.text)) >= 0) text = a.text;   // Stück ohne Lehr-Inhalt
+    return String(text).trim() ? { ids: ids, text: text } : null;
+  }
+
   /* Teile des Kontexts -> { ganz: ganzer Text, text: der Teil aus dem Dokument und dem Auftrag (wird vor dem Senden gezeigt) }
-     opt.auswahl: { text, blockIds } (gewählter Ausschnitt); opt.aufgabe: Auftrag der Lehrperson (sonst ein Platzhalter) */
+     opt.auswahl: { text, blockIds, teile? } (gewählter Ausschnitt, geht nur in der Sicht «Lernende» hinaus: auswahlLern);
+     opt.aufgabe: Auftrag der Lehrperson (sonst ein Platzhalter) */
   function bau(doc, opt) {
     opt = opt || {};
     var ohneLoesung = {};   // Kästen ohne Lösung im Original (nur dort darf Claude eine Lösung vorschlagen); die Lösungen selbst bleiben draussen
@@ -284,8 +345,8 @@
     if (gliederung.length) ueberblick.push('GLIEDERUNG', gliederung.join('\n'), '');
     var namen = Object.keys(vorl).map(function (k) { return vorl[k] && vorl[k].name; }).filter(Boolean);
     if (namen.length) ueberblick.push('FORMATVORLAGEN', namen.join(', '), '');
-    var material = [], a = opt.auswahl;
-    if (a && String(a.text || '').trim()) material.push('AUSWAHL (markiert, in Absatz ' + ((a.blockIds || []).map(function (i) { return '[' + i + ']'; }).join(', ') || 'unbekannt') + ')', einZeile(a.text), '');
+    var material = [], a = auswahlLern(doc, sicht, opt.auswahl);
+    if (a) material.push('AUSWAHL (markiert, in Absatz ' + a.ids.map(function (i) { return '[' + i + ']'; }).join(', ') + ')', einZeile(a.text), '');
     material.push('TEXT', absaetze.join('\n'), '');
     /* Reihenfolge wie bisher: Kopf, Anweisung, Aufgabe, Gliederung, Formatvorlagen, Auswahl, Text */
     return { ganz: kopf.concat(anweisung, auftragTeil, ueberblick, material).join('\n'), text: auftragTeil.concat(material).join('\n') };
