@@ -14,6 +14,12 @@ H.fuehreAus(async t => {
     if (st) st.bloecke = bl; else d.seiten[0].rahmen.find(x => x.typ === 'text').bloecke = bl;
   }));
   await t.warte(() => document.querySelectorAll('#lw-seiten .lw-seite').length >= 2 && document.body.innerText.includes('Schlussabsatz Export'));
+  /* Der Textfluss legt nach dem ersten Zeichnen noch Seiten an: warten, bis die Seitenzahl 1 s lang gleich bleibt (sonst flaky: pdf 3, editor 2). */
+  await t.warte(() => {
+    const n = LW.zustand.doc.seiten.length;
+    if (window.__seitenN !== n) { window.__seitenN = n; window.__seitenSeit = Date.now(); }
+    return Date.now() - window.__seitenSeit >= 1000;
+  });
   const seiten = await t.lw(() => LW.zustand.doc.seiten.length);
   t.pruefe('Dokument hat mehrere Seiten', seiten >= 2, seiten);
   const b64 = b => b.toString('base64');

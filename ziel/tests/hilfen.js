@@ -133,7 +133,7 @@ function fuehreAus(fn, name, opt) {
 /* Neues leeres Dokument über die Oberfläche anlegen (Dialog «Neues Dokument»). */
 async function neuesDokumentUeberOberflaeche(t, titel) {
   const p = t.page;
-  if (await t.lw(() => LW.zustand.ansicht !== 'bibliothek')) await t.lw(() => LW.zeige && LW.zeige('bibliothek'));
+  if (await t.lw(() => LW.zustand.ansicht !== 'bibliothek')) await t.lw(() => LW.zeigeAnsicht('bibliothek'));
   await p.getByRole('button', { name: 'Neues Dokument' }).first().click();
   await p.getByPlaceholder('z. B. Arbeitsblatt Hygiene').fill(titel);
   await p.getByRole('button', { name: 'Anlegen' }).click();
