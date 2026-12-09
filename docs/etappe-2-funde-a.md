@@ -80,7 +80,7 @@ In einer Kopie im Scratchpad **gemessen**, je Testdatei `node`, Frist 120 s, 24 
 
 Grund für die 84 zusätzlich roten: Das private Repo ist weiter als der Auszug. 89 Dateien gibt es nur im privaten `src`, 105 weichen ab (**gemessen**, `diff -rq`). 54 Tests brechen ab, weil eine Datei oder ein Modul fehlt, die übrigen prüfen Funktionen, die es in `ziel/src` noch nicht gibt (z. B. `LW.normTabs`, `LW.docxExport.linkXml`).
 
-Die 44 gegen `ziel/src` grünen Tests (536 KB, alle aus `material-bau/werkzeug/`, keine enthält `/Users/…`) decken ab: Ablage, Abschnitte, Anker, Druckbogen, Ebenen, Textfluss, Hilfslinien, HTML-Import mit Fluss, PowerPoint-Import und -Export, Lernpfad (frei, ziehen, Nachlauf), Muster, Nummerierung, Objektformate, Papierformat, Seitengestalt, Story-Modell, Umfluss, Vaults, Rückgängig-Verlauf, Word-Export und -Import. Die Liste liegt dem Auftraggeber zur Freigabe vor. Bis dahin ist nichts kopiert.
+Die 44 gegen `ziel/src` grünen Tests (536 KB, alle aus `material-bau/werkzeug/`, keine enthält `/Users/…`) decken ab: Ablage, Abschnitte, Anker, Druckbogen, Ebenen, Textfluss, Hilfslinien, HTML-Import mit Fluss, PowerPoint-Import und -Export, Lernpfad (frei, ziehen, Nachlauf), Muster, Nummerierung, Objektformate, Papierformat, Seitengestalt, Story-Modell, Umfluss, Vaults, Rückgängig-Verlauf, Word-Export und -Import. Der Auftraggeber hat die Kopie freigegeben. **39 Tests liegen unter `ziel/tests/privat/`** und sind dort grün (**gemessen**). Nicht kopiert: `test-kern.js` (braucht `material/`), `test-vaults.js` (lokaler Pfad mit Namen) und drei Tests, die die Gold-Dokumente brauchen. Einzelheiten: `ziel/tests/privat/LIESMICH.md`.
 
 ## 4. Alle Funde mit Stand der Nachprüfung
 
