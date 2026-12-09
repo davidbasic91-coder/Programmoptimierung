@@ -713,54 +713,56 @@
         fort = ui.fortschritt ? ui.fortschritt('HTML-Datei wird gelesen …') : null;
         if (!fort) ui.toast('HTML-Datei wird gelesen …', 'hinweis');
       }
-      var lauf = function () { return f.arrayBuffer().then(function (ab) {
-        var bytes = new Uint8Array(ab); pruefeKopf(bytes);
-        var text = H.dekodiere(bytes);
-        /* Lernpfad-Dossier: bearbeitbar übernehmen (Standard), Original 1:1 behalten oder in Bausteine umwandeln (David 27.11.2026) */
-        var istLp = LW.htmlDossier && LW.htmlDossier.istLernpfad(text);
-        var kannBearbeitbar = !!(LW.lpImport && LW.lernpfad && LW.lpZeichner);
-        var kannFrei = !!(LW.lpFrei && LW.lpFrei.uebernimm);
-        var wahl = istLp ? new Promise(function (ok) {
+      /* Lernpfad-Dossier (Issue #16, U1a): Mit «Frei gestalten» (LW.lpFrei) startet die Übernahme ohne Dialog.
+         Die drei anderen Wege bleiben hinter «Anders übernehmen …» in der Meldung erreichbar. Ohne LW.lpFrei bleibt der Dialog mit allen Wegen. */
+      var kannBearbeitbar = !!(LW.lpImport && LW.lernpfad && LW.lpZeichner);
+      var kannFrei = !!(LW.lpFrei && LW.lpFrei.uebernimm);
+      /* Dialog mit den Wegen; mitFrei = false: ohne «Frei gestalten» (nach «Anders übernehmen …» oder wenn es LW.lpFrei nicht gibt). */
+      function fragModus(mitFrei) {
+        return new Promise(function (ok) {
           var g = false;
           var knoepfe = [{ text: 'Abbrechen', art: 'ghost' }, { text: 'In Bausteine umwandeln', art: 'ghost', aktion: function () { g = true; ok('bausteine'); } },
                          { text: 'Original 1:1', art: 'ghost', aktion: function () { g = true; ok('original'); } }];
-          if (kannBearbeitbar) knoepfe.push({ text: 'Bearbeitbar übernehmen', art: kannFrei ? 'ghost' : 'haupt', aktion: function () { g = true; ok('bearbeitbar'); } });
-          else if (!kannFrei) knoepfe[2].art = 'haupt';
-          if (kannFrei) knoepfe.push({ text: 'Frei gestalten', art: 'haupt', aktion: function () { g = true; ok('frei'); } });
-          ui.dialog({ titel: 'Lernpfad-Dossier übernehmen', breite: 560, inhalt: el('div', { class: 'lw-feldgruppe' }, [
-            el('p', { text: 'Wie soll das Dossier ins Lernwerkzeug kommen?' }),
-            kannFrei ? el('p', { class: 'lw-text-leise', text: '«Frei gestalten» (empfohlen): Jedes Element des Dossiers wird ein eigener Rahmen. Du kannst alles einzeln verschieben, vergrössern, umfärben und umschriften, wie in InDesign. Das Übernehmen dauert bei vielen Seiten einen Moment.' }) : null,
+          if (kannBearbeitbar) knoepfe.push({ text: 'Bearbeitbar übernehmen', art: mitFrei ? 'ghost' : 'haupt', aktion: function () { g = true; ok('bearbeitbar'); } });
+          else if (!mitFrei) knoepfe[2].art = 'haupt';
+          if (mitFrei) knoepfe.push({ text: 'Frei gestalten', art: 'haupt', aktion: function () { g = true; ok('frei'); } });
+          ui.dialog({ titel: mitFrei || !kannFrei ? 'Lernpfad-Dossier übernehmen' : 'Dossier anders übernehmen', breite: 560, inhalt: el('div', { class: 'lw-feldgruppe' }, [
+            el('p', { text: mitFrei || !kannFrei ? 'Wie soll das Dossier ins Lernwerkzeug kommen?' : 'Auf welchem Weg soll dieselbe Datei übernommen werden? Das schon frei übernommene Dokument bleibt bestehen, das neue kommt dazu.' }),
+            mitFrei ? el('p', { class: 'lw-text-leise', text: '«Frei gestalten» (empfohlen): Jedes Element des Dossiers wird ein eigener Rahmen. Du kannst alles einzeln verschieben, vergrössern, umfärben und umschriften, wie in InDesign. Das Übernehmen dauert bei vielen Seiten einen Moment.' }) : null,
             kannBearbeitbar ? el('p', { class: 'lw-text-leise', text: '«Bearbeitbar übernehmen»: Das Dossier sieht aus wie im Original und lässt sich bearbeiten: Text direkt auf der Seite, Seiten und Bausteine, Prüfregeln und Exporte.' }) : null,
             el('p', { class: 'lw-text-leise', text: '«Original 1:1»: Es sieht genau aus wie die Datei. Du kannst Text ändern, speichern und als PDF drucken. Prüfregeln, Formatvorlagen und Word/PowerPoint gibt es dafür nicht.' }),
             el('p', { class: 'lw-text-leise', text: '«In Bausteine umwandeln»: Alles wird bearbeitbar wie ein eigenes Dokument, mit allen Exporten. Die Gestaltung des Dossiers geht dabei verloren.' })].filter(Boolean)),
             knoepfe: knoepfe, beimSchliessen: function () { if (!g) ok(null); } });
-        }) : Promise.resolve('bausteine');
-        return wahl.then(function (w) {
-          if (!w) return null;
-          start();
-          if (w === 'original') return LW.htmlDossier.ausText(text, f.name).then(function () { if (fort) fort.fertig('Dossier im Original übernommen: ' + f.name, 'ok'); else ui.toast('Dossier im Original übernommen.', 'ok'); return null; });
-          if (w === 'bearbeitbar') return LW.lernpfad.uebernimm(text, f.name).then(function (r) {
-            var t = 'Dossier übernommen: ' + r.doc.seiten.length + ' Seiten, bearbeitbar.';
-            if (fort) fort.weg();
-            fort = null;
-            if (r.bericht && LW.lpImport && LW.lpImport.textBericht && ui.bericht) ui.toast(t, 'ok', { dauer: 15000, knoepfe: [{ text: 'Bericht zeigen', aktion: function () { zeigeLpBericht(r.bericht, f.name); } }] });
-            else ui.toast(t, 'ok');
-            return null;
-          });
-          if (w === 'frei') return LW.lpFrei.uebernimm(text, f.name, { fortschritt: function (t, x) { if (fort) { fort.text(t); if (x != null) fort.anteil(x); } } }).then(function (r) {
-            var t = 'Dossier frei übernommen: ' + r.doc.seiten.length + ' Seiten, jedes Element ein eigener Rahmen.';
-            if (fort) fort.weg();
-            fort = null;
-            if (r.bericht && LW.lpFrei.berichtZeilen && ui.bericht) ui.toast(t, 'ok', { dauer: 15000, knoepfe: [{ text: 'Bericht zeigen', aktion: function () { ui.bericht('Bericht zur freien Übernahme', LW.lpFrei.berichtZeilen(r.bericht), { einleitung: '«' + f.name + '» ist übernommen. Das hat das Werkzeug in der Datei gefunden und umgesetzt:' }); } }] });
-            else ui.toast(t, 'ok');
-            return null;
-          });
-          return H.ausText(text, f.name);
         });
-      }).then(function (r) {
+      }
+      /* Übernimmt den Text auf dem gewählten Weg. Rückgabe: null oder das Ergebnis von H.ausText (dann zeigt der Aufrufer den Bericht). */
+      function modus(w, text) {
+        if (w === 'original') return LW.htmlDossier.ausText(text, f.name).then(function () { if (fort) fort.fertig('Dossier im Original übernommen: ' + f.name, 'ok'); else ui.toast('Dossier im Original übernommen.', 'ok'); return null; });
+        if (w === 'bearbeitbar') return LW.lernpfad.uebernimm(text, f.name).then(function (r) {
+          var t = 'Dossier übernommen: ' + r.doc.seiten.length + ' Seiten, bearbeitbar.';
+          if (fort) fort.weg();
+          fort = null;
+          if (r.bericht && LW.lpImport && LW.lpImport.textBericht && ui.bericht) ui.toast(t, 'ok', { dauer: 15000, knoepfe: [{ text: 'Bericht zeigen', aktion: function () { zeigeLpBericht(r.bericht, f.name); } }] });
+          else ui.toast(t, 'ok');
+          return null;
+        });
+        if (w === 'frei') return LW.lpFrei.uebernimm(text, f.name, { fortschritt: function (t, x) { if (fort) { fort.text(t); if (x != null) fort.anteil(x); } } }).then(function (r) {
+          var t = 'Dossier frei übernommen: ' + r.doc.seiten.length + ' Seiten, jedes Element ein eigener Rahmen.';
+          if (fort) fort.weg();
+          fort = null;
+          var knoepfe = [];
+          if (r.bericht && LW.lpFrei.berichtZeilen && ui.bericht) knoepfe.push({ text: 'Bericht zeigen', aktion: function () { ui.bericht('Bericht zur freien Übernahme', LW.lpFrei.berichtZeilen(r.bericht), { einleitung: '«' + f.name + '» ist übernommen. Das hat das Werkzeug in der Datei gefunden und umgesetzt:' }); } });
+          knoepfe.push({ text: 'Anders übernehmen …', aktion: function () { anders(text); } });
+          ui.toast(t, 'ok', { bleibt: true, knoepfe: knoepfe });   // bleibt, bis man sie schliesst (Entscheid Auftraggeber, PR #22)
+          return null;
+        });
+        return H.ausText(text, f.name);
+      }
+      function ergebnis(r) {
         if (r) { if (fort) fort.fertig('HTML-Datei übernommen: ' + f.name, 'ok'); zeigeBericht(r.bericht, f.name); }
         else if (fort) fort.weg();
-      }).catch(function (e) {
+      }
+      function fehler(e) {
         console.error('LW HTML-Import', e);
         if (e && (e.klar || e.name === 'Verlust') && e.message) {
           var t = e.message + ' Es wurde nichts verändert.';
@@ -771,7 +773,27 @@
         if (fort) fort.fehler(was, e);
         else if (ui.fehler) ui.fehler(was, e);
         else ui.toast(was + '. Versuche es noch einmal.', 'fehler');
-      }); };
+      }
+      /* «Anders übernehmen …»: dieselbe Datei auf einem der drei übrigen Wege. Das frei übernommene Dokument bleibt, das neue kommt dazu. */
+      function anders(text) {
+        var lauf2 = function () { fort = null; return fragModus(false).then(function (w) {
+          if (!w) return null;
+          start();
+          return modus(w, text);
+        }).then(ergebnis).catch(fehler); };
+        if (LW.einmal) LW.einmal('import.html', 'Das Übernehmen der HTML-Datei', lauf2); else lauf2();
+      }
+      var lauf = function () { return f.arrayBuffer().then(function (ab) {
+        var bytes = new Uint8Array(ab); pruefeKopf(bytes);
+        var text = H.dekodiere(bytes);
+        var istLp = LW.htmlDossier && LW.htmlDossier.istLernpfad(text);
+        var wahl = !istLp ? Promise.resolve('bausteine') : kannFrei ? Promise.resolve('frei') : fragModus(false);
+        return wahl.then(function (w) {
+          if (!w) return null;
+          start();
+          return modus(w, text);
+        });
+      }).then(ergebnis).catch(fehler); };
       if (LW.einmal) LW.einmal('import.html', 'Das Übernehmen der HTML-Datei', lauf); else lauf();
     });
     eingabe.click();
