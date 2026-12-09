@@ -66,3 +66,17 @@ Summe: Sonnet 4 Einsätze (2 813 890 Tokens), Haiku 0, Opus 0. Aufstufungen: kei
 **Nachprüfung durch A:** bei 15 der 34 Funde mindestens ein Code-Zitat gelesen, alle stimmten. Keine Wirkung wurde ausgeführt. Tabelle in `docs/etappe-2-funde-a.md`, Abschnitt 4a.
 
 **Leserechte:** nur im Auftrag verlangt, nicht technisch erzwungen. `git status` zeigte nach Paket 3 keine fremde Änderung (gemessen).
+
+## Kosten und Kontrolle Etappe 4, Abnahme-Skripte für Welle 1 (Vorbereitung Review #14)
+
+| Paket | Modell | Tokens des Subagenten | Werkzeugaufrufe | Dauer |
+|---|---|---|---|---|
+| U1a | Sonnet | 160 055 | 23 | 4 min 30 s |
+| K2 | Sonnet | 205 941 | 26 | 6 min 42 s |
+| K1 | Sonnet | 228 540 | 38 | 8 min 7 s |
+
+Summe: Sonnet 3 Einsätze (594 536 Tokens), Haiku 0, Opus 0. Summe A bisher: Sonnet 12 Einsätze (5 929 419 Tokens), Haiku 1 (157 103), Opus 0.
+
+**Nachprüfung durch A:** alle drei Skripte selbst gegen `main` laufen lassen (K1 fünf von fünf rot, K2 drei von drei rot, U1a drei von vier rot, wie erwartet). `pruef-u1a.js` zusätzlich gegen den Stand von PR #22: vier von vier grün. Die Skripte hat A nicht Zeile für Zeile gelesen. Die Kontrolle des K1-Agenten gegen eine «reparierte» Kopie hat A nicht wiederholt.
+
+**Schreibrechte:** nur im Auftrag begrenzt, nicht technisch erzwungen. `git status` zeigte nach jedem Lauf nur die drei beauftragten Dateien (gemessen).
