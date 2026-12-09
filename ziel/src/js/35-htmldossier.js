@@ -92,7 +92,7 @@
   function lernFassung() { return !(LW.fassung && LW.fassung.wahl) || LW.fassung.wahl() === 'lern'; }
   function druckMarken(fd) {   // Lösungsseiten im Rahmen markieren und die Druckregel einsetzen
     if (!fd || !fd.head || !LW.fassung || !LW.fassung.istLoesungsKnoten) return;
-    Array.prototype.forEach.call(fd.querySelectorAll('section.page'), function (sx) { if (LW.fassung.istLoesungsKnoten(sx)) sx.setAttribute(MARKE, ''); });
+    Array.prototype.forEach.call(fd.querySelectorAll('section.page'), function (sx) { if (LW.fassung.istLoesungsKnoten(sx)) sx.setAttribute(MARKE, ''); else sx.removeAttribute(MARKE); });
     if (!fd.getElementById(DRUCK_STIL)) {
       var st = fd.createElement('style'); st.id = DRUCK_STIL;
       st.textContent = '@media print{html[' + OHNE + '] section.page[' + MARKE + ']{display:none!important}}';
@@ -118,8 +118,9 @@
     offen.schalter.setAttribute('aria-pressed', lernFassung() ? 'false' : 'true');
     druckWahl(offen.frame.contentDocument);
   }
-  function schalterZurueck() {   // beim Schliessen: wieder Fassung «Lernende»
-    if (offen && offen.loesN && !lernFassung()) LW.zustand.exportFassung = 'lern';
+  function schalterZurueck() {   // beim Schliessen: wieder Fassung «Lernende», nach der gespeicherten Wahl (im Modus «Lernende» zeigt lernFassung() sie nicht)
+    var w = LW.zustand.exportFassung;
+    if (offen && offen.loesN && (w === 'lehr' || w === 'alle')) LW.zustand.exportFassung = 'lern';
   }
   function satzLoesung(n, was) { return n + (n === 1 ? ' Lösungsseite ist ' : ' Lösungsseiten sind ') + was + ' Mit Lösungsseiten: Schalter im Kopf.'; }
   function htmlAusRahmen() {
@@ -157,7 +158,7 @@
     if (!offen) return;
     var fd = offen.frame.contentDocument;
     if (offen.loesN) {
-      druckWahl(fd);
+      druckMarken(fd);   // Marken, Druckregel und Wahl frisch: vor dem load des Rahmens oder nach «Text ändern» können sie fehlen
       if (lernFassung()) ui.toast(satzLoesung(offen.loesN, 'im Druck nicht dabei.'), 'hinweis');
     }
     try { offen.frame.contentWindow.focus(); offen.frame.contentWindow.print(); }
@@ -216,6 +217,9 @@
     var schalter = null;
     if (loesN) {
       schalter = ui.knopf('Mit Lösungsseiten', 'ghost', function () {
+        /* Im Modus «Lernende» gilt immer die Fassung für Lernende (F.auswahl): der Klick schreibt dann nichts, sonst stünde nach dem Verlassen
+           des Modus still «Lehrperson» (Review A, PR #42) */
+        if (LW.zustand.modus === 'lernende') { ui.toast('Im Modus «Lernende» gibt es nur die Fassung für Lernende. Wechsle zu «Bearbeiten», um mit Lösungsseiten auszugeben.', 'hinweis'); zeigeSchalter(); return; }
         LW.zustand.exportFassung = lernFassung() ? 'lehr' : 'lern';
         zeigeSchalter();
       }, 'auge');

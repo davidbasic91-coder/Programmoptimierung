@@ -204,6 +204,23 @@ H.fuehreAus(async t => {
     t.pruefe('Original BASIS, Rückfall: nach Schliessen Wahl nicht «lehr», nach Öffnen Schalter aus, HTML wieder ohne LOESUNGMARKER',
       nachZu.w !== 'lehr' && nachZu.a === 'lern' && sc.length === 1 && sc[0] === 'false' && nurA(h), { nachZu, sc, L: hat(h.text, 'L') });
   }
+  /* Korrektur 1 (Review A, PR #42): Im Modus «Lernende» schreibt der Schalter nichts; Schliessen setzt nach LW.zustand.exportFassung zurück */
+  await t.lw(() => { LW.zustand.exportFassung = 'lern'; LW.setzeModus('lernende'); });
+  await t.lw('(' + SCHALTER.toString() + ')()[0].click()');
+  const imLern = await t.lw(() => LW.zustand.exportFassung);
+  sc = await schalter();
+  t.pruefe('Original, Modus «Lernende»: Klick auf «Mit Lösungsseiten» setzt nicht still «Lehrperson», Schalter bleibt aus', imLern !== 'lehr' && imLern !== 'alle' && sc[0] === 'false', { imLern, sc });
+  await t.lw(() => { LW.zustand.exportFassung = 'lehr'; });   // z. B. vorher im Export-Panel gewählt
+  await t.lw(() => LW.htmlDossier.schliessen(true));
+  await t.lw(() => { LW.setzeModus('bearbeiten'); });
+  const nachLern = await t.lw(() => ({ w: LW.zustand.exportFassung, a: LW.fassung.auswahl() }));
+  t.pruefe('Original, Modus «Lernende»: Schliessen setzt eine Wahl «lehr» zurück (nach Verlassen des Modus gilt «Lernende»)', nachLern.w === 'lern' && nachLern.a === 'lern', nachLern);
+  /* Korrektur 2 (Review A): Der Druck setzt die Marken selbst (z. B. nach «Text ändern» oder vor dem load des Rahmens) */
+  id = await original(PROBE.basis, 'f3b-basis.html');
+  await t.lw(() => { var fd = document.querySelector('.lw-hd-rahmen').contentDocument; fd.querySelectorAll('[data-lw-loesung]').forEach(x => x.removeAttribute('data-lw-loesung'));
+    var st = fd.getElementById('lw-druck-loesung'); if (st) st.remove(); fd.documentElement.removeAttribute('data-lw-ohne-loesung'); });
+  d = await drucke();
+  t.pruefe('Original, Druck ohne Marken im Rahmen (wie vor dem load oder nach Änderungen): Druck zeigt trotzdem 1 Seite ohne LOESUNGMARKER', d.sichtbar === 1 && !hat(d.text, 'L'), { sichtbar: d.sichtbar, L: hat(d.text, 'L') });
   await t.lw(() => LW.htmlDossier.schliessen(true));
 
   id = await original(PROBE.ohne, 'f3b-ohne.html');
