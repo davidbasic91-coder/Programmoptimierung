@@ -3,7 +3,7 @@
   'use strict';
   var LW = window.LW, E = LW.editor, el = LW.ui.el, ui = LW.ui;
   var GRUND_TAB = 'Setze die Schreibmarke zuerst in eine Tabelle.';
-  var GRUND_VERB = 'Diese Tabelle hat verbundene Zellen. Der Befehl würde sie beschädigen.';
+  var GRUND_VERB = 'Diese Tabelle hat verbundene Zellen. Zeilen und Spalten kannst du ändern. Sortieren geht nur ohne verbundene Zellen, ebenso das Teilen mit wiederholter Kopfzeile.';
   var MAX_ZEILEN = 100, MAX_SPALTEN = 12;
   var merk = null;   // zuletzt bekannte Stelle in einer Tabelle (falls ein Menü oder Dialog die Auswahl wegnimmt)
 
@@ -47,6 +47,75 @@
   function neueZelle() { return { html: '', cs: 1, rs: 1 }; }
   function neueZeile(n) { var z = []; for (var i = 0; i < n; i++) z.push(neueZelle()); return z; }
   function spaltenZahl(b) { return b.zeilen.length ? b.zeilen[0].length : b.spalten.length; }
+
+  /* ---------- Gitter mit verbundenen Zellen (U2a, UX-09) ----------
+     Reine Funktionen ohne Oberfläche (Node-Test: tests/privat/test-tabellen-verbunden.js). Modell: b.zeilen[r][c] ist eine Zelle
+     { html, cs, rs } oder { weg: true } (von einer verbundenen Zelle links oder oben bedeckt). Jede Operation zerlegt die Tabelle in ihre
+     sichtbaren Zellen (Anker mit r, c, cs, rs), verschiebt oder dehnt sie wie Word und baut das Gitter neu: jede Zeile hat gleich viele
+     Einträge, jede «weg»-Zelle gehört zu genau einer verbundenen Zelle, leere Stellen werden normale neue Zellen. Ohne verbundene
+     Zellen ist das Ergebnis genau das bisherige (cs und rs werden nur geschrieben, wenn sie sich ändern). */
+  function anker(b) {
+    var l = [];
+    b.zeilen.forEach(function (z, r) { z.forEach(function (x, c) { if (x && !x.weg) l.push({ r: r, c: c, cs: Math.max(1, x.cs || 1), rs: Math.max(1, x.rs || 1), z: x }); }); });
+    return l;
+  }
+  function baueGitter(b, liste, R, C) {
+    var g = [], r, c;
+    for (r = 0; r < R; r++) { g.push([]); for (c = 0; c < C; c++) g[r].push(null); }
+    liste.forEach(function (a) {
+      if (a.r < 0 || a.r >= R || a.c < 0 || a.c >= C || g[a.r][a.c]) return;   // ausserhalb oder schon bedeckt (kaputte Vorlage): fällt weg
+      var cs = Math.min(a.cs, C - a.c), rs = Math.min(a.rs, R - a.r), i, j;
+      for (i = 0; i < rs; i++) for (j = 0; j < cs; j++) if (g[a.r + i][a.c + j]) { if (i === 0) cs = j; else rs = i; }   // nie über fremde Zellen
+      if ((a.z.cs || 1) !== cs) a.z.cs = cs;
+      if ((a.z.rs || 1) !== rs) a.z.rs = rs;
+      g[a.r][a.c] = a.z;
+      for (i = 0; i < rs; i++) for (j = 0; j < cs; j++) if (i || j) g[a.r + i][a.c + j] = { weg: true };
+    });
+    for (r = 0; r < R; r++) for (c = 0; c < C; c++) if (!g[r][c]) g[r][c] = neueZelle();
+    b.zeilen = g;
+  }
+  /* i: Index der neuen Zeile (0..Zeilenzahl). Liegt sie innerhalb einer verbundenen Zelle, wird diese um 1 höher. */
+  function gitterZeileEin(b, i) {
+    var l = anker(b);
+    l.forEach(function (a) { if (a.r >= i) a.r++; else if (a.r + a.rs > i) a.rs++; });
+    baueGitter(b, l, b.zeilen.length + 1, spaltenZahl(b));
+  }
+  /* Zeile i löschen: Verbundene Zellen schrumpfen um 1. Beginnt eine in Zeile i und reicht weiter, wandert sie in die nächste Zeile. */
+  function gitterZeileWeg(b, i) {
+    var l = anker(b).filter(function (a) { return !(a.r === i && a.rs === 1); });
+    l.forEach(function (a) { if (a.r > i) a.r--; else if (a.r + a.rs > i) a.rs--; });
+    baueGitter(b, l, b.zeilen.length - 1, spaltenZahl(b));
+  }
+  function gitterSpalteEin(b, j) {
+    var l = anker(b);
+    l.forEach(function (a) { if (a.c >= j) a.c++; else if (a.c + a.cs > j) a.cs++; });
+    baueGitter(b, l, b.zeilen.length, spaltenZahl(b) + 1);
+  }
+  function gitterSpalteWeg(b, j) {
+    var l = anker(b).filter(function (a) { return !(a.c === j && a.cs === 1); });
+    l.forEach(function (a) { if (a.c > j) a.c--; else if (a.c + a.cs > j) a.cs--; });
+    baueGitter(b, l, b.zeilen.length, spaltenZahl(b) - 1);
+  }
+  /* Schreibmarke: Die Anzeige zählt nur sichtbare Zellen (td.cellIndex). k-te sichtbare Zelle der Zeile r -> Spalte im Modell. */
+  function modellSpalte(b, r, k) {
+    var z = b.zeilen[r] || [], n = -1;
+    for (var c = 0; c < z.length; c++) if (z[c] && !z[c].weg && ++n === k) return c;
+    return Math.min(k, Math.max(0, z.length - 1));
+  }
+  /* Umgekehrt: Stelle (r, c) im Modell -> { zeile, spalte } der gezeichneten Zelle, die sie zeigt (bei «weg» die verbundene Zelle). */
+  function anzeigeOrt(b, r, c) {
+    var l = anker(b), a = null;
+    for (var i = 0; i < l.length && !a; i++) if (l[i].r <= r && r < l[i].r + l[i].rs && l[i].c <= c && c < l[i].c + l[i].cs) a = l[i];
+    if (!a) return { zeile: r, spalte: c };
+    var k = 0;
+    for (var x = 0; x < a.c; x++) if (b.zeilen[a.r][x] && !b.zeilen[a.r][x].weg) k++;
+    return { zeile: a.r, spalte: k };
+  }
+  /* Die Zelle unter der Schreibmarke im Modell: { r, c, cs, rs } */
+  function zelleBei(b, p) {
+    var c = modellSpalte(b, p.zeile, p.spalte), x = b.zeilen[p.zeile][c] || {};
+    return { r: p.zeile, c: c, cs: Math.max(1, x.cs || 1), rs: Math.max(1, x.rs || 1) };
+  }
   function setzeInZelle(blockId, r, c) {
     var o = { block: blockId, zelle: [r, c], pos: 0 };
     E.setzeAuswahl({ a: o, b: o });
@@ -147,17 +216,16 @@
   /* ---------- Zeilen und Spalten ---------- */
   function zeileBefehl(id, titel, unten) {
     LW.befehl(id, {
-      titel: titel, aktiv: ohneVerbundene,
+      titel: titel, aktiv: imTabelle,
       ausfuehren: function () {
         var pos = position(); if (!pos) { ui.toast(GRUND_TAB, 'hinweis'); return false; }
         return lauf(titel, pos, function (b, p) {
-          if (nichtMitVerbundenen(b)) return GRUND_VERB;
           if (!unten && p.zeile < (b.kopfzeilen || 0)) return 'Über der Kopfzeile kann keine Zeile stehen. Füge sie darunter ein.';
           return null;
         }, function (b, g, p) {
-          var i = unten ? p.zeile + 1 : p.zeile;
-          b.zeilen.splice(i, 0, neueZeile(spaltenZahl(b)));
-          return { zeile: i, spalte: p.spalte };
+          var z = zelleBei(b, p), i = unten ? z.r + z.rs : z.r;   // darunter: unter der ganzen (auch verbundenen) Zelle
+          gitterZeileEin(b, i);
+          return anzeigeOrt(b, i, z.c);
         });
       }
     });
@@ -166,33 +234,33 @@
   zeileBefehl('tabelle.zeile-unten', 'Zeile darunter einfügen', true);
 
   LW.befehl('tabelle.zeile-loeschen', {
-    titel: 'Zeile löschen', aktiv: ohneVerbundene,
+    titel: 'Zeile löschen', aktiv: imTabelle,
     ausfuehren: function () {
       var pos = position(); if (!pos) { ui.toast(GRUND_TAB, 'hinweis'); return false; }
       var okZ = lauf('Zeile löschen', pos, function (b) {
-        if (nichtMitVerbundenen(b)) return GRUND_VERB;
         return b.zeilen.length < 2 ? 'Das ist die letzte Zeile. Lösche stattdessen die ganze Tabelle.' : null;
       }, function (b, g, p) {
-        b.zeilen.splice(p.zeile, 1);
+        var c = zelleBei(b, p).c;
+        gitterZeileWeg(b, p.zeile);
         if (p.zeile < (b.kopfzeilen || 0)) b.kopfzeilen = Math.max(0, b.kopfzeilen - 1);
         if (b.kopfzeilen > b.zeilen.length) b.kopfzeilen = b.zeilen.length;
-        return { zeile: Math.min(p.zeile, b.zeilen.length - 1), spalte: p.spalte };
+        return anzeigeOrt(b, Math.min(p.zeile, b.zeilen.length - 1), c);
       });
       if (okZ) meldeGeloescht('Zeile gelöscht.');
       return okZ;
     }
   });
   LW.befehl('tabelle.spalte-loeschen', {
-    titel: 'Spalte löschen', aktiv: ohneVerbundene,
+    titel: 'Spalte löschen', aktiv: imTabelle,
     ausfuehren: function () {
       var pos = position(); if (!pos) { ui.toast(GRUND_TAB, 'hinweis'); return false; }
       var okS = lauf('Spalte löschen', pos, function (b) {
-        if (nichtMitVerbundenen(b)) return GRUND_VERB;
         return spaltenZahl(b) < 2 ? 'Das ist die letzte Spalte. Lösche stattdessen die ganze Tabelle.' : null;
       }, function (b, g, p) {
-        b.zeilen.forEach(function (z) { z.splice(p.spalte, 1); });
-        b.spalten.splice(p.spalte, 1);
-        return { zeile: p.zeile, spalte: Math.min(p.spalte, spaltenZahl(b) - 1) };
+        var c = zelleBei(b, p).c;   // in einer verbundenen Zelle: ihre erste Spalte
+        gitterSpalteWeg(b, c);
+        b.spalten.splice(c, 1);
+        return anzeigeOrt(b, p.zeile, Math.min(c, spaltenZahl(b) - 1));
       });
       if (okS) meldeGeloescht('Spalte gelöscht.');
       return okS;
@@ -287,16 +355,16 @@
   /* Spalten einfügen */
   function spalteEinfuegenBefehl(id, titel, rechts) {
     LW.befehl(id, {
-      titel: titel, aktiv: ohneVerbundene,
+      titel: titel, aktiv: imTabelle,
       ausfuehren: function () {
         var pos = position(); if (!pos) { ui.toast(GRUND_TAB, 'hinweis'); return false; }
-        return lauf(titel, pos, nichtMitVerbundenen, function (b, g, p) {
-          var i = rechts ? p.spalte + 1 : p.spalte;
+        return lauf(titel, pos, null, function (b, g, p) {
+          var z = zelleBei(b, p), i = rechts ? z.c + z.cs : z.c;   // rechts: neben der ganzen (auch verbundenen) Zelle
           var summe = b.spalten.reduce(function (x, y) { return x + y; }, 0);
           var mittel = b.spalten.length && summe > 0 ? summe / b.spalten.length : 1;
-          b.zeilen.forEach(function (z) { z.splice(i, 0, neueZelle()); });
+          gitterSpalteEin(b, i);
           b.spalten.splice(i, 0, mittel);
-          return { zeile: p.zeile, spalte: i };
+          return anzeigeOrt(b, p.zeile, i);
         });
       }
     });
@@ -705,6 +773,7 @@
   LW.an('doc-geladen', function () { merk = null; });
 
   /* position(): { blockId, zeile, spalte } der Schreibmarke in einer Tabelle oder null (für 13i-objektformate.js) */
-  LW.tabellen = { zahlAus: zahlAus, stile: STILE, ampel: AMPEL, stilVon: stilVon, zellStil: zellStil, varHex: varHex, position: position };
+  LW.tabellen = { zahlAus: zahlAus, stile: STILE, ampel: AMPEL, stilVon: stilVon, zellStil: zellStil, varHex: varHex, position: position,
+    gitter: { zeileEin: gitterZeileEin, zeileWeg: gitterZeileWeg, spalteEin: gitterSpalteEin, spalteWeg: gitterSpalteWeg, modellSpalte: modellSpalte, anzeigeOrt: anzeigeOrt } };   // U2a: für den Node-Test
   LW.funktionEcht('W20', 'tabelle.werkzeug');
 })();
