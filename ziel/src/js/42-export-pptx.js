@@ -2079,6 +2079,8 @@
         var fort = ui.fortschritt ? ui.fortschritt('PowerPoint-Datei wird erstellt …') : null;
         if (!fort) ui.toast('PowerPoint-Datei wird erstellt …', 'hinweis');
         return LW.pptx.erzeuge(doc).then(function (daten) {
+          var rh = LW.fassung.rundreiseHinweis ? LW.fassung.rundreiseHinweis(doc) : '';   // SONST-Q02: Lösungen und Fassungen überleben das Wiedereinlesen nicht
+          if (rh) (LW.pptx.meldungen = LW.pptx.meldungen || []).push(rh);
           var m = (LW.pptx.meldungen || []).slice();
           if (fort) fort.text('Datei wird gespeichert …');
           return LW.herunterladen(dname, daten).then(function (ok) {

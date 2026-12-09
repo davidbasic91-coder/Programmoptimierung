@@ -216,11 +216,13 @@
       var erster = null;
       (s.rahmen || []).forEach(function (r) { if (textRahmen(r) && !erster && r.bloecke.length) erster = r.bloecke[0]; });
       if (gueltig(s.fassung)) out.push({ fassung: s.fassung, seitenId: s.id, seite: si + 1, art: 'Ganze ' + seitenWort(), text: kurz(blockText(erster), 60), blockId: null });
+      else if (F.loesungsSeite && F.loesungsSeite(s)) out.push({ fassung: 'lehr', seitenId: s.id, seite: si + 1, art: 'Lösungsseite (Lernpfad)', text: kurz((s.lp && s.lp.label) || 'Lösung · Anhang', 60), blockId: null });   // SONST-62
       (s.rahmen || []).forEach(function (r) {
         if (!textRahmen(r)) return;
         r.bloecke.forEach(function (b) {
           if (!b || typeof b !== 'object') return;
           if (gueltig(b.fassung)) out.push({ fassung: b.fassung, seitenId: s.id, seite: si + 1, art: artWort(b), text: kurz(blockText(b), 60), blockId: b.id });
+          if (b.typ === 'kasten' && typeof b.loesung === 'string' && D.textOhne(b.loesung).trim()) out.push({ fassung: 'lehr', seitenId: s.id, seite: si + 1, art: 'Lösung im Baustein', text: kurz(D.textOhne(b.loesung), 60), blockId: b.id });   // UX-10: nie bei den Lernenden (59-kasten.js)
           D.htmlStellen(b).forEach(function (st) {
             if (String(st.html).indexOf('data-lw-fassung') < 0) return;
             Array.prototype.forEach.call(huelle(st.html).querySelectorAll('span[data-lw-fassung]'), function (sp) {

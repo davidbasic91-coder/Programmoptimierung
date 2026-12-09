@@ -38,8 +38,8 @@ H.fuehreAus(async t => {
   })()`));
   t.pruefe('Serie: Block-Kennungen eindeutig, jede Story hat Rahmen', se.inv.doppelt.length === 0 && se.inv.ohneRahmen.length === 0, se.inv);
   t.pruefe('Serie: Seitenzahl = Zeilen × Seiten', se.seiten === 2 * se.seitenJe, se);
-  t.bekannt('SONST-Q09', 'Serie: nur eine Hauptstory im Ergebnis', se.inv.haupt === 1, se.inv.haupt);
-  t.bekannt('SONST-Q01', 'Serie «Als PDF»: höchstens die letzte Seite je Kopie leer', se.leer <= 2, se);
+  t.pruefe('SONST-Q09: Serie: nur eine Hauptstory im Ergebnis', se.inv.haupt === 1, se.inv.haupt);
+  t.pruefe('SONST-Q01: Serie «Als PDF»: höchstens die letzte Seite je Kopie leer', se.leer <= 2, se);
 
   // Bildblock nach Umbruch und Musterbild
   const bi = await t.lw(() => ({ umbruch: LW.bilder.fremd({ id: 'b1', typ: 'bild', medienId: 'm1', umbruch: { seiteVorher: true } }, true),

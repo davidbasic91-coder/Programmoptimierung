@@ -338,7 +338,7 @@
   function beiVollbild() { if (z && z.warVollbild && !document.fullscreenElement) S.ende(); }
 
   /* ---------- Start und Ende ---------- */
-  /* opt: { ab: 'anfang' | 'aktuell' | Nummer (ab 0) | seitenId, ansicht: 'publikum' | …, vollbild: true, fassung: 'lern' } */
+  /* opt: { ab: 'anfang' | 'aktuell' | Nummer (ab 0) | seitenId, ansicht: 'publikum' | …, vollbild: true, fassung: 'lern' (Vorgabe) | 'alle' } */
   S.start = function (opt) {
     opt = opt || {};
     if (z) return false;
@@ -346,7 +346,10 @@
     if (!d) { ui.toast('Öffne zuerst ein Dokument.', 'hinweis'); return false; }
     E.syncAusDom();
     var doc = E.gezeigtesDoc() || d;
-    if (opt.fassung === 'lern' && doc === d && LW.fassung && LW.fassung.hat(d)) doc = LW.fassung.filtere(d, 'lern');
+    /* SEC-41 (F3, Entscheid des Auftraggebers): Vorgabe ist «Lernende», auch bei F5, «Vom Anfang», «Ab dieser Folie». Alles zeigt die Vorführung nur,
+       wenn es bewusst gewählt ist (Dialog «Vorführen …»: opt.fassung 'alle'). In der Vorgabe fehlen darum auch Notizen und Lösungen in der Referentenansicht. */
+    var fassung = opt.fassung === 'alle' && LW.zustand.modus !== 'lernende' ? 'alle' : 'lern';
+    if (fassung === 'lern' && doc === d && LW.fassung && LW.fassung.hat(d)) doc = LW.fassung.filtere(d, 'lern');
     if (!doc.seiten.length) { ui.toast('Es gibt nichts zu zeigen.', 'hinweis'); return false; }
     var index = 0, ab = opt.ab;
     if (typeof ab === 'number') index = ab;
@@ -429,7 +432,7 @@
     inhalt.appendChild(wahlfeld('Beginnen', 'lw-schau-ab', [['anfang', 'Von Anfang an'], ['aktuell', 'Ab der gewählten ' + (d.art === 'praesentation' ? 'Folie' : 'Seite')]], merk.ab === 'aktuell' ? 'aktuell' : 'anfang'));
     var an = S.ansichten();
     if (an.length > 1) inhalt.appendChild(wahlfeld('Ansicht', 'lw-schau-ansicht', an.map(function (a) { return [a.name, a.titel]; }), ansichten[merk.ansicht] ? merk.ansicht : 'publikum'));
-    if (hatFassung) inhalt.appendChild(wahlfeld('Zeigen', 'lw-schau-fassung', [['lern', 'Nur, was Lernende sehen'], ['alle', 'Alles, auch «nur Lehrperson»']], merk.fassung === 'alle' ? 'alle' : 'lern'));
+    if (hatFassung) inhalt.appendChild(wahlfeld('Zeigen', 'lw-schau-fassung', [['lern', 'Nur, was Lernende sehen'], ['alle', 'Alles, auch «Nur Lehrperson», Notizen und Lösungen']], merk.fassung === 'alle' ? 'alle' : 'lern'));
     var voll = el('input', { type: 'checkbox', class: 'lw-schalter' }); voll.checked = merk.vollbild !== false;
     inhalt.appendChild(el('label', { class: 'lw-schalter-zeile' }, [voll, document.createTextNode('Ganzer Bildschirm')]));
     inhalt.appendChild(el('p', { class: 'lw-text-leise', text: 'Weiter mit Klick, Leertaste oder Pfeil nach rechts. Zurück mit Pfeil nach links. Esc beendet.' }));

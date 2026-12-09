@@ -516,15 +516,17 @@
       LW.befehle['app.drucken'] && LW.befehlAktiv('app.drucken') === true
         ? exportKarte('Drucken', 'Öffnet den Druckdialog deines Mac.', 'Drucken', 'app.drucken')
         : el('p', { class: 'lw-text-leise', text: 'Direktes Drucken geht im Browser nicht. Speichere das PDF und drucke es von dort. In der installierten App gibt es hier den Knopf «Drucken».' })]);
-    if (LW.fassung.hat(doc)) {   // Lehr- und Lernendenfassung: Wahl gilt für alle Exporte auf dieser Seite
-      var wahl = LW.fassung.wahl();
+    /* Lehr- und Lernendenfassung: Wahl gilt für alle Exporte auf dieser Seite. Vorgabe «Lernende» (F3). Sichtbar, sobald das Dokument etwas hat,
+       das nur die Lehrperson bekommt: Fassungsmarken, Kasten-Lösungen, Notizen, Kommentare, Lernpfad-Lösungsseiten (LW.fassung.hat, UX-10). */
+    if (LW.fassung.hat(doc)) {
+      var wahl = LW.fassung.auswahl();
       var schonDa = document.getElementById('lw-ex-fassung');   // Ansicht und Fenster können gleichzeitig offen sein: die ID gibt es nur einmal
       var fw = el('div', { class: 'lw-ex-fassung', id: schonDa && !ziel.contains(schonDa) ? null : 'lw-ex-fassung', role: 'group', 'aria-label': 'Fassung für den Export' }, [
         el('h3', { text: 'Welche Fassung?' }),
-        el('div', { class: 'lw-segment' }, [['alle', 'Alles'], ['lehr', 'Lehrperson'], ['lern', 'Lernende']].map(function (x) {
+        el('div', { class: 'lw-segment' }, [['lern', 'Lernende'], ['lehr', 'Lehrperson'], ['alle', 'Alles']].map(function (x) {
           return el('button', { type: 'button', 'aria-pressed': wahl === x[0] ? 'true' : 'false', data: { fassung: x[0] }, text: x[1], on: { click: function () { LW.zustand.exportFassung = x[0]; zeichneExport(); } } });
         })),
-        el('p', { class: 'lw-text-leise', text: wahl === 'lern' ? 'Die Dateien enthalten nichts, was «Nur Lehrperson» ist, auch keine Notizen und keine Lösungen der Bausteine. Lösungen im Satz werden zu Linien.' : wahl === 'lehr' ? 'Die Dateien enthalten nichts, was «Nur Lernende» ist.' : 'Die Dateien enthalten beide Fassungen zusammen, so wie im Modus «Bearbeiten». Die Lösungen der Bausteine kommen nur mit «Lehrperson» in eine Datei.' })]);
+        el('p', { class: 'lw-text-leise', text: wahl === 'lern' ? 'Vorgabe. Die Dateien enthalten nichts, was «Nur Lehrperson» ist, auch keine Notizen, Kommentare und Lösungen der Bausteine. Lösungen im Satz werden zu Linien.' : wahl === 'lehr' ? 'Für dich als Lehrperson: mit Lösungen der Bausteine, Notizen und Kommentaren, ohne was «Nur Lernende» ist. Gib diese Dateien nicht an Lernende weiter.' : 'Für dich als Lehrperson: beide Fassungen zusammen, so wie im Modus «Bearbeiten», mit Lösungen der Bausteine, Notizen und Kommentaren. Gib diese Dateien nicht an Lernende weiter.' })]);
       karte.insertBefore(fw, karte.children[1] || null);
     }
     ziel.appendChild(el('div', { class: 'lw-ex' + (opt.herein ? ' lw-herein' : '') }, [haupt, karte]));

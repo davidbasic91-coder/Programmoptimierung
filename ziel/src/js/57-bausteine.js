@@ -30,6 +30,18 @@
     var def = LW.blocktypen && LW.blocktypen[b.typ];
     try { return (def && def.text ? def.text(b) : '') || (b.typ === 'bild' ? (b.alt || '') : ''); } catch (e) { return ''; }
   }
+  /* SEC-68: Im Modus «Lernende» zeigt die Vorschau nur, was Lernende sehen: ohne Blöcke und Textstellen «Nur Lehrperson» (Kasten-Lösungen zeigt blockText nie) */
+  function fuerLernende(bloecke) {
+    return kopie(bloecke.filter(function (b) { return b && b.fassung !== 'lehr'; })).map(function (b) {
+      D.htmlStellen(b).forEach(function (st) {
+        if (String(st.html).indexOf('data-lw-fassung') < 0) return;
+        var h = document.createElement('template'); h.innerHTML = st.html;   // template: inert, nichts wird geladen oder ausgeführt
+        Array.prototype.forEach.call(h.content.querySelectorAll('span[data-lw-fassung="lehr"]'), function (sp) { sp.remove(); });
+        st.setze(h.innerHTML);
+      });
+      return b;
+    });
+  }
   function textAnfang(bloecke) {
     for (var i = 0; i < bloecke.length; i++) { var t = blockText(bloecke[i]); if (t) return kurz(t, 60); }
     return '';
@@ -268,7 +280,7 @@
 
     function vorschau(bs) {
       var n = bs.bloecke.length, mitBild = bs.bloecke.some(function (b) { return b.typ === 'bild'; });
-      var t = textAnfang(bs.bloecke);
+      var t = textAnfang(LW.zustand.modus === 'lernende' ? fuerLernende(bs.bloecke) : bs.bloecke);
       return (t ? '«' + t + '» · ' : '') + n + (n === 1 ? ' Block' : ' Blöcke') + (mitBild ? ' · mit Bild' : '');
     }
     function zeichne() {

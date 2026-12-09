@@ -2327,6 +2327,8 @@
         var fort = ui.fortschritt ? ui.fortschritt(start) : null;
         if (!fort) ui.toast(start, 'hinweis');
         return LW.docxExport.erzeuge(doc).then(function (blob) {
+          var rh = LW.fassung.rundreiseHinweis ? LW.fassung.rundreiseHinweis(doc) : '';   // SONST-Q02: Lösungen und Fassungen überleben das Wiedereinlesen nicht
+          if (rh) (LW.docxExport.meldungen = LW.docxExport.meldungen || []).push(rh);
           if (fort) fort.text('Datei wird gespeichert …');
           return LW.herunterladen(dname, blob).then(function (ok) {
             var m = (LW.docxExport.meldungen || []).slice();

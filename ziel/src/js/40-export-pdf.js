@@ -1679,16 +1679,34 @@
             if (zc.bild) { z.alsBild[zc.t] = 1; if (!(zc.bild in zbArbeit)) zbArbeit[zc.bild] = pdf.embedPng(zc.bild).then(function (img) { extra.zeichenBilder[zc.bild] = img; }, function () { z.fehlend[zc.t] = 1; delete z.alsBild[zc.t]; }); arbeit.push(zbArbeit[zc.bild]); }
             else z.fehlend[zc.t] = 1;
           });
-          if (LW.lpPdf) arbeit.push(LW.lpPdf.einbetten(pdf, [m], extra));   // Haken Lernpfad: Unterlage dieser Seite rechnen und einbetten
           return Promise.all(arbeit);
         }
         var pausen = function () { return new Promise(function (ja) { setTimeout(ja, 0); }); };
+        /* BUG-20/PERF-14 (Haken Lernpfad): Die Unterlagen aller Seiten entstehen in EINEM Aufruf von LW.lpPdf.einbetten, damit die Schriften je Familie nur
+           einmal als Base64 in die Unterlage kommen (faceCache) und X.parallel Unterlagen gleichzeitig gerechnet werden. Dafür werden die Seiten eines
+           Lernpfad-Dossiers zuerst alle gemessen (vorab); gezeichnet wird danach wie sonst Seite für Seite. Andere Dokumente: unverändert Seite für Seite. */
+        var vorab = null, lpFehler = 0;
+        function vorabMessen() {
+          if (!(LW.lpPdf && doc.lernpfad && seiten.some(function (sx) { return sx && sx.lp; }))) return Promise.resolve();
+          vorab = [];
+          function eine(i) {
+            if (i >= n) return Promise.resolve();
+            fort(i / 2, 'Seite ' + (i + 1) + ' von ' + n + ' wird gemessen');
+            vorab.push(messeSeite(seiten[i], doc, behaelter, hat, fo));
+            return pausen().then(function () { return eine(i + 1); });
+          }
+          return eine(0).then(function () {
+            fort(n / 2, 'Hintergründe der Lernpfad-Seiten');
+            return LW.lpPdf.einbetten(pdf, vorab, extra);
+          }).then(function (f) { lpFehler = typeof f === 'number' ? f : (LW.lpPdf.letzterFehler || 0); });
+        }
         function seite(i) {
           if (i >= n) return Promise.resolve();
-          fort(i, 'Seite ' + (i + 1) + ' von ' + n);
+          fort(vorab ? (n + i) / 2 : i, 'Seite ' + (i + 1) + ' von ' + n);
           // K-13d: Grösse je Seite (Abschnitt hoch/quer, LW.dossier.seitenFormat; das Seitenelement hat dieselbe Grösse, 07-dossier.js schmuecke)
           var si0 = (doc.seiten || []).indexOf(seiten[i]), pf = doc.art === 'dokument' && si0 >= 0 && LW.dossier && LW.dossier.seitenFormat ? LW.dossier.seitenFormat(doc, si0) : doc.format;
-          var m = messeSeite(seiten[i], doc, behaelter, hat, fo), page = pdf.addPage([pf.b * MM, pf.h * MM]), F = page.getWidth() / m.breite;
+          var m = vorab ? vorab[i] : messeSeite(seiten[i], doc, behaelter, hat, fo), page = pdf.addPage([pf.b * MM, pf.h * MM]), F = page.getWidth() / m.breite;
+          if (vorab) vorab[i] = null;   // nach dem Zeichnen hält nur noch slim die schlanken Messdaten
           z.unbekannt += m.unbekannt;
           // NO-05: Wasserzeichen als Bild je Seitengrösse (hoch/quer), einmal eingebettet
           var wzSchl = pf.b + 'x' + pf.h, wzArbeit = Promise.resolve();
@@ -1711,9 +1729,10 @@
             return pausen();
           }).then(function () { return seite(i + 1); });
         }
-        return seite(0).then(function () {
+        return vorabMessen().then(function () { return seite(0); }).then(function () {
           aufraeumen();
           fort(n, 'Links, Lesezeichen und Felder');
+          if (lpFehler) hinweise.push(lpFehler === 1 ? 'Bei einer Lernpfad-Seite liess sich der Hintergrund (Flächen, Bilder, Symbole) nicht rechnen. Im PDF steht dort nur der Text. Versuche es noch einmal; hilft das nicht, melde die Seite.' : 'Bei ' + lpFehler + ' Lernpfad-Seiten liess sich der Hintergrund (Flächen, Bilder, Symbole) nicht rechnen. Im PDF steht dort nur der Text. Versuche es noch einmal; hilft das nicht, melde die Seiten.');
           if (z.standard) hinweise.push('Gewählte Schriften (Arial, Verdana, Georgia, Times New Roman, Courier New) stehen im PDF als Helvetica, Times oder Courier, den Standardschriften jedes PDF-Programms. In der Datei eingebettet ' + (Object.keys(z.schriftEcht).length ? 'sind Inter und ' + Object.keys(z.schriftEcht).sort().map(function (nm) { return '«' + nm + '»'; }).join(', ') + '.' : 'ist nur Inter.'));
           Object.keys(z.schriftFehler).sort().forEach(function (nm) { hinweise.push('Die Schrift «' + nm + '» liess sich nicht laden. Der Text in dieser Schrift steht im PDF in Inter. Lade die Seite neu und versuche es noch einmal; hilft das nicht, fehlt die Schriftdatei im Ordner «schriften» neben dem Werkzeug.'); });
           if (z.unbekannt) hinweise.push(z.unbekannt === 1 ? 'Ein Inhalt, den diese Fassung des Werkzeugs nicht kennt, fehlt im PDF (an seiner Stelle bleibt Platz frei).' : z.unbekannt + ' Inhalte, die diese Fassung des Werkzeugs nicht kennt, fehlen im PDF (an ihrer Stelle bleibt Platz frei).');

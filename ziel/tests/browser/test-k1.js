@@ -106,7 +106,7 @@ H.fuehreAus(async t => {
         var pdf = await pdfText(await LW.pdf.bytes(k, { art: 'pdf' }));
         o.seiten = pdf.seiten; o.loesungImPdf = pdf.text.indexOf('GEHEIME') >= 0; o.kasten = pdf.text.indexOf('Merke dir das') >= 0;
       } catch (e) { o.fehler = String(e.stack || e).slice(0, 300); }
-      LW.zustand.exportFassung = 'alle';
+      delete LW.zustand.exportFassung;   // zurück zur Vorgabe «Lernende» (F3, SEC-09)
       return o;
     }, [w, pdfText.toString()]);
   }
@@ -117,8 +117,9 @@ H.fuehreAus(async t => {
   }
   t.pruefe('NEU-01: Fassung «alle»: Seiten zeichnen ohne TypeError', fassungen.alle.rendert, fassungen.alle.renderFehler);
   t.pruefe('NEU-01 (alle): PDF hat so viele Seiten wie der Editor', fassungen.alle.seiten === editorSeiten, { pdf: fassungen.alle.seiten, editor: editorSeiten });
-  t.pruefe('NEU-01: Fassung «alle»: keine Lösung im Modell der Kopie', !fassungen.alle.loesungImModell, fassungen.alle);
-  t.pruefe('NEU-01 (alle): keine Lösung im PDF', !fassungen.alle.loesungImPdf, fassungen.alle);
+  // F3 (SONST-Q29, Entscheid Auftraggeber): «Alles» wird bewusst gewählt und enthält dann auch die Kasten-Lösung
+  t.pruefe('NEU-01: Fassung «alle»: Lösung im Modell der Kopie (SONST-Q29)', fassungen.alle.loesungImModell, fassungen.alle);
+  t.pruefe('NEU-01 (alle): Lösung im PDF (SONST-Q29)', fassungen.alle.loesungImPdf, fassungen.alle);
   t.pruefe('NEU-01 (lern): keine Lösung im Modell und im PDF', !fassungen.lern.loesungImModell && !fassungen.lern.loesungImPdf, fassungen.lern);
   t.pruefe('NEU-01 (lern): PDF hat so viele Seiten wie der Editor', fassungen.lern.seiten === editorSeiten, { pdf: fassungen.lern.seiten, editor: editorSeiten });
   t.pruefe('NEU-01 (lehr): Lösung bleibt in der Lehrfassung', fassungen.lehr.loesungImPdf, fassungen.lehr);
@@ -128,7 +129,11 @@ H.fuehreAus(async t => {
   const dl = await H.download(t, 'export.pdf');
   const dlp = await t.lw(async ([b, fn]) => new Function('return (' + fn + ')')()(Uint8Array.from(atob(b), c => c.charCodeAt(0))), [dl.bytes.toString('base64'), pdfText.toString()]);
   t.pruefe('NEU-01: Befehl «Als PDF» mit Fassung «alle»: so viele Seiten wie der Editor', dlp.seiten === editorSeiten, { pdf: dlp.seiten, editor: editorSeiten });
-  t.pruefe('NEU-01: Befehl «Als PDF»: keine Lösung in der Datei', dlp.text.indexOf('GEHEIME') < 0, dlp.text.slice(0, 120));
+  // F3 (SEC-09): ohne Wahl gilt «Lernende»; die Datei enthält dann keine Lösung
+  await t.lw(() => { delete LW.zustand.exportFassung; });
+  const dlV = await H.download(t, 'export.pdf');
+  const dlpV = await t.lw(async ([b, fn]) => new Function('return (' + fn + ')')()(Uint8Array.from(atob(b), c => c.charCodeAt(0))), [dlV.bytes.toString('base64'), pdfText.toString()]);
+  t.pruefe('NEU-01: Befehl «Als PDF» mit Vorgabe-Fassung: keine Lösung in der Datei', dlpV.text.indexOf('GEHEIME') < 0, dlpV.text.slice(0, 120));
 
   const q7 = await t.lw(() => {
     var o = { da: typeof LW.kopieDokument === 'function' };
