@@ -160,7 +160,7 @@ Setup, Zusammenführung und Pull Requests übernimmt der Orchestrator selbst. Co
   2. #13 schreibt **Charakterisierungstests** (vor der Änderung) und committet sie.
   3. #12 setzt auf **demselben Branch** um.
   4. #13 ergänzt Tests für das neue Verhalten.
-  5. C ruft in einer frischen Sitzung `/goal` («nicht schlechter als Baseline, alle neuen Tests grün») auf.
+  5. C ruft in einer frischen Sitzung `/goal` («nicht schlechter als Baseline, alle neuen Tests grün») auf. «Nicht schlechter als Baseline» heisst [Vorschlag C, Wert legt A in Etappe 1 in `docs/etappe-1-baseline.md` fest]: `pruefen.sh` läuft ohne Fehler durch, im Browser-Rauchtest kommen keine neuen JS-Fehler dazu, Seitengrösse und Ladezeit steigen höchstens um X %
   6. #14 (A) prüft unabhängig, danach `/security-review` auf dem Branch (neu eingeführte Lücken).
   7. #15 (B) verifiziert, dass die Änderung wirkt.
   8. Bei negativem Befund: **Korrekturschleife**, höchstens 2 Runden zurück an #12, danach Eskalation an den Nutzer.
@@ -249,7 +249,7 @@ Jede Übergabe wird als **GitHub-Issue** angelegt («Ü3a: Funde Bugs/Architektu
 | Fachliche Ziele, Bedienung | C: V6, B: 3.7 | Interview in Etappe 3 |
 | Kostenrahmen | C: V7 | Abschnitt 2 |
 | Revert statt Nachbessern | C: V8 | Abschnitt 2 |
-| `CLAUDE.md` im Ziel-Repo | C: V9 | Etappe 0, Frage an den Nutzer |
+| `CLAUDE.md` im Ziel-Repo | C: V9 | Übernommen: `CLAUDE.md` im Wurzelordner verweist auf `ziel/CLAUDE.md` |
 | Feste Dateinamen | B: 3.4 | Etappen und Übergabetabelle |
 | Bibliotheken und `bloecke-grundwert.txt` nach `ziel/` | C: Abschnitt 4, B: 4 | **Übernommen auf Wunsch des Nutzers.** Lizenzhinweise in `ziel/original/lib/LIZENZEN.md`. Schriften bleiben draussen |
 | #9 bei Ü3a vor Ü5 | C, Nutzer bestätigt | Übernommen, Bedingungen in der Übergabetabelle |
