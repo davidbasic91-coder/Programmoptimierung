@@ -291,8 +291,15 @@ async function serieLage(t, mitAnker) {
     }));
   }
   await t.lw(() => LW.aendern('Serie', d => { d.serie = { spalten: ['Name'], zeilen: [['Anna'], ['Beat']] }; }));
+  await flussRuhig(t);
   await t.lw(() => LW.jetztSpeichern(true));
   return t.lw(() => LW.zustand.doc.seiten.length);
+}
+/* Der Umbruch läuft asynchron (10d-fluss.js, F.plane). Die Seitenzahl >= 6 ist schon mittendrin erfüllt; ohne dieses Warten exportierte die Kontrolle
+   in etwa 1 von 6 Läufen einen Zwischenstand (gemessen 9.12.2026: 18 Läufe ohne, 2 rot; 10 Läufe mit, 0 rot). Zustands-, kein Zeitwarten. */
+async function flussRuhig(t) {
+  await t.warte(() => !LW.fluss.beschaeftigt(), null, 30000);
+  await t.warte(() => new Promise(r => { var n = 0; (function f() { if (LW.fluss.beschaeftigt()) return r(false); if (++n > 10) return r(true); setTimeout(f, 50); })(); }), null, 30000);
 }
 async function f3_1a(browser, z) {
   const t = await oeffne(browser, z.url);
