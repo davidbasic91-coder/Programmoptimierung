@@ -662,6 +662,7 @@
 
   /* ---------- Zustaende aktualisieren (grau, gedrueckt, Farbe, Tipps) ---------- */
   function aktualisiere() {
+    if (LW.bandO) LW.bandO.laeufe++;
     if (gezeigtSig && aktKontextSig() !== gezeigtSig) {
       zeichneReiter();
       zeichneInhalt(false);
@@ -775,16 +776,27 @@
     requestAnimationFrame(function () { if (LW.glas && LW.glas.zonenLage) LW.glas.zonenLage(); });
   }
 
-  var timer = null;
+  /* P1 (PERF-21): Auffrischen gebündelt. Sonst 60 ms nach dem letzten Anlass. Wird gerade getippt (Ereignis «tippt» vor weniger als
+     TIPP_RUHE ms), wartet das Band, bis eine Pause von TIPP_RUHE ms entsteht, höchstens aber TIPP_MAX ms seit dem ersten aufgeschobenen
+     Anlass. So rechnet das Band beim schnellen Tippen nicht nach jedem Zeichen alle Befehle durch, bleibt aber spätestens nach einer
+     Sekunde aktuell. LW.bandO.laeufe zählt die Durchgänge (für Prüfungen). Rückweg: LW.bandO.tippRuhe = 0. */
+  var timer = null, letztesTippen = -1e9, ersterAufschub = 0, TIPP_MAX = 1000;
+  LW.an('tippt', function () { letztesTippen = Date.now(); });
   function plane() {
     clearTimeout(timer);
+    var jetzt = Date.now(), ruhe = LW.bandO ? LW.bandO.tippRuhe : 0, warte = 60;
+    if (ruhe > 0 && jetzt - letztesTippen < ruhe) {
+      if (!ersterAufschub) ersterAufschub = jetzt;
+      warte = Math.max(60, Math.min(ruhe, ersterAufschub + TIPP_MAX - jetzt));
+    }
     timer = setTimeout(function () {
+      ersterAufschub = 0;
       if (LW.bandKontext && LW.bandKontext.pruefe) {
         var kontextNeu = LW.bandKontext.pruefe();
         if (kontextNeu) return;
       }
       aktualisiere();
-    }, 60);
+    }, warte);
   }
 
   /* ---------- Oeffentliche API LW.bandO ---------- */
@@ -815,6 +827,8 @@
       zeichneInhalt(false);
     },
     aktualisiere: aktualisiere,
+    laeufe: 0,
+    tippRuhe: 250,
     istOffice: istOffice,
     sichtbareReiter: sichtbareReiter,
     ueberlauf: null
