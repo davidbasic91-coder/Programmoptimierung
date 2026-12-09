@@ -480,6 +480,7 @@
     bereinige(t.content);
     const svg = t.content.firstElementChild;
     if (!svg || svg.tagName.toLowerCase() !== 'svg') return platzhalterSymbol(k, klasse, symbol.quelle + '/' + symbol.name);
+    LW.svgBereinigeKnoten(svg);   // S1: gemeinsame Positivliste auch für Symbole, die vor S1 ohne sie in die Ablage kamen
     svg.setAttribute('class', klasse);
     svg.setAttribute('data-symbol', symbol.quelle + '/' + symbol.name);
     return svg;
