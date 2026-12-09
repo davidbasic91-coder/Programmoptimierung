@@ -772,7 +772,8 @@
   var marke = null;
   LW.an('auswahl', function () { var E = LW.editor, m = E && E.merkeAuswahl ? E.merkeAuswahl() : null; if (m) marke = m; });
   LW.an('doc-geladen', function () { marke = null; });
-  function markeJetzt() { var E = LW.editor, m = E && E.merkeAuswahl ? E.merkeAuswahl() : null; return m || marke; }
+  /* Steht die Auswahl jetzt im Text, gilt sie und wird gemerkt (das Ereignis «auswahl» kommt erst ~80 ms nach der letzten Änderung, 10-editor.js). */
+  function markeJetzt() { var E = LW.editor, m = E && E.merkeAuswahl ? E.merkeAuswahl() : null; if (m) marke = m; return marke; }
   function istLeer(html) { return !String(html || '').replace(/<br\s*\/?>/gi, '').trim(); }
   function klon(b) { var k = JSON.parse(JSON.stringify(b)); k.id = LW.neueId('b'); return k; }
   /* bloeckeEinfuegen(bloecke, m) -> true/false. Ein eigener Rückgängig-Schritt «Vault-Text einfügen».
@@ -1086,6 +1087,7 @@
     s.liste = el('div', { class: 'lw-vp-liste', role: 'listbox', 'aria-label': 'Treffer' });
     s.vorschau = el('div', { class: 'lw-vault-vorschau', 'aria-live': 'polite' });
     var timer = null;
+    s.feld.addEventListener('mousedown', function () { markeJetzt(); });   // vor dem Klick ins Suchfeld steht die Auswahl noch im Text
     s.feld.addEventListener('input', function () {
       P.q = s.feld.value;
       sichten().forEach(function (o) { if (o !== s) o.feld.value = P.q; });
@@ -1101,6 +1103,7 @@
   /* «Gross öffnen» (U3a): dasselbe wie der Reiter in einem grossen Fenster. Links Treffer, rechts Vorschau, Einfügeknöpfe fest unten.
      Der Reiter bleibt die schmale Schnellsuche; die Breite der rechten Leiste ändert sich nicht. */
   function oeffneGross() {
+    markeJetzt();   // solange der Fokus noch im Text steht; danach liegt er im Fenster
     if (lebtSicht(P.g)) { P.g.feld.focus(); return; }
     var s = baueSicht('lw-vg-suche');
     var links = el('div', { class: 'lw-vg-links' }, [s.pillen, s.feld, s.zaehler, s.liste]);

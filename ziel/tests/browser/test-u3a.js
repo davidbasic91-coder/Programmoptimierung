@@ -174,6 +174,10 @@ H.fuehreAus(async t => {
   /* ---------- Grosses Fenster ---------- */
   // Schreibmarke in einen neuen leeren Absatz am Ende: Das Fenster nimmt den Fokus, eingefügt wird an der gemerkten Stelle
   await p.locator('#lw-seiten [contenteditable="true"]').first().click();
+  /* Das Ereignis «auswahl» kommt erst ~80 ms nach der letzten Änderung der Auswahl (10-editor.js). Ein schneller Klick auf «Gross öffnen» kam früher
+     davor, und das Fenster nahm eine veraltete Schreibmarke (Fund von A). Damit das nicht vom Takt abhängt, hält der Test «auswahl» hier zurück,
+     bis eingefügt ist: «Gross öffnen» muss die Schreibmarke selbst lesen. */
+  await t.lw(() => { window.__auswahlGehalten = 0; window.__meldeEcht = LW.melde; LW.melde = function (n) { if (n === 'auswahl') { window.__auswahlGehalten++; return; } return window.__meldeEcht.apply(this, arguments); }; });
   await p.keyboard.press('End');
   await p.keyboard.press('Enter');
   await t.lw(() => LW.editor.syncAusDom());
@@ -241,7 +245,9 @@ H.fuehreAus(async t => {
   t.pruefe('Fenster: eingefügt wird genau, was die Vorschau zeigt (gleiche Folge)', JSON.stringify(folgeEingefuegt) === JSON.stringify(folgeVorschau), { folgeVorschau, folgeEingefuegt });
   // Heutiges Verhalten von V.inhalt (nicht Teil von U3a): Bei «Ganze Notiz» steht der Dateiname als Überschrift 1 vor dem Inhalt, auch wenn die Notiz selbst mit einer H1 beginnt.
   t.pruefe('Fenster: «Ganze Notiz» bringt Dateiname, Überschrift 1 und alle Abschnitte mit', folgeEingefuegt[0] === 'h2:Probe' && folgeEingefuegt.includes('h2:Probe Notiz') && folgeEingefuegt.includes('h3:Zweiter Teil'), folgeEingefuegt);
-  t.pruefe('Fenster: der leere Absatz an der Schreibmarke ist ersetzt (kein leerer Absatz dazwischen)', nachFenster.length === vorFenster.length - 1 + folgeEingefuegt.length, { vor: vorFenster.length, nach: nachFenster.length, neu: folgeEingefuegt.length });
+  const gehalten = await t.lw(() => { LW.melde = window.__meldeEcht; return window.__auswahlGehalten; });
+  t.pruefe('Fenster: der leere Absatz an der Schreibmarke ist ersetzt (kein leerer Absatz dazwischen), auch ohne Ereignis «auswahl» dazwischen',
+    gehalten > 0 && nachFenster.length === vorFenster.length - 1 + folgeEingefuegt.length, { vor: vorFenster.length, nach: nachFenster.length, neu: folgeEingefuegt.length, gehalten });
   t.pruefe('Fenster: Rückgängig-Schritt «Vault-Text einfügen»', (await t.lw(() => LW.verlaufStand().letzter)) === 'Vault-Text einfügen');
   await t.lw(() => LW.rueckgaengig());
   t.pruefe('Fenster: 1 × ⌘Z stellt den Stand vor dem Einfügen her', JSON.stringify((await t.lw(bloecke)).map(b => b.html)) === JSON.stringify(vorFenster.map(b => b.html)));
