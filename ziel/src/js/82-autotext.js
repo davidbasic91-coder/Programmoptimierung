@@ -1,4 +1,4 @@
-/* == 82-autotext.js: AutoText. Kürzel -> Textbaustein, mit Tab (oder F3) an der Schreibmarke einfügen. ==
+/* == 82-autotext.js: AutoText. Kürzel -> Text (Textkürzel), mit Tab (oder F3) an der Schreibmarke einfügen. ==
    Herkunft: Basic Skills Studio, web/funktionen/autotext.js (Regeln: Kürzel ohne Leerraum, «MFG» und «mfg» sind dasselbe Kürzel, Kürzel wird nie von
    selbst ersetzt, nur auf Tab; Wort vor der Schreibmarke ohne öffnende Anführungszeichen und Klammern; nur am Wortende) und web/ui/autotext.js
    (Verwaltung, Tab als Auslöser), Davids eigener Code. Angepasst: Katalog als reiner Text (Absätze), nicht als Studio-Textobjekt; kein ES-Modul;
@@ -35,18 +35,18 @@
     if (/\s/u.test(kuerzel)) return 'Ein Kürzel darf keine Leerzeichen enthalten.';
     if (kuerzel.length > MAX_KUERZEL) return 'Das Kürzel ist zu lang (höchstens ' + MAX_KUERZEL + ' Zeichen).';
     if (!String(name || '').trim()) return 'Der Name fehlt.';
-    if (!String(text || '').trim()) return 'Der Baustein hat keinen Text.';
+    if (!String(text || '').trim()) return 'Das Textkürzel hat keinen Text.';
     if (String(text).length > MAX_TEXT) return 'Der Text ist zu lang (höchstens ' + MAX_TEXT + ' Zeichen).';
     var schon = T.finde(kuerzel);
     if (schon && (!alt || schluessel(alt) !== schluessel(kuerzel))) return 'Dieses Kürzel gibt es schon.';
-    if (!alt && katalog.length >= MAX_EINTRAEGE) return 'Es gibt schon ' + MAX_EINTRAEGE + ' Bausteine. Lösche zuerst einen.';
+    if (!alt && katalog.length >= MAX_EINTRAEGE) return 'Es gibt schon ' + MAX_EINTRAEGE + ' Textkürzel. Lösche zuerst eines.';
     return null;
   };
   function schreibe(neu) {
     var vorher = katalog; katalog = neu; LW.melde('autotext');
     kette = kette.then(function () { return LW.ablage.wertSetzen(KEY, { format: 'lw-autotext', v: 1, eintraege: neu }); }).catch(function (e) {
       katalog = vorher; LW.melde('autotext');
-      if (ui.fehler) ui.fehler('Die Bausteine liessen sich nicht speichern', e); else ui.toast('Die Bausteine liessen sich nicht speichern. Versuche es noch einmal.', 'fehler');
+      if (ui.fehler) ui.fehler('Die Textkürzel liessen sich nicht speichern', e); else ui.toast('Die Textkürzel liessen sich nicht speichern. Versuche es noch einmal.', 'fehler');
     });
     return kette;
   }
@@ -80,7 +80,7 @@
     var e = T.finde(wort);
     return e ? { eintrag: e, knoten: k, von: von, bis: off } : null;
   }
-  /* Fügt den Baustein an der Schreibmarke ein (eine Markierung oder ein Bereich { knoten, von, bis } wird ersetzt). Ein Rückgängig-Schritt. */
+  /* Fügt den Text des Kürzels an der Schreibmarke ein (eine Markierung oder ein Bereich { knoten, von, bis } wird ersetzt). Ein Rückgängig-Schritt. */
   T.fuegeEin = function (eintrag, bereich) {
     var g = LW.gesperrt(); if (g) { ui.toast(g, 'hinweis'); return false; }
     if (!eintrag) return false;
@@ -101,7 +101,7 @@
         var vorl = (pe && pe.getAttribute('data-vorlage')) || 'standard';
         document.execCommand('insertHTML', false, teile.map(function (h) { return '<p class="lw-b" data-vorlage="' + LW.esc(vorl) + '">' + (h ? LW.esc(h) : '<br>') + '</p>'; }).join(''));
       }
-      /* Der Browser macht das Leerzeichen vor dem Baustein gern zu einem geschützten; das hier zurück in ein normales setzen. */
+      /* Der Browser macht das Leerzeichen vor dem eingefügten Text gern zu einem geschützten; das hier zurück in ein normales setzen. */
       var gesamt = document.getElementById('lw-seiten'); if (wurzel && gesamt && teile[0]) { var w = document.createTreeWalker(gesamt, NodeFilter.SHOW_TEXT), n, vor = null; while ((n = w.nextNode())) { var x = n.nodeValue.indexOf('\u00a0' + teile[0]); if (x >= 0) { n.nodeValue = n.nodeValue.slice(0, x) + ' ' + n.nodeValue.slice(x + 1); break; } if (vor && n.nodeValue.indexOf(teile[0]) === 0 && /\u00a0$/.test(vor.nodeValue)) { vor.nodeValue = vor.nodeValue.slice(0, -1) + ' '; break; } vor = n; } }
     });
   };
@@ -112,7 +112,7 @@
     if (!tab && !f3) return false;
     if (LW.gesperrt() || ev.isComposing) return false;
     var k = kuerzelVorMarke(a);
-    if (!k) { if (f3) { ev.preventDefault(); ui.toast('Vor der Schreibmarke steht kein Kürzel eines Bausteins.', 'hinweis'); return true; } return false; }
+    if (!k) { if (f3) { ev.preventDefault(); ui.toast('Vor der Schreibmarke steht kein Textkürzel.', 'hinweis'); return true; } return false; }
     ev.preventDefault();
     T.fuegeEin(k.eintrag, k);
     return true;
@@ -131,7 +131,7 @@
       }
       var k = kuerzelVorMarke(a);
       if (k) return T.fuegeEin(k.eintrag, k);
-      if (!katalog.length) { ui.toast('Es gibt noch keinen Baustein. Lege welche an unter «AutoText verwalten».', 'hinweis'); return false; }
+      if (!katalog.length) { ui.toast('Es gibt noch kein Textkürzel. Lege welche an unter «AutoText verwalten».', 'hinweis'); return false; }
       var merk = E.merkeAuswahl();
       var r = a.range && a.range.getBoundingClientRect(), x = r && r.left ? r.left : 400, y = r && r.bottom ? r.bottom + 4 : 300;
       ui.menu(x, y, katalog.map(function (e) {
@@ -150,8 +150,8 @@
       try { auswahlText = E.auswahl().text || ''; } catch (e) { auswahlText = ''; }
       var halter = el('div', { class: 'lw-feldgruppe', 'data-autotext': 'liste' });
       var iK = el('input', { class: 'lw-eingabe lw-eingabe--klein', type: 'text', 'aria-label': 'Kürzel', placeholder: 'Kürzel, zum Beispiel mfg', 'data-autotext': 'kuerzel', maxlength: String(MAX_KUERZEL) });
-      var iN = el('input', { class: 'lw-eingabe lw-eingabe--klein', type: 'text', 'aria-label': 'Name des Bausteins', placeholder: 'Name', 'data-autotext': 'name', maxlength: '80' });
-      var iT = el('textarea', { class: 'lw-eingabe', rows: '5', 'aria-label': 'Text des Bausteins', placeholder: 'Text. Eine neue Zeile ist ein neuer Absatz.', 'data-autotext': 'text' });
+      var iN = el('input', { class: 'lw-eingabe lw-eingabe--klein', type: 'text', 'aria-label': 'Name des Textkürzels', placeholder: 'Name', 'data-autotext': 'name', maxlength: '80' });
+      var iT = el('textarea', { class: 'lw-eingabe', rows: '5', 'aria-label': 'Text des Textkürzels', placeholder: 'Text. Eine neue Zeile ist ein neuer Absatz.', 'data-autotext': 'text' });
       var fehler = el('p', { class: 'lw-fehlertext', role: 'alert', 'data-autotext': 'fehler' });
       var alt = null;
       if (auswahlText.trim()) iT.value = auswahlText;
@@ -164,21 +164,21 @@
         T.setze(iK.value, iN.value, iT.value, alt).then(function (ok) {
           if (!ok) return;
           alt = null; iK.value = ''; iN.value = ''; iT.value = ''; speichern.textContent = 'Speichern';
-          ui.toast('Baustein «' + name + '» gespeichert.', 'ok'); zeichne(); iK.focus();
+          ui.toast('Textkürzel «' + name + '» gespeichert.', 'ok'); zeichne(); iK.focus();
         });
       });
       speichern.setAttribute('data-autotext', 'speichern');
       function zeichne() {
         halter.textContent = '';
         var l = T.liste();
-        if (!l.length) halter.appendChild(ui.leer ? ui.leer({ klein: true, titel: 'Noch keine Bausteine', text: 'Lege unten den ersten an.' }) : el('p', { class: 'lw-text-leise', text: 'Noch keine Bausteine. Lege unten den ersten an.' }));
+        if (!l.length) halter.appendChild(ui.leer ? ui.leer({ klein: true, titel: 'Noch keine Textkürzel', text: 'Lege unten das erste an.' }) : el('p', { class: 'lw-text-leise', text: 'Noch keine Textkürzel. Lege unten das erste an.' }));
         l.forEach(function (e) {
           halter.appendChild(el('div', { class: 'lw-such-zeile', 'data-autotext': 'eintrag', 'data-kuerzel': e.kuerzel }, [
             el('strong', { text: e.kuerzel }), el('span', { text: e.name }),
             el('span', { class: 'lw-text-leise', text: e.text.replace(/\n/g, ' ¶ ').slice(0, 60) + (e.text.length > 60 ? ' …' : '') }),
             ui.knopf('Ändern', 'klein', function () { alt = e.kuerzel; iK.value = e.kuerzel; iN.value = e.name; iT.value = e.text; speichern.textContent = 'Änderung speichern'; fehler.textContent = ''; iK.focus(); }),
             ui.knopf('Löschen', 'klein', function () {
-              ui.frage('Baustein löschen', 'Der Baustein «' + e.name + '» (' + e.kuerzel + ') wird gelöscht. Text im Dokument bleibt unberührt.', 'Löschen', 'sperre').then(function (ja) {
+              ui.frage('Textkürzel löschen', 'Das Textkürzel «' + e.name + '» (' + e.kuerzel + ') wird gelöscht. Text im Dokument bleibt unberührt.', 'Löschen', 'sperre').then(function (ja) {
                 if (ja) T.loesche(e.kuerzel).then(zeichne);
               });
             })
@@ -189,8 +189,8 @@
       T.bereit.then(zeichne);
       ui.dialog({ titel: 'AutoText', breite: 640,
         inhalt: el('div', { class: 'lw-feldgruppe' }, [
-          el('p', { class: 'lw-text-leise', text: 'Tippe ein Kürzel und drücke Tab (oder F3): Der Baustein ersetzt das Kürzel. Gross- und Kleinschreibung spielt beim Kürzel keine Rolle. Die Bausteine gehören dir und gelten in allen Dokumenten.' }),
-          halter, el('h3', { text: 'Baustein anlegen oder ändern' }), iK, iN, iT, fehler, speichern]),
+          el('p', { class: 'lw-text-leise', text: 'Tippe ein Kürzel und drücke Tab (oder F3): Der Text ersetzt das Kürzel. Gross- und Kleinschreibung spielt beim Kürzel keine Rolle. Die Textkürzel gehören dir und gelten in allen Dokumenten.' }),
+          halter, el('h3', { text: 'Textkürzel anlegen oder ändern' }), iK, iN, iT, fehler, speichern]),
         knoepfe: [{ text: 'Schliessen', art: 'ghost' }] });
       return true;
     }

@@ -4,10 +4,10 @@
    Schnittstelle für Editor UND Exporte:  LW.kasten.arten() / art(id) / neu(artId) / teile(block, { fassung }) / klartext(block, { loesung })
    DOM: <div class="lw-b lw-fest lw-kasten" data-block data-typ="kasten" data-art data-farbe data-liste> Kopf, Text, Einträge, Lösung (nur Lehrfassung).
    Befehle: kasten.einfuegen (Argument = Art-Id, ohne Argument ein Menü), kasten.bearbeiten (Argument = Block-Id oder der gewählte Block).
-   Kopieren: kasten.kopieren / kasten.ausschneiden / kasten.einfuegen-kopie und Strg/Cmd+C, X, V auf dem gewählten Baustein (eigene interne Ablage;
+   Kopieren: kasten.kopieren / kasten.ausschneiden / kasten.einfuegen-kopie und Strg/Cmd+C, X, V auf dem gewählten Kasten (eigene interne Ablage;
    in die System-Zwischenablage geht nur der Klartext ohne Lösung). Einfügen: nach dem gewählten Block, sonst an der Schreibmarke, neue Id.
    Bedienung (U2b, UX-12): Doppelklick auf Text oder Beschriftung schreibt direkt auf der Seite (K.inline, unten); Esc bricht ab, Verlassen
-   übernimmt (ein Schritt «Baustein ändern», wie der Dialog). Enter auf dem gewählten Block, Rechtsklick «Baustein bearbeiten …» und ein
+   übernimmt (ein Schritt «Kasten ändern», wie der Dialog). Enter auf dem gewählten Block, Rechtsklick «Kasten bearbeiten …» und ein
    Doppelklick auf Einträge oder Lösung öffnen den Dialog (Art, Einträge, Lösung). Die Lösung wird nie auf der Seite geschrieben.
    Lösung: nie in Lernenden-Ausgaben. Dafür umhüllt dieses Modul LW.fassung.filtere und LW.fassung.fuerExport (entfernt nur block.loesung). */
 (function () {
@@ -88,7 +88,7 @@
   /* ---------- Darstellung ---------- */
   function htmlInto(e, html) { e.innerHTML = html; }
   LW.blocktyp('kasten', {
-    name: 'Baustein',
+    name: 'Kasten',
     zeichne: function (block) {
       var lern = LW.zustand.modus === 'lernende';
       var p = K.teile(block, { fassung: lern ? 'lern' : 'lehr' });
@@ -175,8 +175,8 @@
   function einfuegen(artId) {
     var g = LW.gesperrt();
     if (g) { ui.toast(g, 'hinweis'); return false; }
-    if (!K.art(artId) && artId !== 'hinweis') { ui.toast('Diesen Baustein gibt es nicht.', 'hinweis'); return false; }
-    return setzeEin(function () { return K.neu(artId); }, 'Baustein einfügen');
+    if (!K.art(artId) && artId !== 'hinweis') { ui.toast('Diesen Kasten gibt es nicht.', 'hinweis'); return false; }
+    return setzeEin(function () { return K.neu(artId); }, 'Kasten einfügen');
   }
   /* Setzt einen Block (aus erzeuge()) nach dem gewählten festen Block, sonst nach dem Block mit der Schreibmarke; ein Rückgängig-Schritt */
   function setzeEin(erzeuge, schritt, nachId) {
@@ -190,7 +190,7 @@
       seite.rahmen.forEach(function (r) { if (textRahmen(r) && r.id === a.rahmenId) rahmen = r; });
       ['haupt', 'inhalt'].forEach(function (rolle) { if (!rahmen) seite.rahmen.forEach(function (r) { if (!rahmen && textRahmen(r) && r.rolle === rolle) rahmen = r; }); });
       if (!rahmen) seite.rahmen.forEach(function (r) { if (!rahmen && textRahmen(r)) rahmen = r; });
-      if (!rahmen) throw new Error('Auf dieser Seite gibt es keinen Textrahmen für den Baustein.');
+      if (!rahmen) throw new Error('Auf dieser Seite gibt es keinen Textrahmen für den Kasten.');
       var pos = rahmen.bloecke.length;
       if (a.rahmenId === rahmen.id && a.blockIds && a.blockIds.length) {
         var letzter = a.blockIds[a.blockIds.length - 1];
@@ -215,7 +215,7 @@
     return true;
   }
   LW.befehl('kasten.einfuegen', {
-    titel: 'Baustein einfügen',
+    titel: 'Kasten einfügen',
     aktiv: sperre,
     ausfuehren: function (artId) { return typeof artId === 'string' && artId ? einfuegen(artId) : artMenue(); }
   });
@@ -261,8 +261,8 @@
     var g = LW.gesperrt();
     if (g) { ui.toast(g, 'hinweis'); return null; }
     var f = finde(LW.zustand.doc, blockId);
-    if (!f || f.block.typ !== 'kasten') { ui.toast('Diesen Baustein gibt es nicht mehr.', 'hinweis'); return null; }
-    if (!LW.kasten.art(f.block.art)) { ui.toast('Diese Art von Baustein kennt diese Version nicht. Sie bleibt unverändert; zum Ändern brauchst du die neuere Version.', 'hinweis'); return null; }
+    if (!f || f.block.typ !== 'kasten') { ui.toast('Diesen Kasten gibt es nicht mehr.', 'hinweis'); return null; }
+    if (!LW.kasten.art(f.block.art)) { ui.toast('Diese Art von Kasten kennt diese Version nicht. Sie bleibt unverändert; zum Ändern brauchst du die neuere Version.', 'hinweis'); return null; }
     var b = f.block, a = artOderErsatz(b.art), t = a.teile || {}, liste = t.liste || null;
     var fTitel = el('input', { class: 'lw-eingabe', type: 'text', maxlength: '120', value: typeof b.titel === 'string' ? b.titel : '', placeholder: a.beschriftung, 'aria-label': 'Beschriftung', 'data-feld': 'titel' });
     var teile = [el('label', {}, [el('span', { text: 'Beschriftung (leer: «' + a.beschriftung + '»)' }), fTitel])];
@@ -307,14 +307,14 @@
       titel: a.name + ' bearbeiten', breite: 560, klasse: 'lw-dialog--kasten', ohneEnter: true, beimSchliessen: function () { waehleWieder(blockId); },
       inhalt: el('div', { class: 'lw-kd' }, teile),
       knoepfe: [
-        { text: 'Baustein löschen', art: 'ghost', id: 'loeschen', aktion: function () { var ok = LW.aendern('Baustein löschen', function (d) { entferne(d, blockId); }); if (ok) (ui.geloescht ? ui.geloescht('Baustein gelöscht.') : ui.toast('Baustein gelöscht.', 'ok')); return ok || true; } },
+        { text: 'Kasten löschen', art: 'ghost', id: 'loeschen', aktion: function () { var ok = LW.aendern('Kasten löschen', function (d) { entferne(d, blockId); }); if (ok) (ui.geloescht ? ui.geloescht('Kasten gelöscht.') : ui.toast('Kasten gelöscht.', 'ok')); return ok || true; } },
         { text: 'Abbrechen', art: 'ghost', id: 'abbrechen' },
         { text: 'Übernehmen', art: 'haupt', id: 'ok', aktion: function () {
           var tt = String(fTitel.value || '').replace(/\s+/g, ' ').trim();
           var ntext = fText ? fText.holeHtml() : null, nloes = fLoes ? fLoes.holeHtml() : null;
           var ein = box ? Array.prototype.map.call(box.children, function (r) { return { titel: r.holeTitel(), text: r.holeText() }; }) : null;
-          LW.aendern('Baustein ändern', function (d) {
-            var h = finde(d, blockId); if (!h) throw new Error('Diesen Baustein gibt es nicht mehr.');
+          LW.aendern('Kasten ändern', function (d) {
+            var h = finde(d, blockId); if (!h) throw new Error('Diesen Kasten gibt es nicht mehr.');
             var x = h.block;
             if (tt && tt !== a.beschriftung) x.titel = tt; else delete x.titel;
             if (ntext != null) x.text = ntext;
@@ -514,11 +514,11 @@
     var feld = document.querySelector('#lw-seiten .lw-fest[data-block="' + CSS.escape(id) + '"] ' + (titel ? '.lw-kasten-name' : '.lw-kasten-text'));
     if (!feld || !feld.closest('.lw-rahmen[contenteditable="true"]')) return false;
     return I.starte({ art: 'kasten', id: id, feld: feld, punkt: punkt, reich: !titel, einzeilig: titel,
-      beschriftung: titel ? 'Beschriftung des Bausteins' : 'Text des Bausteins',
+      beschriftung: titel ? 'Beschriftung des Kastens' : 'Text des Kastens',
       lies: titel ? function (x) { return x.textContent.replace(/\s+/g, ' ').trim(); } : function (x) { return nurBIU(x.innerHTML); },
       schreibe: function (wert) {
-        return LW.aendern('Baustein ändern', function (d) {
-          var h = finde(d, id); if (!h) throw new Error('Diesen Baustein gibt es nicht mehr.');
+        return LW.aendern('Kasten ändern', function (d) {
+          var h = finde(d, id); if (!h) throw new Error('Diesen Kasten gibt es nicht mehr.');
           if (!titel) h.block.text = wert;
           else if (wert && wert !== a.beschriftung) h.block.titel = wert.slice(0, 120);
           else delete h.block.titel;
@@ -553,28 +553,28 @@
   function fuegeAusAblageEin() {
     var g = LW.gesperrt();
     if (g) { ui.toast(g, 'hinweis'); return false; }
-    if (!ablage) { ui.toast('Es ist noch kein Baustein kopiert.', 'hinweis'); return false; }
-    var neu = setzeEin(neueKopie, 'Baustein einfügen');
-    if (neu) ui.toast('Baustein eingefügt', 'ok');
+    if (!ablage) { ui.toast('Es ist noch kein Kasten kopiert.', 'hinweis'); return false; }
+    var neu = setzeEin(neueKopie, 'Kasten einfügen');
+    if (neu) ui.toast('Kasten eingefügt', 'ok');
     return !!neu;
   }
   function kopierenBefehl(id) {
     id = typeof id === 'string' ? id : gewaehlterKasten();
-    if (!id) { ui.toast('Wähle zuerst einen Baustein (ein Klick darauf).', 'hinweis'); return false; }
+    if (!id) { ui.toast('Wähle zuerst einen Kasten (ein Klick darauf).', 'hinweis'); return false; }
     if (!kopiere(id)) return false;
-    ui.toast('Baustein kopiert', 'ok'); return true;
+    ui.toast('Kasten kopiert', 'ok'); return true;
   }
   function ausschneidenBefehl(id) {
     id = typeof id === 'string' ? id : gewaehlterKasten();
-    if (!id) { ui.toast('Wähle zuerst einen Baustein (ein Klick darauf).', 'hinweis'); return false; }
+    if (!id) { ui.toast('Wähle zuerst einen Kasten (ein Klick darauf).', 'hinweis'); return false; }
     if (!kopiere(id)) return false;
-    var ok = LW.aendern('Baustein ausschneiden', function (d) { entferne(d, id); });
-    if (ok) ui.toast('Baustein ausgeschnitten', 'ok');
+    var ok = LW.aendern('Kasten ausschneiden', function (d) { entferne(d, id); });
+    if (ok) ui.toast('Kasten ausgeschnitten', 'ok');
     return !!ok;
   }
-  LW.befehl('kasten.kopieren', { titel: 'Baustein kopieren', aktiv: sperre, ausfuehren: kopierenBefehl });
-  LW.befehl('kasten.ausschneiden', { titel: 'Baustein ausschneiden', aktiv: sperre, ausfuehren: ausschneidenBefehl });
-  LW.befehl('kasten.einfuegen-kopie', { titel: 'Kopierten Baustein einfügen', aktiv: function () { var g = LW.gesperrt(); return g || (ablage ? true : 'Es ist noch kein Baustein kopiert.'); }, ausfuehren: fuegeAusAblageEin });
+  LW.befehl('kasten.kopieren', { titel: 'Kasten kopieren', aktiv: sperre, ausfuehren: kopierenBefehl });
+  LW.befehl('kasten.ausschneiden', { titel: 'Kasten ausschneiden', aktiv: sperre, ausfuehren: ausschneidenBefehl });
+  LW.befehl('kasten.einfuegen-kopie', { titel: 'Kopierten Kasten einfügen', aktiv: function () { var g = LW.gesperrt(); return g || (ablage ? true : 'Es ist noch kein Kasten kopiert.'); }, ausfuehren: fuegeAusAblageEin });
   E.taste(function (e) {
     if (!(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey) return false;
     var k = String(e.key).toLowerCase();
@@ -602,7 +602,7 @@
     e.clipboardData.setData('text/html', host.innerHTML);
     e.preventDefault();
   });
-  /* Strg+V an der Schreibmarke: stammt der Text aus unserem Kopieren, kommt der ganze Baustein */
+  /* Strg+V an der Schreibmarke: stammt der Text aus unserem Kopieren, kommt der ganze Kasten */
   document.addEventListener('paste', function (e) {
     if (!ablage || sysText == null || LW.gesperrt() || e.defaultPrevented || imFeld(e.target)) return;   // U2b: im offenen Feld entscheidet das Feld
     var t = e.clipboardData ? e.clipboardData.getData('text/plain') : '';
@@ -612,9 +612,9 @@
   }, true);
 
   LW.befehl('kasten.bearbeiten', {
-    titel: 'Baustein bearbeiten',
+    titel: 'Kasten bearbeiten',
     aktiv: sperre,
-    ausfuehren: function (id) { id = typeof id === 'string' ? id : E.festGewaehlt(); if (!id) { ui.toast('Wähle zuerst einen Baustein (ein Klick darauf).', 'hinweis'); return false; } return !!dialog(id); }
+    ausfuehren: function (id) { id = typeof id === 'string' ? id : E.festGewaehlt(); if (!id) { ui.toast('Wähle zuerst einen Kasten (ein Klick darauf).', 'hinweis'); return false; } return !!dialog(id); }
   });
 
   /* ---------- Tastatur, Doppelklick, Rechtsklick ---------- */
@@ -631,10 +631,10 @@
     var id = E.festGewaehlt(); if (!istKasten(id)) return [];
     var g = LW.gesperrt();
     return ['trenner',
-      { text: 'Baustein bearbeiten …', gesperrt: g || false, aktion: function () { dialog(id); } },
-      { text: 'Baustein kopieren', kuerzel: '⌘C', gesperrt: g || false, aktion: function () { kopierenBefehl(id); } },
-      { text: 'Baustein ausschneiden', kuerzel: '⌘X', gesperrt: g || false, aktion: function () { ausschneidenBefehl(id); } },
-      { text: 'Kopierten Baustein einfügen', kuerzel: '⌘V', gesperrt: g || (ablage ? false : 'Es ist noch kein Baustein kopiert.'), aktion: function () { fuegeAusAblageEin(); } },
-      { text: 'Baustein löschen', gesperrt: g || false, aktion: function () { if (LW.aendern('Baustein löschen', function (d) { entferne(d, id); })) (ui.geloescht ? ui.geloescht('Baustein gelöscht.') : ui.toast('Baustein gelöscht.', 'ok')); } }];
+      { text: 'Kasten bearbeiten …', gesperrt: g || false, aktion: function () { dialog(id); } },
+      { text: 'Kasten kopieren', kuerzel: '⌘C', gesperrt: g || false, aktion: function () { kopierenBefehl(id); } },
+      { text: 'Kasten ausschneiden', kuerzel: '⌘X', gesperrt: g || false, aktion: function () { ausschneidenBefehl(id); } },
+      { text: 'Kopierten Kasten einfügen', kuerzel: '⌘V', gesperrt: g || (ablage ? false : 'Es ist noch kein Kasten kopiert.'), aktion: function () { fuegeAusAblageEin(); } },
+      { text: 'Kasten löschen', gesperrt: g || false, aktion: function () { if (LW.aendern('Kasten löschen', function (d) { entferne(d, id); })) (ui.geloescht ? ui.geloescht('Kasten gelöscht.') : ui.toast('Kasten gelöscht.', 'ok')); } }];
   });
 })();

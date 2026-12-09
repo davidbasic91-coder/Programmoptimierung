@@ -134,7 +134,7 @@ H.fuehreAus(async t => {
   let m = await kastenModell(t, id);
   t.pruefe('K2 block.text enthält «XYZ»', /XYZ/.test(m.text), m.text);
   t.pruefe('K2 genau 1 neuer Rückgängig-Schritt', (await schritte(t)) - vor === 1, (await schritte(t)) - vor);
-  t.pruefe('K2 Name des Schritts wie über den Dialog («Baustein ändern»)', (await letzterSchritt(t)) === 'Baustein ändern', await letzterSchritt(t));
+  t.pruefe('K2 Name des Schritts wie über den Dialog («Kasten ändern», U3b)', (await letzterSchritt(t)) === 'Kasten ändern', await letzterSchritt(t));
   await p.keyboard.press(RUECK);
   const weg = await t.warte(i => { var r = null; LW.zustand.doc.seiten.forEach(s => s.rahmen.forEach(x => (x.bloecke || []).forEach(b => { if (b.id === i) r = b; }))); return r && !/XYZ/.test(r.text) && LW.verlaufStand().vor > 0; }, id, 3000).then(() => true, () => false);
   t.pruefe('K2 1 × ⌘Z entfernt «XYZ», der Ausgangstext ist wieder da', /XYZ/.test(m.text) && weg && (await kastenModell(t, id)).text === 'Ausgangstext', (await kastenModell(t, id)).text);
@@ -281,11 +281,11 @@ H.fuehreAus(async t => {
   await p.mouse.click(q.x, q.y);
   t.pruefe('K5 Klick wählt den Kasten', await t.warte(i => LW.editor.festGewaehlt() === i, id, 3000).then(() => true, () => false));
   await p.mouse.click(q.x, q.y, { button: 'right' });
-  const eintrag = p.locator('[role=menuitem], .lw-menu button').filter({ hasText: /Baustein bearbeiten/ }).filter({ visible: true }).first();
+  const eintrag = p.locator('[role=menuitem], .lw-menu button').filter({ hasText: /Kasten bearbeiten/ }).filter({ visible: true }).first();
   let menu = await eintrag.waitFor({ state: 'visible', timeout: 4000 }).then(() => true, () => false);
-  t.pruefe('K5 Rechtsklick zeigt «Baustein bearbeiten …»', menu);
+  t.pruefe('K5 Rechtsklick zeigt «Kasten bearbeiten …»', menu);
   if (menu) await eintrag.click();
-  t.pruefe('K5 «Baustein bearbeiten …» öffnet den Dialog', await t.warte(() => { var x = document.querySelector('.lw-dialog--kasten'); return !!x && x.getBoundingClientRect().width > 0; }, null, 4000).then(() => true, () => false));
+  t.pruefe('K5 «Kasten bearbeiten …» öffnet den Dialog', await t.warte(() => { var x = document.querySelector('.lw-dialog--kasten'); return !!x && x.getBoundingClientRect().width > 0; }, null, 4000).then(() => true, () => false));
   await p.locator('.lw-dialog--kasten').getByRole('button', { name: /Abbrechen/ }).click().catch(() => {});
   await t.warte(i => !document.querySelector('.lw-dialog--kasten') && LW.editor.festGewaehlt() === i, id, 4000).catch(() => {});
   await p.keyboard.press('Enter');
