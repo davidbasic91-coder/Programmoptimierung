@@ -138,14 +138,17 @@ async function main() {
   }
   // Wartet, bis ein Dialog mit Modus-Knöpfen sichtbar ist (-> 'dialog') oder ein Dokument in «Frei gestalten» in der Ablage steht (-> 'frei').
   async function wasKommt(page) {
-    const h = await page.waitForFunction(async (probe) => {
+    // Abfrage in der Seite wiederholt (Playwright wertet ein async-Prädikat in waitForFunction nicht aus, daher eigene Schleife, ohne feste Wartezeit).
+    const f = async (probe) => {
       const dlg = [...document.querySelectorAll('[role=dialog]')].find(d => d.offsetParent !== null && /Frei gestalten|Original|Baustein|Bearbeitbar/i.test(d.innerText) && d.querySelectorAll('button').length >= 2);
       if (dlg) return 'dialog';
       const liste = await LW.ablage.liste();
       for (const e of liste) { const d = await LW.ablage.laden(e.id); if (d && d.herkunft && d.herkunft.art === 'lernpfad-frei') return 'frei'; }
-      return false;
-    }, PROBE_TEXT, { timeout: warteMs, polling: 100 });
-    return h.jsonValue();
+      return '';
+    };
+    const ende = Date.now() + warteMs;
+    while (Date.now() < ende) { const r = await page.evaluate(f, PROBE_TEXT); if (r) return r; await page.evaluate(() => new Promise(ok => setTimeout(ok, 100))); }
+    throw new Error('Weder Dialog noch Dokument «Frei gestalten» nach ' + warteMs / 1000 + ' s');
   }
   const sichtbar = (page, re) => page.locator(AUSWAHL).filter({ hasText: re }).filter({ visible: true });
   async function texte(loc) { return (await loc.allInnerTexts()).map(t => t.replace(/\s+/g, ' ').trim()).filter(Boolean); }
@@ -154,7 +157,13 @@ async function main() {
     try { await k.waitFor({ state: 'visible', timeout: 8000 }); return k; } catch (e) { return null; }
   }
   async function warteModus(page, modus) {
-    try { await page.waitForFunction(async ([f, probe, m]) => { const z = await (eval('(' + f + ')'))(probe); return z.eintraege.some(e => e.modus === m && e.text); }, [ZUSTAND.toString(), PROBE_TEXT, modus], { timeout: warteMs, polling: 100 }); return true; } catch (e) { return false; }
+    const ende = Date.now() + warteMs;
+    while (Date.now() < ende) {
+      const z = await page.evaluate('(' + ZUSTAND.toString() + ')(' + JSON.stringify(PROBE_TEXT) + ')');
+      if (z.eintraege.some(e => e.modus === modus && e.text)) return true;
+      await page.evaluate(() => new Promise(ok => setTimeout(ok, 100)));
+    }
+    return false;
   }
 
   const erg = []; // { punkt, ok, text }
@@ -206,7 +215,6 @@ async function main() {
     try {
       await uebergib(page);
       const was = await wasKommt(page);
-      if (process.env.LW_DEBUG) console.log('DEBUG', m.id, was);
       if (was === 'dialog') {
         // Heutiger Weg: Vergleich über den Dialog
         const dlg = page.locator('[role=dialog]').filter({ visible: true }).first();
