@@ -154,6 +154,49 @@ H.fuehreAus(async t => {
   const sprung = await t.lw(() => { try { return String(LW.editor.zeige(LW.zustand.doc.seiten[0].id, 'x"]y')); } catch (e) { return 'WIRFT ' + e.name; } });
   t.pruefe('SEC-62: E.zeige mit «"]» in der Block-Kennung wirft nicht', !/^WIRFT/.test(sprung), sprung);
 
+  /* ---------- 6. Korrekturrunde 1 (Review A, PR #30) ---------- */
+  /* (1) Kennungen der Studio-Seiten eines Lernpfads («lw-dialoge» usw.) kommen nicht ins DOM (59-lp-zeichner.js, 59-lernpfad.js) */
+  await projekt('studio-ids', async h => {
+    const r = LW.lpImport.liesSync(h, 'x.html');
+    r.doc.seiten[0].id = 'lw-dialoge'; r.doc.seiten[1].id = 'lw-toasts';
+    const d = await LW.lernpfad.ausStudio(r.doc, r.assets, 'S1-StudioIds', { css: r.css });
+    return JSON.stringify({ format: 'lernwerkzeug', v: d.v || 2, doc: d, medien: {} });
+  }, dossier);
+  await t.warte(() => LW.zustand.doc && LW.zustand.doc.titel === 'S1-StudioIds' && document.querySelectorAll('#lw-seiten .lw-rahmen[data-rolle="haupt"]').length >= 2, null, 30000);
+  const sid = await t.lw(() => ({
+    dialoge: document.querySelectorAll('[id="lw-dialoge"]').length, toasts: document.querySelectorAll('[id="lw-toasts"]').length,
+    echt: !document.getElementById('lw-dialoge').closest('#lw-seiten') && !document.getElementById('lw-toasts').closest('#lw-seiten'),
+    seitenLw: [...document.querySelectorAll('#lw-seiten [id]')].filter(e => /^lw-/i.test(e.id)).map(e => e.id)
+  }));
+  t.pruefe('Korrektur 1 (SEC-06): Studio-Seiten mit Kennung «lw-dialoge»/«lw-toasts»: kein Element in #lw-seiten trägt eine «lw-»-Kennung, das echte Element bleibt eindeutig', sid.dialoge === 1 && sid.toasts === 1 && sid.echt && sid.seitenLw.length === 0, sid);
+  await t.lw(() => LW.fuehreAus('zaehlen.zeigen'));
+  await t.warte(() => document.querySelector('#lw-dialoge [role=dialog]'));
+  const verdeckt2 = await t.lw(() => { const dlg = document.querySelector('#lw-dialoge [role=dialog]'), r = dlg.getBoundingClientRect(), e = document.elementFromPoint(r.left + r.width / 2, r.top + 20); return !(e && dlg.contains(e)); });
+  t.pruefe('Korrektur 1: ein Dialog liegt im echten #lw-dialoge und ist nicht verdeckt', verdeckt2 === false);
+  await p.keyboard.press('Escape');
+  await t.warte(() => !document.querySelector('#lw-dialoge [role=dialog]'));
+
+  /* (2) Inline-SVG im Band (starrer Baustein) behält kein style mit position:fixed an der Wurzel (LW.svgBereinigeKnoten, 00-kern.js) */
+  const fix = await t.lw(async () => {
+    const h = '<!doctype html><html lang="de-CH"><head><meta charset="utf-8"><title>T</title></head><body><section class="page" id="p1"><div class="thumbs"></div>'
+      + '<div class="band a"><span class="bico"><svg class="ic lw-dialog" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:99999"><rect width="9999" height="9999" fill="red" style="position: f\\69xed"/><path d="M3 3h18v18H3z"/></svg></span><span class="tag">A1</span><span class="ti">Titel</span></div><div class="faden2"></div></section></body></html>';
+    let fehler = null;
+    try { await LW.lernpfad.uebernimm(h, 'fix.html'); } catch (e) { fehler = String(e && e.message || e); }
+    const t0 = Date.now();
+    /* Mit style an der Wurzel nimmt der Import das Band als starren Baustein (html_legacy), nicht als Symbol: wie im Fall von A */
+    await new Promise(f => { const w = () => document.querySelector('#lw-seiten .band svg') || Date.now() - t0 > 20000 ? f() : setTimeout(w, 50); w(); });
+    const svg = document.querySelector('#lw-seiten .band svg');
+    if (!svg) return { fehler: fehler || 'kein SVG im Band gezeichnet', titel: LW.zustand.doc && LW.zustand.doc.titel, dialog: (document.querySelector('#lw-dialoge [role=dialog]') || {}).innerText, svgs: [...document.querySelectorAll('#lw-seiten svg')].map(e => e.outerHTML.slice(0, 300)), band: (document.querySelector('#lw-seiten .band') || {}).outerHTML };
+    const svgs = [...document.querySelectorAll('#lw-seiten svg, #lw-seiten svg *')];
+    const r = svg.getBoundingClientRect();
+    return { fixed: svgs.filter(e => getComputedStyle(e).position === 'fixed').length, stilFixed: svgs.filter(e => /fixed|\\69/i.test(e.getAttribute('style') || '')).length,
+      lwKlasse: svgs.filter(e => /(^|\s)lw-/.test(e.getAttribute('class') || '')).length, b: Math.round(r.width), h: Math.round(r.height), inSeite: (() => { const q = svg.closest('.lw-seite').getBoundingClientRect(); return r.left >= q.left - 1 && r.right <= q.right + 1 && r.top >= q.top - 1; })(), path: svg.querySelectorAll('path').length };
+  });
+  t.pruefe('Korrektur 2 (SEC-04): Inline-SVG mit style «position:fixed» (auch maskiert) überdeckt das Fenster nicht, keine «lw-»-Klasse', fix.fixed === 0 && fix.stilFixed === 0 && fix.lwKlasse === 0 && fix.inSeite, fix);
+  t.pruefe('Korrektur 2: das Symbol selbst wird weiter gezeichnet', fix.path === 1, fix);
+  const svStil = await t.lw(() => ({ fix: LW.svgBereinige('<svg xmlns="http://www.w3.org/2000/svg" style="position:sticky;top:0"><rect style="fill:red"/></svg>'), ok: LW.svgBereinige('<svg xmlns="http://www.w3.org/2000/svg" style="overflow:visible"/>') }));
+  t.pruefe('Korrektur 2: LW.svgBereinige entfernt style mit position:fixed/sticky, harmlose Stile bleiben', !/sticky/.test(svStil.fix || '') && /fill:red/.test(svStil.fix || '') && /overflow:visible/.test(svStil.ok || ''), svStil);
+
   t.pruefe('Am Ende: keine Nutzlast hat JS ausgeführt', (await t.lw(() => window.__lwBoom)) === undefined);
   fs.rmSync(ordner, { recursive: true, force: true });
 }, 'S1 Ja/Nein-Kriterien (Projektdatei, html_legacy, SVG, Vorlesen)');

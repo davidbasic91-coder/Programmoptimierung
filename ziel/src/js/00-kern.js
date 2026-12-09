@@ -285,8 +285,13 @@
     'xmlns xmlns:xlink version role focusable href xlink:href xml:space')
     .split(' ').forEach(function (n) { SVG_ATTRIBUTE[n.toLowerCase()] = 1; });
   /* Stilwert (Attribut style, Farbe, <style>): true, wenn er etwas lädt oder ausführt. Erlaubt ist url(#…) und url(data:image/…). */
+  function svgStilKlartext(css) {
+    return String(css).replace(/\/\*[^]*?(?:\*\/|$)/g, ' ').replace(/\\([0-9a-fA-F]{1,6})\s?/g, function (m, h) { var c = parseInt(h, 16); return c > 0 && c <= 0x10ffff ? String.fromCodePoint(c) : ''; }).replace(/\\(.)/g, '$1');
+  }
+  /* Korrekturrunde 1 (Review A, PR #30): Inline-SVG darf sich nicht über das Werkzeug legen (wie bei html_legacy in 59-lp-zeichner.js) */
+  function svgStilUeberdeckt(css) { return /position\s*:\s*(fixed|sticky)/i.test(svgStilKlartext(css)); }
   function svgStilGefaehrlich(css) {
-    var k = String(css).replace(/\/\*[^]*?(?:\*\/|$)/g, ' ').replace(/\\([0-9a-fA-F]{1,6})\s?/g, function (m, h) { var c = parseInt(h, 16); return c > 0 && c <= 0x10ffff ? String.fromCodePoint(c) : ''; }).replace(/\\(.)/g, '$1');
+    var k = svgStilKlartext(css);
     if (/@import|expression\s*\(|image-set\s*\(|(?:^|[^a-z-])src\s*\(|behavio[u]?r\s*:|-moz-binding|javascript:/i.test(k)) return true;
     var re = /url\s*\(\s*(?:"([^"]*)"|'([^']*)'|([^)]*))\)?/gi, m;
     while ((m = re.exec(k))) {
@@ -322,6 +327,8 @@
       else if (!SVG_ATTRIBUTE[n]) weg = true;
       else if (n === 'href' || n === 'xlink:href') weg = !svgAdresseOk(w) || (name === 'image') !== /^data:/i.test(String(w).replace(/[\u0000-\u0020]/g, ''));   // Bild: nur data:, sonst nur #…
       else if (n === 'id' && /^lw-/i.test(w)) weg = true;
+      else if (n === 'class' && /(^|\s)lw-/i.test(w)) { k.setAttribute('class', w.split(/\s+/).filter(function (c) { return c && !/^lw-/i.test(c); }).join(' ')); return; }
+      else if (n === 'style') weg = svgStilGefaehrlich(w) || svgStilUeberdeckt(w);
       else if (n === 'style' || n === 'fill' || n === 'stroke' || n === 'filter' || n === 'mask' || n === 'clip-path' || /^marker-/.test(n)) weg = svgStilGefaehrlich(w);
       if (weg) { try { k.removeAttributeNode(a); } catch (e) { k.removeAttribute(a.name); } }
     });

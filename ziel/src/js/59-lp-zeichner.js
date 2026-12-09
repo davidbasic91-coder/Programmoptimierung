@@ -1126,7 +1126,7 @@
     wurzel.setAttribute('data-vorlage', seite.vorlage);
     const haupt = el(k, 'div', 'lw-rahmen ' + sv.klasse);
     haupt.setAttribute('data-rolle', 'haupt');
-    haupt.id = seite.id;
+    if (LW.idGueltig(seite.id)) haupt.id = seite.id;   // SEC-06 (Review A, PR #30): Kennung aus fremder Datei, z. B. «lw-dialoge», nie ins DOM
     haupt.setAttribute('data-lp-seite', seite.id);
     haupt.setAttribute('data-ansicht', k.ansicht);
     if (k.ansicht === 'bearbeiten') haupt.setAttribute('contenteditable', 'true');
