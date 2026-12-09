@@ -38,3 +38,18 @@
 .lw-hilfe-kachel[aria-disabled="true"]{cursor:not-allowed}
 .lw-hilfe-kachel[aria-disabled="true"] .lw-hilfe-kachel-bild{background-color:var(--flaeche-erhoeht);color:var(--text);box-shadow:inset 0 0 0 1px var(--linie)}
 @media (max-width:760px){.lw-hilfe-kacheln{grid-template-columns:1fr}.lw-hilfe-kachel{min-height:0}}
+
+/* Reiter «Claude-Hilfen»: freier Auftrag (U4). Schmale Leiste: alles untereinander, volle Breite */
+.lw-hilfe-p-auftrag{display:flex;flex-direction:column;gap:var(--a2);padding:9px;min-width:0}
+.lw-hilfe-p-auftrag>.lw-hilfe-p-kopf{cursor:default}
+.lw-hilfe-p-feld{min-height:84px;font-size:var(--fs-klein);line-height:var(--lh-klein)}
+.lw-hilfe-p-wahl{min-height:var(--knopf-klein-h)}
+.lw-hilfe-p-senden{width:100%}
+.lw-hilfe-p-senden[aria-disabled="true"]{opacity:var(--aus,.5);cursor:not-allowed}
+/* Abschnitt «Von Hand mit Claude arbeiten» (zugeklappt) */
+.lw-hilfe-p-hand{margin:2px 3px}
+.lw-hilfe-p-hand summary{min-height:24px;padding:var(--a1) 0;font-size:var(--fs-klein);line-height:var(--lh-klein)}
+.lw-hilfe-p-hand[open]{display:flex;flex-direction:column;gap:var(--a2)}
+.lw-hilfe-p-hand-knopf{width:100%;height:auto;min-height:var(--knopf-klein-h);padding:var(--a1) var(--a3);white-space:normal;text-align:center}
+.lw-hilfe-p-hand-knopf[aria-disabled="true"]{opacity:var(--aus,.5);cursor:not-allowed}
+.lw-hilfe-p-hand:not([open])>:not(summary){display:none}

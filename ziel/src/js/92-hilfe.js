@@ -1,4 +1,4 @@
-/* == 92-hilfe.js: Grammatik prüfen, Synonyme, Übersetzen (Oberfläche). ==
+/* == 92-hilfe.js: Grammatik prüfen, Synonyme, Übersetzen, freier Auftrag an Claude (Oberfläche). ==
    Fragt Claude nur über LW.hilfe.senden (82). Übernommen wird nur auf Klick, immer über LW.aendern (ein Rückgängig-Schritt). */
 (function () {
   'use strict';
@@ -411,6 +411,14 @@
     var halter = el('div', { class: 'lw-hilfe-liste', role: 'list', 'data-hilfe': 'vorschlag-liste' });
     var aktuell = 0;   // Zeile mit dem Fokus (Pfeiltasten)
     function name(p) { return 'Änderung ' + p.nr + ' von ' + gesamt; }
+    /* Kasten (U4): welches Feld sich ändert */
+    function feldName(a) {
+      if (!a.feld) return '';
+      if (a.feld === 'loesung') return 'Kasten, neue Lösung';
+      if (a.feld === 'titel') return 'Kasten, Titel';
+      if (a.feld === 'text') return 'Kasten, Text';
+      return 'Kasten, Eintrag ' + a.feld.slice(8);
+    }
     function zeilen() { return Array.prototype.slice.call(halter.querySelectorAll('[data-hilfe="aenderung"]')); }
     function geheZu(i) {
       var z = zeilen(); if (!z.length) return;
@@ -432,10 +440,11 @@
         var problem = p.problem || (doc ? K.pruefe(doc, p.a) : 'Öffne zuerst ein Dokument.');
         var n = name(p);
         var zeile = el('div', { class: 'lw-hilfe-zeile', role: 'listitem', tabindex: i === aktuell ? '0' : '-1', 'data-hilfe': 'aenderung', 'data-block': p.a.block,
-          'aria-label': n + ': «' + p.a.alt + '» durch «' + p.a.neu + '» ersetzen' }, [
+          'aria-label': n + (p.a.feld ? ' (' + feldName(p.a) + ')' : '') + ': ' + (p.a.feld === 'loesung' ? 'Lösung «' + p.a.neu + '» einfügen' : '«' + p.a.alt + '» durch «' + p.a.neu + '» ersetzen') }, [
           el('div', { class: 'lw-hilfe-inhalt' }, [
             el('strong', { text: n }),
-            el('div', {}, [el('s', { text: p.a.alt }), ' ', el('ins', { text: p.a.neu || '(löschen)' })]),
+            p.a.feld ? el('span', { class: 'lw-text-leise', 'data-hilfe': 'feld', text: feldName(p.a) }) : null,
+            el('div', {}, [p.a.alt ? el('s', { text: p.a.alt }) : null, p.a.alt ? ' ' : null, el('ins', { text: p.a.neu || '(löschen)' })]),
             problem ? el('div', { class: 'lw-fehlertext', 'data-hilfe': 'problem', text: problem }) : null
           ]),
           el('div', { class: 'lw-hilfe-knoepfe' }, [
@@ -488,6 +497,31 @@
     }
   });
 
+  /* ================= Freier Auftrag (U4, Frage 7 Variante A) =================
+     Derselbe geprüfte Weg wie «von Hand»: K.anfrage (Standard «Lernende») -> H.senden (zeigt den Text, erst der Klick sendet)
+     -> K.lies -> zeigeVorschlaege (jede Änderung einzeln, je Übernahme ein Rückgängig-Schritt). */
+  var entwurf = '', handOffen = false;   // Feld und Abschnitt «Von Hand» überstehen das Neuzeichnen des Reiters
+  function grundAuftrag() {
+    if (!LW.zustand.doc) return 'Öffne zuerst ein Dokument.';
+    return H.grund();
+  }
+  function sendeAuftrag(text) {
+    var g = grundAuftrag();
+    if (g) { ui.toast(g, 'hinweis'); return; }
+    text = String(text == null ? '' : text).trim();
+    if (!text) { ui.toast('Schreib zuerst in das Feld «Auftrag an Claude», was Claude tun soll.', 'hinweis'); return; }
+    E.syncAusDom();
+    var a = { text: '', blockIds: [] };
+    try { var w = E.auswahl(); a = { text: w.text || '', blockIds: w.blockIds || [] }; } catch (e) { /* ohne Auswahl */ }
+    var anf = K.anfrage(LW.zustand.doc, { auswahl: a, aufgabe: text });
+    H.senden({ titel: 'Auftrag an Claude', wozu: 'deinen Auftrag ausführt und Änderungen vorschlägt', text: anf.text, auftrag: anf.ganz, json: true }).then(function (r) {
+      var erg = K.lies(r.text);
+      if (!erg) { ui.toast('Die Antwort von Claude war keine Liste mit Änderungen. Das Dokument ist unverändert. Versuch es noch einmal oder schreib den Auftrag genauer.', 'hinweis'); return; }
+      if (!erg.aenderungen.length) { ui.toast('Claude hat keine Änderung vorgeschlagen. Das Dokument ist unverändert.', 'hinweis'); return; }
+      zeigeVorschlaege(erg);
+    }, still);
+  }
+
   /* ================= Fenster «Claude-Hilfen» =================
      Vordergrundfenster mit den drei Hilfen als Kacheln. Ein Klick startet denselben Befehl wie der Bandknopf (LW.fuehreAus),
      mit denselben Bedingungen und Sperren. Hier geht nichts an Claude: Das tut erst der Sende-Dialog der gewählten Hilfe. */
@@ -515,10 +549,64 @@
     'hilfe.synonyme': 'Schlägt andere Wörter vor für das Wort, in dem die Schreibmarke steht.',
     'hilfe.uebersetzen': 'Übersetzt die markierten Absätze oder das ganze Dokument.'
   };
+  /* Feld «Auftrag an Claude», Auswahl «Vorlage …», Knopf «Senden …» (3 neue Bedienelemente). gemeinsam: Grund, der oben schon steht */
+  function auftragGruppe(gemeinsam) {
+    var feld = el('textarea', { class: 'lw-eingabe lw-hilfe-p-feld', id: 'lw-hilfe-p-auftrag', rows: '4', 'data-hilfe': 'auftrag-feld',
+      placeholder: 'Zum Beispiel: Kürze jeden Absatz auf einen Satz.' });
+    feld.value = entwurf;
+    feld.addEventListener('input', function () { entwurf = feld.value; });
+    feld.addEventListener('keydown', function (e) {   // ⌘Enter oder Strg+Enter: wie «Senden …»
+      if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); e.stopPropagation(); sendeAuftrag(feld.value); }
+    });
+    var wahl = el('select', { class: 'lw-auswahl lw-hilfe-p-wahl', 'data-hilfe': 'vorlage', 'aria-label': 'Vorlage für den Auftrag' },
+      [el('option', { value: '', text: 'Vorlage …' })].concat((A.vorlagen || []).map(function (v) { return el('option', { value: v.id, text: v.name }); })));
+    wahl.addEventListener('change', function () {
+      var v = (A.vorlagen || []).filter(function (x) { return x.id === wahl.value; })[0];
+      wahl.value = '';
+      if (!v) return;
+      feld.value = v.text; entwurf = v.text;   // füllt nur das Feld; gesendet wird erst mit «Senden …»
+      feld.focus();
+    });
+    var g = grundAuftrag();
+    var knopf = ui.knopf('Senden …', 'haupt', function () { sendeAuftrag(feld.value); });   // gesperrt: sendeAuftrag meldet den Grund
+    knopf.classList.add('lw-hilfe-p-senden');
+    knopf.setAttribute('data-hilfe', 'auftrag-senden');
+    knopf.addEventListener('mousedown', function (e) { e.preventDefault(); });
+    var grundZeile = null;
+    if (g) {
+      knopf.setAttribute('aria-disabled', 'true');
+      if (gemeinsam === g) knopf.setAttribute('aria-describedby', 'lw-hilfe-p-grund');
+      else { grundZeile = el('span', { class: 'lw-hilfe-p-zu', id: 'lw-hilfe-p-auftrag-grund', 'data-hilfe': 'auftrag-grund', text: g }); knopf.setAttribute('aria-describedby', 'lw-hilfe-p-auftrag-grund'); }
+    }
+    return el('div', { class: 'lw-kachel lw-hilfe-p-auftrag', role: 'group', 'aria-labelledby': 'lw-hilfe-p-auftrag-name' }, [
+      el('label', { class: 'lw-hilfe-p-kopf', id: 'lw-hilfe-p-auftrag-name', for: 'lw-hilfe-p-auftrag' }, [ui.sym('funken'), el('strong', { text: 'Auftrag an Claude' })]),
+      feld, wahl, knopf, grundZeile]);
+  }
+  /* UX-14 Teil 2: die Wege ohne Verbindung, zugeklappt (dieselben Befehle wie im Befehlsfeld ⌘K) */
+  function vonHand() {
+    function knopf(id, text) {
+      var a = LW.befehlAktiv(id);
+      var b = ui.knopf(text, 'ghost', function () { LW.fuehreAus(id); });   // gesperrt: der Befehl meldet den Grund selbst
+      b.classList.add('lw-hilfe-p-hand-knopf');
+      b.setAttribute('data-befehl', id);
+      b.setAttribute('data-hilfe', 'hand');
+      if (a !== true) b.setAttribute('aria-disabled', 'true');
+      b.addEventListener('mousedown', function (e) { e.preventDefault(); });   // Auswahl im Text bleibt für den Kontext
+      return b;
+    }
+    var det = el('details', { class: 'lw-hilfe-details lw-hilfe-p-hand', 'data-hilfe': 'von-hand' }, [
+      el('summary', { text: 'Von Hand mit Claude arbeiten' }),
+      el('p', { class: 'lw-text-leise lw-hilfe-p-hinweis', text: 'Kopiere den Kontext, frag Claude in einem anderen Fenster und füge die Antwort hier ein. Das geht auch, wenn Claude hier nicht verfügbar ist.' }),
+      knopf('hilfe.kontext', 'Kontext für Claude kopieren'),
+      knopf('hilfe.vorschlaege', 'Antwort von Claude prüfen …')]);
+    det.open = handOffen;
+    det.addEventListener('toggle', function () { handOffen = det.open; });
+    return det;
+  }
   LW.hilfePanel = function (ziel) {
     var stand = KACHELN.map(function (k) { var a = LW.befehlAktiv(k.id); return a === true ? '' : (typeof a === 'string' ? a : 'Das geht gerade nicht.'); });
     var gemeinsam = stand[0] && stand.every(function (g) { return g === stand[0]; }) ? stand[0] : '';
-    if (gemeinsam) ziel.appendChild(el('p', { class: 'lw-kachel lw-hilfe-p-grund', data: { hilfe: 'grund' } }, [ui.sym('sperre'), el('span', { text: gemeinsam })]));
+    if (gemeinsam) ziel.appendChild(el('p', { class: 'lw-kachel lw-hilfe-p-grund', id: 'lw-hilfe-p-grund', data: { hilfe: 'grund' } }, [ui.sym('sperre'), el('span', { text: gemeinsam })]));
     KACHELN.forEach(function (k, i) {
       var zu = !!stand[i];
       var b = el('button', { type: 'button', class: 'lw-kachel lw-w lw-hilfe-p-knopf', data: { hilfe: 'kachel', befehl: k.id } }, [
@@ -531,7 +619,11 @@
       b.addEventListener('click', function () { LW.fuehreAus(k.id); });   // gesperrt: der Befehl meldet den Grund selbst
       ziel.appendChild(b);
     });
+    ziel.appendChild(auftragGruppe(gemeinsam));
+    ziel.appendChild(el('p', { class: 'lw-text-leise lw-hilfe-p-hinweis', 'data-hilfe': 'einordnung',
+      text: 'Claude prüft, vereinfacht und übersetzt hier den Text von Absätzen und Kästen und entwirft Lösungen. Du übernimmst jeden Vorschlag einzeln. Das ist kein Chat: Claude ändert kein Layout, keine Bilder und keine Tabellen. Eine Anfrage hat höchstens ' + H.MAX_ZEICHEN.toLocaleString('de-CH') + ' Zeichen. Notizen, Kommentare, Lösungen und Stellen «Nur Lehrperson» gehen nicht mit.' }));
     ziel.appendChild(el('p', { class: 'lw-text-leise lw-hilfe-p-hinweis', text: 'Dabei geht Text an Claude (Anthropic). Du siehst ihn vorher und bestätigst das Senden. Sende keine Namen und keine Angaben von Lernenden.' }));
+    ziel.appendChild(vonHand());
     var c = el('input', { type: 'checkbox', class: 'lw-schalter', id: 'lw-hilfe-p-schalter' });
     c.checked = !H.istAus();
     c.addEventListener('change', function () { if (c.checked) H.einschalten(); else H.abschalten(); if (LW.panelNeu) LW.panelNeu(); });
