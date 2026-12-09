@@ -13,9 +13,15 @@ H.fuehreAus(async t => {
   await t.lw(() => { LW.fuehreAus('mermaid.einfuegen', 'fluss'); });
   await t.warte(() => document.querySelector('.lw-dialog--mermaid'));
   await t.warte(() => { var s = document.querySelector('.lw-dialog--mermaid .lw-mm-stand'); return !!s && !/wird (geladen|gezeichnet)/.test(s.textContent); }, null, 60000);
-  const mm = await t.lw(() => ({ svg: document.querySelectorAll('.lw-dialog--mermaid .lw-mm-vorschau svg, .lw-dialog--mermaid svg[id^="lwmm"]').length, knoten: document.querySelectorAll('.lw-dialog--mermaid svg .node').length, stand: document.querySelector('.lw-dialog--mermaid .lw-mm-stand').textContent, version: window.mermaid && window.mermaid.version ? 'da' : '' }));
+  /* Seit S1 (SEC-07) zeigt die Vorschau das Diagramm als <img src="data:image/svg+xml…">: Die Knoten werden im SVG des Bildes gezählt. */
+  await t.warte(() => { var i = document.querySelector('.lw-dialog--mermaid .lw-mm-vorschau img'); return !!i && i.complete && i.naturalWidth > 0; }, null, 30000);
+  const mm = await t.lw(() => {
+    var i = document.querySelector('.lw-dialog--mermaid .lw-mm-vorschau img'), svg = i ? decodeURIComponent(i.src.replace(/^data:image\/svg\+xml;charset=utf-8,/, '')) : '';
+    var d = new DOMParser().parseFromString(svg, 'image/svg+xml');
+    return { img: document.querySelectorAll('.lw-dialog--mermaid .lw-mm-vorschau img').length, knoten: d.querySelectorAll('.node').length, stand: document.querySelector('.lw-dialog--mermaid .lw-mm-stand').textContent, version: window.mermaid && window.mermaid.version ? 'da' : '' };
+  });
   const mm404 = t.anfragen.filter(a => /mermaid/.test(a));
-  t.pruefe('Mermaid: der Dialog rendert ein Beispiel-Diagramm (Flussdiagramm als SVG mit Knoten) ohne 404 (BUG-03)', mm.svg >= 1 && mm.knoten >= 2 && mm.stand === '' && mm404.length === 0, { mm, mm404 });
+  t.pruefe('Mermaid: der Dialog rendert ein Beispiel-Diagramm (Flussdiagramm mit Knoten, als Bild) ohne 404 (BUG-03)', mm.img === 1 && mm.knoten >= 2 && mm.stand === '' && mm404.length === 0, { mm, mm404 });
   const n0 = await t.lw(() => { var c = 0; LW.dossier.jederBlockAlle(LW.zustand.doc, b => { if (b.mermaid) c++; }); return c; });
   await p.locator('.lw-dialog--mermaid').getByRole('button', { name: 'Einfügen', exact: true }).click();
   await t.warte(n => { var c = 0; LW.dossier.jederBlockAlle(LW.zustand.doc, b => { if (b.mermaid) c++; }); return c > n && !document.querySelector('.lw-dialog--mermaid'); }, n0, 60000);
