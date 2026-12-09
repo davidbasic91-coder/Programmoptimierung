@@ -96,24 +96,24 @@ H.fuehreAus(async t => {
     var d = new DOMParser().parseFromString(html, 'text/html');
     return [].map.call(d.querySelectorAll('section.page'), s => LW.fassung.istLoesungsKnoten(s));
   }, PROBE.voll);
-  t.bekannt('F3b', 'Erkennung: LÖSUNG 1, Lösung 1, LÖSUNG L3 und .page-label «Lösung · Anhang» ja; «Lösung» im Fliesstext und «AUFTRAG 2 · Lösungsweg» nein',
+  t.pruefe('Erkennung: LÖSUNG 1, Lösung 1, LÖSUNG L3 und .page-label «Lösung · Anhang» ja; «Lösung» im Fliesstext und «AUFTRAG 2 · Lösungsweg» nein',
     JSON.stringify(erk) === JSON.stringify([false, true, true, true, true, false]), erk);
 
   /* ================= Frei gestalten, Probe BASIS ================= */
   let r = await frei(PROBE.basis, 'f3b-basis.html');
   let s = await seitenMarken();
-  t.bekannt('F3b', 'Frei: genau die Lösungsseite hat fassung «lehr», die Auftragsseite keine', s.length === 2 && fassungVon(s, 'L')[0] === 'lehr' && fassungVon(s, 'A')[0] === null, s);
-  t.bekannt('F3b', 'Frei: Bericht nennt 1 Lösungsseite als «Nur Lehrperson»', r.zeilen.some(z => /\b1 Lösungsseite\b/.test(z) && /Nur Lehrperson/.test(z)), r.zeilen);
+  t.pruefe('Frei: genau die Lösungsseite hat fassung «lehr», die Auftragsseite keine', s.length === 2 && fassungVon(s, 'L')[0] === 'lehr' && fassungVon(s, 'A')[0] === null, s);
+  t.pruefe('Frei: Bericht nennt 1 Lösungsseite als «Nur Lehrperson»', r.zeilen.some(z => /\b1 Lösungsseite\b/.test(z) && /Nur Lehrperson/.test(z)), r.zeilen);
   const fv = { pdf: await exportiere('export.pdf', 'pdf'), bro: await exportiere('export.broschuere', 'pdf'), docx: await exportiere('export.docx', 'zip'), pptx: await exportiere('export.pptx', 'zip') };
-  t.bekannt('F3b', 'Frei, Vorgabe: PDF (1 Seite), Broschüre, Word, PowerPoint (1 Folie) ohne LOESUNGMARKER, mit AUFTRAGMARKER',
+  t.pruefe('Frei, Vorgabe: PDF (1 Seite), Broschüre, Word, PowerPoint (1 Folie) ohne LOESUNGMARKER, mit AUFTRAGMARKER',
     nurA(fv.pdf) && fv.pdf.seiten === 1 && nurA(fv.bro) && nurA(fv.docx) && nurA(fv.pptx) && fv.pptx.folien === 1, Object.keys(fv).map(k => k + ' ' + kurz(fv[k])));
   await t.lw(() => { LW.setzeModus('lernende'); });
   await t.warte(() => LW.zustand.modus === 'lernende' && document.querySelector('#lw-seiten .lw-seite'), null, 20000);
   await t.warte(() => { var g = LW.editor.gezeigtesDoc && LW.editor.gezeigtesDoc(); return !!g && document.querySelectorAll('#lw-seiten .lw-seite').length === g.seiten.length; }, null, 20000);
   const ansicht = await t.lw(() => ({ dom: document.querySelectorAll('#lw-seiten .lw-seite').length, text: document.getElementById('lw-seiten').textContent }));
-  t.bekannt('F3b', 'Frei, Ansicht «Lernende»: 1 Seite im DOM, ohne LOESUNGMARKER', ansicht.dom === 1 && !hat(ansicht.text, 'L'), { dom: ansicht.dom, L: hat(ansicht.text, 'L') });
+  t.pruefe('Frei, Ansicht «Lernende»: 1 Seite im DOM, ohne LOESUNGMARKER', ansicht.dom === 1 && !hat(ansicht.text, 'L'), { dom: ansicht.dom, L: hat(ansicht.text, 'L') });
   const fl = await exportiere('export.pdf', 'pdf');
-  t.bekannt('F3b', 'Frei, Ansicht «Lernende»: PDF 1 Seite ohne LOESUNGMARKER', nurA(fl) && fl.seiten === 1, kurz(fl));
+  t.pruefe('Frei, Ansicht «Lernende»: PDF 1 Seite ohne LOESUNGMARKER', nurA(fl) && fl.seiten === 1, kurz(fl));
   await t.lw(() => { LW.setzeModus('bearbeiten'); });
   await t.warte(() => LW.zustand.modus === 'bearbeiten', null, 10000);
   await t.lw(() => { LW.fuehreAus('schau.start', { vollbild: false }); });
@@ -121,7 +121,7 @@ H.fuehreAus(async t => {
   const schau = await t.lw(() => LW.schau.zustand().anzahl);
   await t.lw(() => { LW.fuehreAus('schau.ende'); });
   await t.warte(() => !document.getElementById('lw-schau'), null, 10000);
-  t.bekannt('F3b', 'Frei: die Schau (Vorgabe) hat 1 Seite', schau === 1, schau);
+  t.pruefe('Frei: die Schau (Vorgabe) hat 1 Seite', schau === 1, schau);
   await t.lw(() => { LW.zustand.exportFassung = 'lehr'; });
   const fh = { pdf: await exportiere('export.pdf', 'pdf'), docx: await exportiere('export.docx', 'zip'), pptx: await exportiere('export.pptx', 'zip') };
   t.pruefe('Frei, Gegenprobe «Lehrperson»: PDF (2 Seiten), Word, PowerPoint mit beiden Markern', beide(fh.pdf) && fh.pdf.seiten === 2 && beide(fh.docx) && beide(fh.pptx), Object.keys(fh).map(k => k + ' ' + kurz(fh[k])));
@@ -130,11 +130,11 @@ H.fuehreAus(async t => {
   /* ================= Frei gestalten, Probe VOLL (Erkennung) und OHNE (Wächter) ================= */
   r = await frei(PROBE.voll, 'f3b-voll.html');
   s = await seitenMarken();
-  t.bekannt('F3b', 'Frei VOLL: LÖSUNG 1, Lösung 1, LÖSUNG L3, «Lösung · Anhang» tragen «lehr»; Fliesstext-Seite und «Lösungsweg» keine',
+  t.pruefe('Frei VOLL: LÖSUNG 1, Lösung 1, LÖSUNG L3, «Lösung · Anhang» tragen «lehr»; Fliesstext-Seite und «Lösungsweg» keine',
     ['L', 'B2', 'B3', 'N'].every(k => fassungVon(s, k)[0] === 'lehr') && ['A', 'G'].every(k => fassungVon(s, k)[0] === null), s);
-  t.bekannt('F3b', 'Frei VOLL: Bericht nennt 4 Lösungsseiten als «Nur Lehrperson»', r.zeilen.some(z => /\b4 Lösungsseiten\b/.test(z) && /Nur Lehrperson/.test(z)), r.zeilen);
+  t.pruefe('Frei VOLL: Bericht nennt 4 Lösungsseiten als «Nur Lehrperson»', r.zeilen.some(z => /\b4 Lösungsseiten\b/.test(z) && /Nur Lehrperson/.test(z)), r.zeilen);
   const fvo = await exportiere('export.pdf', 'pdf');
-  t.bekannt('F3b', 'Frei VOLL, Vorgabe: PDF 2 Seiten mit AUFTRAG und GEGENPROBE, ohne die vier Lösungsseiten',
+  t.pruefe('Frei VOLL, Vorgabe: PDF 2 Seiten mit AUFTRAG und GEGENPROBE, ohne die vier Lösungsseiten',
     fvo.seiten === 2 && hat(fvo.text, 'A') && hat(fvo.text, 'G') && !['L', 'B2', 'B3', 'N'].some(k => hat(fvo.text, k)), kurz(fvo));
   r = await frei(PROBE.ohne, 'f3b-ohne.html');
   s = await seitenMarken();
@@ -178,12 +178,12 @@ H.fuehreAus(async t => {
   const html0 = await ablageHtml(id);
   t.pruefe('Original BASIS: Ansicht im Rahmen zeigt 2 Seiten', await rahmenSeiten() === 2);
   let sc = await schalter();
-  t.bekannt('F3b', 'Original BASIS: genau 1 Schalter «Mit Lösungsseiten», steht auf aus', sc.length === 1 && sc[0] === 'false', sc);
+  t.pruefe('Original BASIS: genau 1 Schalter «Mit Lösungsseiten», steht auf aus', sc.length === 1 && sc[0] === 'false', sc);
   let h = await alsHtml();
-  t.bekannt('F3b', 'Original BASIS, Vorgabe: «Als HTML speichern» ohne LOESUNGMARKER, mit AUFTRAGMARKER, 1 section.page', h.sections === 1 && hat(h.text, 'A') && !hat(h.text, 'L'), { sections: h.sections, L: hat(h.text, 'L') });
-  t.bekannt('F3b', 'Original BASIS: Meldung «1 Lösungsseite ist nicht in der Datei» mit Hinweis auf den Schalter', /\b1 Lösungsseite ist nicht in der Datei/.test(h.toast) && /Schalter im Kopf/.test(h.toast), h.toast);
+  t.pruefe('Original BASIS, Vorgabe: «Als HTML speichern» ohne LOESUNGMARKER, mit AUFTRAGMARKER, 1 section.page', h.sections === 1 && hat(h.text, 'A') && !hat(h.text, 'L'), { sections: h.sections, L: hat(h.text, 'L') });
+  t.pruefe('Original BASIS: Meldung «1 Lösungsseite ist nicht in der Datei» mit Hinweis auf den Schalter', /\b1 Lösungsseite ist nicht in der Datei/.test(h.toast) && /Schalter im Kopf/.test(h.toast), h.toast);
   let d = await drucke();
-  t.bekannt('F3b', 'Original BASIS, Vorgabe: Druck zeigt 1 Seite ohne LOESUNGMARKER', d.sichtbar === 1 && hat(d.text, 'A') && !hat(d.text, 'L'), { sichtbar: d.sichtbar, L: hat(d.text, 'L') });
+  t.pruefe('Original BASIS, Vorgabe: Druck zeigt 1 Seite ohne LOESUNGMARKER', d.sichtbar === 1 && hat(d.text, 'A') && !hat(d.text, 'L'), { sichtbar: d.sichtbar, L: hat(d.text, 'L') });
   t.pruefe('Original BASIS: doc.html nach beiden Ausgaben unverändert, Rahmen zeigt weiter 2 Seiten', (await ablageHtml(id)) === html0 && await rahmenSeiten() === 2);
   await p.locator('.lw-hd-kopf').getByRole('button', { name: /^\s*Speichern\s*$/ }).click();
   await t.warte(() => /Gespeichert/.test(document.getElementById('lw-toasts').textContent), null, 20000);
@@ -216,7 +216,7 @@ H.fuehreAus(async t => {
 
   await original(PROBE.voll, 'f3b-voll.html');
   h = await alsHtml();
-  t.bekannt('F3b', 'Original VOLL, Vorgabe: Datei mit AUFTRAG und GEGENPROBE, ohne die vier Lösungsseiten; Meldung nennt 4',
+  t.pruefe('Original VOLL, Vorgabe: Datei mit AUFTRAG und GEGENPROBE, ohne die vier Lösungsseiten; Meldung nennt 4',
     h.sections === 2 && hat(h.text, 'A') && hat(h.text, 'G') && !['L', 'B2', 'B3', 'N'].some(k => hat(h.text, k)) && /\b4 Lösungsseiten sind nicht in der Datei/.test(h.toast), { sections: h.sections, toast: h.toast });
   await t.lw(() => LW.htmlDossier.schliessen(true));
 
@@ -226,13 +226,22 @@ H.fuehreAus(async t => {
   await t.warte(i => LW.zustand.ansicht === 'editor' && LW.zustand.doc && LW.zustand.doc.id === i && document.querySelectorAll('#lw-seiten .lw-seite').length > 0, r.docId, 60000);
   await t.lw(() => { LW.zustand.exportFassung = 'lern'; });
   const bm = await t.lw(() => { var n = 0; LW.dossier.jederBlockAlle(LW.zustand.doc, b => { if (b.fassung === 'lehr') n++; }); return n; });
-  t.bekannt('F3b', 'Bausteine: Blöcke der Lösungsseite tragen «lehr», Bericht nennt 1 Lösungsseite', bm > 0 && /1 Lösungsseite/.test(r.bericht), { bm });
+  t.pruefe('Bausteine: Blöcke der Lösungsseite tragen «lehr», Bericht nennt 1 Lösungsseite', bm > 0 && /1 Lösungsseite/.test(r.bericht), { bm });
   const bv = await exportiere('export.pdf', 'pdf');
-  t.bekannt('F3b', 'Bausteine, Vorgabe: PDF 1 Seite ohne LOESUNGMARKER (keine leere Folgeseite)', nurA(bv) && bv.seiten === 1, kurz(bv));
+  t.pruefe('Bausteine, Vorgabe: PDF 1 Seite ohne LOESUNGMARKER (keine leere Folgeseite)', nurA(bv) && bv.seiten === 1, kurz(bv));
   await t.lw(() => { LW.zustand.exportFassung = 'lehr'; });
   const bl = await exportiere('export.pdf', 'pdf');
   t.pruefe('Bausteine, «Lehrperson»: PDF 2 Seiten mit beiden Markern', beide(bl) && bl.seiten === 2, kurz(bl));
   await t.lw(() => { LW.zustand.exportFassung = 'lern'; });
+  /* Textfluss: Läuft der Auftrag auf die (frühere) Lösungsseite über, bleibt dieser Text in der Fassung «Lernende» (nur die leer gewordene Seite fällt weg) */
+  await t.lw(() => LW.aendern('Überlauf', d => { var st = Object.values(d.stories)[0], neu = [];
+    for (var i = 0; i < 40; i++) neu.push(LW.neuerBlock('standard', 'UEBERLAUF' + i + ' Text Text Text Text Text Text Text Text Text Text Text Text Text Text Text Text.'));
+    st.bloecke = st.bloecke.slice(0, 3).concat(neu, st.bloecke.slice(3)); }));
+  await t.warte(() => LW.zustand.doc.seiten.length >= 3, null, 20000);
+  const ueb = await t.lw(() => { var c = LW.fassung.fuerExport(LW.zustand.doc), n = {}; LW.dossier.jederBlock(c, b => { var m = /UEBERLAUF(\d+)/.exec(b.html || ''); if (m) n[m[1]] = 1; });
+    return { seiten: LW.zustand.doc.seiten.length, kopie: c.seiten.length, ueberlauf: Object.keys(n).length, loesung: JSON.stringify(c).indexOf('LOESUNGMARKER') >= 0 }; });
+  t.pruefe('Bausteine mit Textfluss: Überlauf des Auftrags bleibt in der Fassung «Lernende» vollständig (40 Absätze), Lösung fehlt, eine Seite weniger',
+    ueb.ueberlauf === 40 && !ueb.loesung && ueb.kopie === ueb.seiten - 1, ueb);
 
   /* ================= Wächter: Bearbeitbar übernehmen ================= */
   await leer();
