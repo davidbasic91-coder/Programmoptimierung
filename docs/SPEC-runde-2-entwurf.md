@@ -1,6 +1,6 @@
 # Spezifikation, Entwurf Runde 2 (`SPEC-runde-2-entwurf.md`)
 
-Stand: 9.12.2026 | Code-Stand beim Lesen: Branch `claude/quirky-cannon-tbkewm`, Commit `03fdf66` | **ENTWURF, nicht freigegeben.** Gültig wird er erst, wenn der Auftraggeber die Fragen in Abschnitt 8 beantwortet und den Entwurf freigibt (Tor wie Ü4/Ü5 bei Runde 1). Eine freigegebene Fassung ersetzt diese Datei und heisst dann `docs/SPEC-runde-2.md`.
+Stand: 9.12.2026 | Code-Stand beim Lesen: Branch `claude/quirky-cannon-tbkewm`, Commit `03fdf66` | **ENTWURF, nicht freigegeben.** Die Fragen in Abschnitt 8 sind beantwortet (9.12.2026). Gültig wird er erst, wenn B ihn gegengeprüft hat und der Auftraggeber den Entwurf freigibt (Tor wie Ü4/Ü5 bei Runde 1). Eine freigegebene Fassung ersetzt diese Datei und heisst dann `docs/SPEC-runde-2.md`.
 
 Grundlage: `docs/SPEC.md` (Runde 1, Abschnitt 5 «Geplante Runde 2» und Aufbau von Abschnitt 3 und 4), `docs/etappe-2-funde-a.md`, `docs/etappe-3-priorisierung.md`, die Funde von B (`origin/gemini/etappe-2-funde-b`, Datei `docs/etappe-2-funde-b.md`) mit der Gegenprüfung von C (`origin/opus-c/etappe-2-review-b`, Datei `docs/etappe-2-gegenpruefung-b.md`), die Funde von C (`origin/opus-c/etappe-2-querschnitt`, Datei `docs/etappe-2-querschnitt-c.md`), `docs/antworten-nutzer.md`, `ziel/CLAUDE.md`, `ziel/soll/UMBAU-REGELN.md` und der Code unter `ziel/src/js`, `ziel/src/css`.
 
@@ -421,6 +421,21 @@ Alle Kriterien sind als Browser-Test oder Modell-Test gedacht (Ja/Nein). Wo sie 
 ---
 
 ## 8. Fragen an den Auftraggeber (höchstens acht, jede mit Empfehlung)
+
+**Antworten des Auftraggebers (9.12.2026, im Gespräch mit A): alle acht Fragen nach Empfehlung entschieden.**
+
+| Frage | Entscheid |
+|---|---|
+| 1 | Ja: ein Knopf «Datei übernehmen», Dateiart wird erkannt, Ziehen in die Bibliothek (Variante A) |
+| 2 | Ja: «Lernpfad-Dossier» verschwindet aus «Neues Dokument» (Variante A) |
+| 3 | PDF-Übernahme ergibt immer ein neues Dokument (Variante A) |
+| 4 | Ja: Zeilen und Spalten gehen auch bei verbundenen Zellen, keine neuen Befehle zum Verbinden oder Trennen (Variante A) |
+| 5 | Ja: Doppelklick schreibt direkt auf der Seite, Dialog bleibt, mit Vorstudie; scheitert sie, bleibt der Dialog (Variante A) |
+| 6 | (a) Ja: «Kasten» überall, wo der Didaktik-Kasten gemeint ist, «Baustein» nur für gespeicherte Vorlagen. (b) Ja: die rechte Leiste bleibt schmal |
+| 7 | Ja: ein Feld für freie Aufträge plus Auswahl «Vorlage …» mit vier Vorlagen (Variante A) |
+| 8 | Ja: Meldungen mit Knopf bleiben stehen und sind mit F6 erreichbar, kein Meldungsverlauf (Variante A) |
+
+Damit gelten in den Paketen die Fassungen «nach Empfehlung»; die bedingten Kriterien in `U1c` (`UX-11`) und `U3b` (Wortregel) sind Pflicht. **Offen bleibt:** Gegenprüfung durch B und die Freigabe des ganzen Entwurfs durch den Auftraggeber. Vorher wird nichts gebaut.
 
 Die Fragen betreffen nur Stellen, an denen zwei Lesarten zu **verschiedenen Ergebnissen** führen. Wo keine Antwort kommt, gilt die jeweils vorsichtigere Lesart (heutiges Verhalten bleibt).
 
