@@ -1,0 +1,246 @@
+{
+ "ruhig_x1": {
+  "load": {
+   "median": 629,
+   "alle": [
+    694,
+    567,
+    629
+   ]
+  },
+  "ltStart": {
+   "median": 356,
+   "alle": [
+    396,
+    304,
+    356
+   ]
+  },
+  "fpsBib": {
+   "median": 61,
+   "alle": [
+    61,
+    61,
+    62
+   ]
+  },
+  "editorOffen": {
+   "median": 276,
+   "alle": [
+    284,
+    276,
+    273
+   ]
+  },
+  "tippJeZeichen": {
+   "median": 3,
+   "alle": [
+    3,
+    2.8,
+    3
+   ]
+  },
+  "ltTippen": {
+   "median": 0,
+   "alle": [
+    0,
+    0,
+    0
+   ]
+  },
+  "fpsEditor": {
+   "median": 58,
+   "alle": [
+    58,
+    57,
+    59
+   ]
+  },
+  "ruhig": true,
+  "seiten": 10,
+  "fehler": 0
+ },
+ "voll_x1": {
+  "load": {
+   "median": 633,
+   "alle": [
+    627,
+    683,
+    633
+   ]
+  },
+  "ltStart": {
+   "median": 358,
+   "alle": [
+    336,
+    358,
+    366
+   ]
+  },
+  "fpsBib": {
+   "median": 17,
+   "alle": [
+    19,
+    14,
+    17
+   ]
+  },
+  "editorOffen": {
+   "median": 606,
+   "alle": [
+    606,
+    701,
+    554
+   ]
+  },
+  "tippJeZeichen": {
+   "median": 5.4,
+   "alle": [
+    6.1,
+    5.4,
+    4.8
+   ]
+  },
+  "ltTippen": {
+   "median": 0,
+   "alle": [
+    0,
+    0,
+    0
+   ]
+  },
+  "fpsEditor": {
+   "median": 24,
+   "alle": [
+    24,
+    20,
+    25
+   ]
+  },
+  "ruhig": false,
+  "seiten": 10,
+  "fehler": 0
+ },
+ "ruhig_x4": {
+  "load": {
+   "median": 2433,
+   "alle": [
+    2380,
+    2433,
+    2491
+   ]
+  },
+  "ltStart": {
+   "median": 1806,
+   "alle": [
+    1806,
+    1756,
+    1807
+   ]
+  },
+  "fpsBib": {
+   "median": 62,
+   "alle": [
+    62,
+    62,
+    62
+   ]
+  },
+  "editorOffen": {
+   "median": 1407,
+   "alle": [
+    1035,
+    1459,
+    1407
+   ]
+  },
+  "tippJeZeichen": {
+   "median": 71,
+   "alle": [
+    93.1,
+    67.3,
+    71
+   ]
+  },
+  "ltTippen": {
+   "median": 6566,
+   "alle": [
+    8133,
+    6031,
+    6566
+   ]
+  },
+  "fpsEditor": {
+   "median": 52,
+   "alle": [
+    49,
+    52,
+    53
+   ]
+  },
+  "ruhig": true,
+  "seiten": 6,
+  "fehler": 0
+ },
+ "voll_x4": {
+  "load": {
+   "median": 2552,
+   "alle": [
+    2317,
+    2710,
+    2552
+   ]
+  },
+  "ltStart": {
+   "median": 2107,
+   "alle": [
+    2027,
+    2158,
+    2107
+   ]
+  },
+  "fpsBib": {
+   "median": 16,
+   "alle": [
+    15,
+    16,
+    17
+   ]
+  },
+  "editorOffen": {
+   "median": 1444,
+   "alle": [
+    1731,
+    1314,
+    1444
+   ]
+  },
+  "tippJeZeichen": {
+   "median": 81.2,
+   "alle": [
+    81.2,
+    58.7,
+    86
+   ]
+  },
+  "ltTippen": {
+   "median": 6432,
+   "alle": [
+    6432,
+    4510,
+    7165
+   ]
+  },
+  "fpsEditor": {
+   "median": 21,
+   "alle": [
+    21,
+    26,
+    12
+   ]
+  },
+  "ruhig": false,
+  "seiten": 6,
+  "fehler": 0
+ }
+}

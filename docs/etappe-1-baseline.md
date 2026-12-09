@@ -123,6 +123,31 @@ Der Plan nennt «rund 3,8 s» (Messung von C). Wie C gemessen hat, weiss ich nic
 
 **Frage an den Auftraggeber (für Tor 1):** Wobei genau ist es langsam (Start, Tippen, Import, Export, Wechsel der Ansicht, grosse Dokumente)? Ohne diese Angabe sucht #16 an der falschen Stelle.
 
+### 5.4 Nachmessung: Ruhemodus gegen volle Bewegung (9.12.2026, nach Fund TEST-05)
+
+Anlass: Das Programm schaltet unter einem Testbrowser Hintergrund und Übergänge ab (`03-glas.js:27`, Klasse `lw-ruhig`). Gemessen: `navigator.webdriver` ist im Testbrowser `true`, alle Werte in 5.1 bis 5.3 gelten also für den Ruhemodus. Mit der Adresse `?glas=voll` läuft die Bewegung wie im echten Programm.
+
+Skript: `docs/etappe-1-messung/glas.js` (je 3 Läufe, abwechselnd, Dokument mit 240 Sätzen in 120 Absätzen). Zwei vollständige Durchgänge, Rohdaten in `glas-lauf1.json` und `glas-lauf2.json`. Während Lauf 1 liefen auf derselben Maschine andere Prozesse (Node-Tests), Lauf 2 lief ohne diese Last. Angegeben ist der Median aus Lauf 2, in Klammern Lauf 1.
+
+| Messwert | Ruhemodus | Volle Bewegung | Ruhemodus, 4× gedrosselt | Volle Bewegung, 4× gedrosselt |
+|---|---|---|---|---|
+| `load` (ms) | 629 (613) | 633 (722) | 2 433 (2 361) | 2 552 (2 405) |
+| Bilder je Sekunde, Bibliothek im Leerlauf | 61 (61) | **17 (16)** | 62 (62) | **16 (15)** |
+| Bilder je Sekunde, Editor im Leerlauf | 58 (59) | **24 (24)** | 52 (50) | **21 (23)** |
+| Editor öffnen nach «Anlegen» (ms) | 276 (290) | 606 (455) | 1 407 (1 062) | 1 444 (1 681) |
+| Tippen je Zeichen (ms) | 3,0 (3,3) | 5,4 (4,6) | **71 (64)** | **81 (80)** |
+| Lange Aufgaben beim Tippen von 90 Zeichen, Summe (ms) | 0 (0) | 0 (0) | 6 566 (6 029) | 6 432 (6 679) |
+
+Was das zeigt (gemessen, in diesem Container):
+- **Die Bewegung kostet hier drei Viertel der Bildrate im Leerlauf** (61 auf 17 in der Bibliothek, 58 auf 24 im Editor), unabhängig von der Drosselung. Die Ladezeit ändert sie kaum.
+- **Tippen ist unter Drosselung langsam, auch im Ruhemodus:** 64 bis 81 ms je Zeichen bei 4-fach gedrosseltem Prozessor, gegenüber 3 bis 5 ms ungedrosselt. Abschnitt 5.2 hatte das Tippen nur ungedrosselt gemessen.
+
+Grenzen dieser Messung:
+- Der Testbrowser läuft headless ohne Grafikkarte, Effekte wie Unschärfe rechnet er auf dem Prozessor. Auf einem Mac mit Grafikkarte kann die Bildrate deutlich höher liegen. Ob die Bewegung dort stört, ist **nicht gemessen**.
+- Die Bildrate ist über `requestAnimationFrame` gezählt, 2 Sekunden lang, ohne Eingabe.
+- Unter Drosselung hatte das Dokument beim Messen erst 6 bis 7 statt 10 Seiten (die feste Wartezeit von 2,5 s reichte für den Umbruch nicht). Die gedrosselten Tippwerte enthalten also noch laufenden Umbruch. Das ist selbst ein Hinweis auf langsamen Umbruch, aber kein sauberer Tippwert.
+- Die 4-fach-Drosselung ist eine Annahme, kein Abbild des Geräts des Auftraggebers.
+
 ## 6. Massstab «nicht schlechter als Baseline» (für Etappe 4, Schritt 5)
 
 Festgelegt von A, wie im Plan verlangt. Ein Paket besteht, wenn alle vier Punkte erfüllt sind:
