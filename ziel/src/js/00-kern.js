@@ -336,6 +336,13 @@
     } catch (e) { return null; }
   };
 
+  /* ---------- Kennungen aus fremden Dateien (S1: SEC-06, SEC-62) ----------
+     LW.idGueltig(id): true für Kennungen, die das Werkzeug ohne Gefahr übernimmt: 1 bis 64 Zeichen aus Buchstaben, Ziffern, «_» und «-»,
+     nicht mit «lw-» (Kennungen der Oberfläche, z. B. #lw-dialoge) und kein Name aus Object.prototype (__proto__, constructor …). */
+  LW.idGueltig = function (id) {
+    return typeof id === 'string' && /^[\w-]{1,64}$/.test(id) && !/^lw-/i.test(id) && !(id in Object.prototype) && id !== '__proto__' && id !== 'prototype';
+  };
+
   /* ---------- Dokument-Zugriff ---------- */
   LW.seite = function (id) {
     var d = LW.zustand.doc; if (!d) return null;
