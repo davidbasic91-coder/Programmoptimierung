@@ -42,11 +42,30 @@ Blocker B1 beider Reviews ist damit beantwortet. Offen bleibt nur die Baseline (
 
 | Orchestrator | Modell | Mittel |
 |---|---|---|
-| A | Opus | Claude Code: Subagenten (`sonnet`, `opus`, `haiku`), Plan Mode, Hooks, Worktrees, `/code-review`, `/security-review` |
+| A | **Fable 5.2** (Leitung) | Claude Code: Subagenten (`haiku`, `sonnet`, `opus`), Plan Mode, Hooks, Worktrees, `/code-review`, `/security-review`. A leitet alle Subagenten und wählt für jeden das Modell nach der Modellregel (Abschnitt 1a) |
 | B | Gemini (Antigravity) | **Gemini-eigene Mittel**: lesende Research-Subagenten mit festen Prompts, strukturierter Bug-Review-Prompt statt `/code-review`, Spezifikation per PR statt `Ctrl+G`. Keine Claude-Modelle und keine Claude-Befehle [Annahme] |
 | C | Opus | Claude Code wie A |
 
-Alle Modellangaben `Sonnet`/`Opus`/`Haiku` in den Tabellen unten gelten nur für A und C. Für B steht dort «Gemini», und die Rolle bleibt gleich. Dass B als andere Modellfamilie prüft, ist ein gewollter Vorteil (weniger gemeinsame blinde Flecken).
+Alle Modellangaben `Sonnet`/`Opus`/`Haiku` in den Tabellen unten gelten nur für A und C (bei A als Obergrenze, siehe Abschnitt 1a). Für B steht dort «Gemini», und die Rolle bleibt gleich. Dass B als andere Modellfamilie prüft, ist ein gewollter Vorteil (weniger gemeinsame blinde Flecken).
+
+### 1a. Modellregel für Orchestrator A (Fable 5.2)
+
+Fable 5.2 leitet und führt die Subagenten. Es setzt für jede Aufgabe das **günstigste Modell ein, das sie sicher schafft**. Kein Modell wird eingesetzt, nur weil es das stärkste ist.
+
+| Modell | Wofür | Beispiele aus dem Plan |
+|---|---|---|
+| **Haiku** | Auflisten, Abschreiben, einfache Befehle ausführen. Jedes Ergebnis wird gegengeprüft | #3 (Build-/Testbefehle, Abhängigkeitsliste) |
+| **Sonnet** | Standard für Kartieren, Prüfen, Code lesen und schreiben, Tests | #1, #2, #4, #5, #16, in Etappe 4 auch #12, #13 und #14 |
+| **Opus** | Nur, wenn Sonnet nicht reicht: Gegenprüfung von Funden mit Schwere «hoch» oder «kritisch», schwierige Architekturentscheide, ein Ergebnis, das Sonnet bei der Gegenprüfung nicht bestanden hat | Einzelfälle, nicht als Standard |
+| **Fable 5.2** | Nur A selbst: leiten, Aufträge schneiden, einsammeln, abgleichen, Tore halten. **Nie** für Subagenten-Arbeit | Orchestrator |
+
+**Regeln:**
+1. **Von unten nach oben:** Erst Haiku, wenn die Aufgabe reines Auflisten ist. Sonst Sonnet. Aufstufen auf Opus nur mit Beleg (Sonnet-Ergebnis fiel bei der Gegenprüfung durch, oder die Aufgabe ist ein Entscheid mit grossem Schaden bei Fehler).
+2. **Begründung festhalten:** Für jeden Subagenten schreibt A eine Zeile in `docs/modellwahl-a.md`: Aufgabe, gewähltes Modell, warum dieses und kein günstigeres. So kann der Nutzer die Wahl prüfen.
+3. **Modell immer festlegen:** Jede Agenten-Datei unter `.claude/agents/` hat ein festes `model:` (`haiku` oder `sonnet`). Nie `inherit`, sonst läuft der Subagent auf dem Modell des Orchestrators.
+4. **Eingebaute Agenten meiden [Doku]:** Läuft das Hauptgespräch auf Fable, startet der eingebaute Explore-Agent auf Opus oder bleibt auf Fable. Deshalb nutzt der Plan eigene Agenten-Dateien mit festem Modell.
+5. **Nicht teurer als nötig prüfen:** Gegenprüfer sind eine frische Sitzung (andere Instanz), nicht automatisch ein stärkeres Modell.
+6. **Kosten melden:** A meldet nach jeder Etappe, welche Modelle wie oft eingesetzt wurden.
 
 ## 2. Aufgaben des Orchestrators (gelten für alle drei)
 
@@ -65,6 +84,7 @@ Setup, Zusammenführung und Pull Requests übernimmt der Orchestrator selbst. Co
 | Übergeben | Pro Übergabe ein GitHub-Issue als Signal (Abschnitt 6) |
 | Kosten begrenzen | Pro Etappe eine Obergrenze festlegen, bei headless-Läufen `--max-turns` setzen |
 | Nur eigene Dateien | Jeder Orchestrator schreibt nur Dateien mit eigenem Präfix und eigenen Branches |
+| Modell wählen (A) | A wählt pro Subagent das günstigste ausreichende Modell nach Abschnitt 1a und hält die Begründung fest |
 
 ## 3. Die Etappen
 
@@ -149,7 +169,7 @@ Setup, Zusammenführung und Pull Requests übernimmt der Orchestrator selbst. Co
 |---|---|---|---|---|
 | 12 | C | Sonnet, `isolation: worktree` | Umsetzer. Mechanische Grossumbauten optional per `/batch`, vom Orchestrator aufgerufen | Änderung auf eigenem Branch |
 | 13 | C | Sonnet | Tester (Reihenfolge oben) | Testergebnis mit Ausgabe als Beleg |
-| 14 | A | Opus, frische Sitzung | Reviewer: `/code-review`, dann `/security-review`. A prüft Cs Pakete, das ist die Prüfung über Kreuz | Reviewbericht je Paket |
+| 14 | A | Sonnet, frische Sitzung (Opus nur bei Funden «hoch» oder «kritisch», siehe 1a) | Reviewer: `/code-review`, dann `/security-review`. A prüft Cs Pakete, das ist die Prüfung über Kreuz | Reviewbericht je Paket |
 | 15 | B | Gemini | Verifizierer: App nach Run-Book starten und beobachten (kein `/verify`), oder die Ersatzprüfung aus Etappe 1 | Bestätigung je Paket |
 
 - **Absicherung:** `Stop`-Hook als Qualitätstor. Nach 8 Blockaden in Folge endet der Zug trotzdem [Bericht].
@@ -161,7 +181,7 @@ Setup, Zusammenführung und Pull Requests übernimmt der Orchestrator selbst. Co
 
 | Orchestrator | Modell | Anteil |
 |---|---|---|
-| **A** | Opus | Etappe 0 und 1. Etappe 2: Sicherheit, Testlücken, Performance. Etappe 4: Review der Pakete von C |
+| **A** | Fable 5.2 (Leitung) | Etappe 0 und 1. Etappe 2: Sicherheit, Testlücken, Performance. Etappe 4: Review der Pakete von C |
 | **B** | Gemini | Etappe 2: Bugs, Architektur, Gegenprüfung von A. Etappe 3 komplett. Etappe 4: Verifizieren |
 | **C** | Opus | Etappe 2: Gegenprüfung von B. Etappe 4: Umsetzen und Testen |
 
@@ -226,6 +246,7 @@ Jede Übergabe wird als **GitHub-Issue** angelegt («Ü3a: Funde Bugs/Architektu
 | Revert statt Nachbessern | C: V8 | Abschnitt 2 |
 | `CLAUDE.md` im Ziel-Repo | C: V9 | Etappe 0, Frage an den Nutzer |
 | Feste Dateinamen | B: 3.4 | Etappen und Übergabetabelle |
+| Orchestrator A läuft auf Fable 5.2 und wählt die Modelle der Subagenten nach Einsatzzweck | Nutzer, 9.12.2026 | Abschnitt 1a (Modellregel), Abschnitt 1, 2, 3 und 4. Gilt nur für A. C und B bleiben wie im Plan |
 | Secrets-Check | B: 3.6 | Etappe 0 |
 | Grössen-Check | B: 4 | Etappe 1 |
 | Interview-Ablauf mit Fragenliste | B: 4 | Etappe 3 |
