@@ -13,10 +13,16 @@
 @property --m4{syntax:"<color>";inherits:true;initial-value:#645a52}
 @property --schein{syntax:"<number>";inherits:false;initial-value:0}
 /* Schein am Knopf (03-glas.js setzt --x/--y in % auf dem Knopf selbst, 05-glas.css liest sie dort): ohne Vererbung,
-   damit eine Mausbewegung nicht den Stil aller Kinder neu berechnen lässt (D9). --lx/--ly bleiben unregistriert:
-   .lw-glas::after liest sie, und ein Pseudo-Element erbt nur vererbbare Werte (mit inherits:false wäre das Licht weg). */
+   damit eine Mausbewegung nicht den Stil aller Kinder neu berechnen lässt (D9). */
 @property --x{syntax:"<percentage>";inherits:false;initial-value:50%}
 @property --y{syntax:"<percentage>";inherits:false;initial-value:50%}
+/* P1 (PERF-03): Mauslicht der Glasplatten (03-glas.js setzt --lx/--ly auf .lw-glas, .lw-glas::after in 05-glas.css liest sie).
+   Ohne Vererbung: Sonst rechnet jede Mausbewegung den Stil des ganzen Inhalts der Platte neu (auch der Seiten im Editor).
+   Das Pseudo-Element holt die Werte ausdrücklich mit «inherit» von seiner Platte; nur es und die Platte selbst werden neu berechnet.
+   Anfangswert -400px wie der Ersatzwert in 05-glas.css (Licht weit ausserhalb). */
+@property --lx{syntax:"<length>";inherits:false;initial-value:-400px}
+@property --ly{syntax:"<length>";inherits:false;initial-value:-400px}
+.lw-glas::after{--lx:inherit;--ly:inherit}
 
 :root{
   color-scheme:dark;
