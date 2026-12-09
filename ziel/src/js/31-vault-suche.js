@@ -777,7 +777,7 @@
   function klon(b) { var k = JSON.parse(JSON.stringify(b)); k.id = LW.neueId('b'); return k; }
   /* bloeckeEinfuegen(bloecke, m) -> true/false. Ein eigener Rückgängig-Schritt «Vault-Text einfügen».
      Ort: Steht die Schreibmarke in einem leeren Absatz, ersetzen die Blöcke ihn; ganz am Anfang eines Absatzes kommen sie davor; sonst danach
-     (in einer Tabelle: nach der Tabelle). Ein Absatz wird nicht geteilt. Weg wie 30-tabellen.js: r.bloecke = nb (story-sicher). */
+     (in einer Tabelle: nach der Tabelle). Ein Absatz wird nicht geteilt. Weg wie 30-tabellen.js: neue Liste in den Rahmen setzen (story-sicher). */
   function bloeckeEinfuegen(bloecke, m) {
     var E = LW.editor;
     if (E && E.syncAusDom) E.syncAusDom();
@@ -791,7 +791,7 @@
     var ok = LW.aendern('Vault-Text einfügen', function () {
       var g2 = LW.block(blockId);
       if (!g2) throw fehler('ZIEL', 'Die Stelle zum Einfügen gibt es nicht mehr.');
-      var r = g2.rahmen, nb = r.bloecke.slice(), i = nb.map(function (b) { return b.id; }).indexOf(blockId);
+      var r = g2.rahmen, nb = LW.rahmenBloecke(r).slice(), i = nb.map(function (b) { return b.id; }).indexOf(blockId);
       if (i < 0) i = nb.length - 1;
       var b0 = nb[i], leer = b0 && b0.typ === 'absatz' && istLeer(b0.html), pos = leer || vorne ? i : i + 1;
       Array.prototype.splice.apply(nb, [pos, leer ? 1 : 0].concat(neu));
@@ -810,7 +810,7 @@
     } catch (e) { /* Schreibmarke ist nur Komfort */ }
     return true;
   }
-  /* Eine Quelle für Vorschau und Einfügen: quelle(treffer, umfang, frisch) -> Promise<{ md, bloecke, ausDatei } | null>.
+  /* Eine Quelle für Vorschau und Einfügen: quelle(treffer, umfang, frisch) -> Promise<{ md, folge (Blöcke), ausDatei } | null>.
      Gemerkt wird das letzte Ergebnis je Treffer, Umfang und Indexstand; frisch: die Datei auf jeden Fall neu lesen (beim Einfügen). */
   var QUELLE = { schluessel: '', wert: null, laeuft: null };
   function quellSchluessel(t, umfang) { return V.stand(false).stand + '|' + t.pfad + '|' + (umfang === 'notiz' ? 'n' : (t.abschnittNr | 0)); }
@@ -819,7 +819,7 @@
     if (!frisch && QUELLE.schluessel === s) return QUELLE.wert ? Promise.resolve(QUELLE.wert) : QUELLE.laeuft;
     QUELLE.schluessel = s; QUELLE.wert = null;
     var p = QUELLE.laeuft = V.inhalt(t, umfang).then(function (r) {
-      var w = r ? { md: r.md, bloecke: V.mdZuBloecken(r.md), ausDatei: r.ausDatei } : null;
+      var w = r ? { md: r.md, folge: V.mdZuBloecken(r.md), ausDatei: r.ausDatei } : null;
       if (QUELLE.schluessel === s) { QUELLE.wert = w; QUELLE.laeuft = null; }
       return w;
     }, function (e) { if (QUELLE.schluessel === s) { QUELLE.schluessel = ''; QUELLE.laeuft = null; } throw e; });
@@ -832,9 +832,9 @@
     var m = (opt && opt.marke) || markeJetzt();
     return quelle(t, umfang, true).then(function (q) {
       if (!q) { ui.toast('Diese Notiz ist nicht mehr im Index. Lies den Vault neu ein.', 'hinweis'); return 'nichts'; }
-      if (!q.bloecke.length) { ui.toast('Hier ist kein Text zum Einfügen.', 'hinweis'); return 'nichts'; }
+      if (!q.folge.length) { ui.toast('Hier ist kein Text zum Einfügen.', 'hinweis'); return 'nichts'; }
       zeigeVorschau();   // die Vorschau zeigt, was eingefügt wird
-      return bloeckeEinfuegen(q.bloecke, m) ? 'eingefuegt' : 'nichts';
+      return bloeckeEinfuegen(q.folge, m) ? 'eingefuegt' : 'nichts';
     }, function (e) { fehl('Die Notiz liess sich nicht lesen', e); return 'nichts'; });
   };
 
@@ -864,7 +864,9 @@
     var w = LW.ablage && LW.ablage.gemerkt ? LW.ablage.gemerkt(MERKE_WAHL, 'alle') : 'alle';
     P.wahl = w === 'alle' || def(w) ? w : 'alle';
   }
-  function lebtSicht(s) { return !!(s && s.liste && s.liste.isConnected); }
+  /* Eine Sicht lebt, wenn sie im Dokument hängt oder gerade gebaut wird: 17-panel.js zeichnet das Blatt zuerst und hängt es erst danach ein
+     (bei jeder Auswahländerung im Text). Ohne imBau blieben Status, Trefferliste und Vorschau im neuen Blatt leer (gemeldet von A, #19). */
+  function lebtSicht(s) { return !!(s && s.liste && (s.liste.isConnected || s.imBau)); }
   function sichten() { return [P.r, P.g].filter(lebtSicht); }
   function lebt() { return sichten().length > 0; }
 
@@ -960,7 +962,7 @@
         if (!s.inhalt || !s.inhalt.isConnected) return;
         var neu = el('div', { class: 'lw-vp-text lw-vault-inhalt', data: { quelle: q.ausDatei ? 'datei' : 'index' } });
         if (q.md === md0) { s.inhalt.setAttribute('data-quelle', neu.getAttribute('data-quelle')); return; }
-        zeichneBloecke(neu, q.bloecke, toks);
+        zeichneBloecke(neu, q.folge, toks);
         s.inhalt.replaceWith(neu); s.inhalt = neu;
       });
     }, function () { /* Vorschau bleibt beim Index; der Fehler kommt beim Einfügen */ });
@@ -1146,12 +1148,13 @@
     s.knEinfuegen = kn('An der Schreibmarke einfügen', function () { nimm('text'); }, 'haupt'); s.knZitat = kn('Als Zitat einfügen', function () { nimm('zitat'); });
     var knGross = kn('Gross öffnen', function () { oeffneGross(); });
     P.r = s;
+    s.imBau = true;   // bis zum Ende dieses Aufrufs; danach hängt 17-panel.js das Blatt ein
     ziel.appendChild(el('div', { class: 'lw-kachel lw-vp-kopf' }, [s.pillen, s.feld, s.zaehler]));
     ziel.appendChild(el('div', { class: 'lw-kachel lw-vp-statuskachel' }, [s.status, s.pfad, el('div', { class: 'lw-vp-knoepfe' }, [s.knEinlesen, s.knOrdner, s.knStopp])]));
     ziel.appendChild(s.liste);
     ziel.appendChild(el('div', { class: 'lw-kachel lw-vp-vorschaukachel' }, [s.vorschau]));
     ziel.appendChild(el('div', { class: 'lw-vp-aktionen' }, [s.knEinfuegen, s.knZitat, knGross]));
-    aktualisiere();
+    try { aktualisiere(); } finally { s.imBau = false; }
     starte();
   };
   /* Öffnet den Reiter «Vaults» und setzt die Schreibmarke ins Suchfeld. anfrage: Suchtext (optional). */

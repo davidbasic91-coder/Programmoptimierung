@@ -118,7 +118,17 @@ H.fuehreAus(async t => {
   t.pruefe('Vorschau im Reiter zeigt Überschrift, Liste und Tabelle als Elemente', !!vsInhalt && vsInhalt.h && vsInhalt.ul && vsInhalt.tab, vsInhalt);
 
   /* ---------- Einfügen an der Schreibmarke (Reiter) ---------- */
+  /* Gemeldet von A (#19): Die Leiste zeichnet ihr Blatt bei jeder Auswahländerung neu und hängt es erst danach ein. Danach müssen
+     Status, Trefferliste und Vorschau im neuen Blatt stehen (Ablauf: Treffer wählen, in den Text klicken, «Einfügen»). */
+  await t.lw(() => { window.__altBlatt = document.querySelector('#lw-panel-inhalt > .lw-panel-blatt'); });
   await p.locator('#lw-seiten [contenteditable="true"]').first().click();
+  await t.warte(() => { const b = document.querySelector('#lw-panel-inhalt > .lw-panel-blatt'); return b && b !== window.__altBlatt; }, null, 5000).catch(() => null);
+  const neuBlatt = await t.lw(() => {
+    const b = document.querySelector('#lw-panel-inhalt > .lw-panel-blatt');
+    return { neu: b !== window.__altBlatt, status: (b.querySelector('.lw-vp-stand') || {}).textContent || '', treffer: b.querySelectorAll('.lw-vp-eintrag').length,
+      gewaehlt: b.querySelectorAll('.lw-vp-eintrag[aria-selected="true"]').length, vorschau: !!b.querySelector('.lw-vault-vorschau .lw-vault-inhalt') };
+  });
+  t.pruefe('Nach dem Klick in den Text: Leiste neu gezeichnet, Status, Treffer (gewählt) und Vorschau stehen da', neuBlatt.neu && !!neuBlatt.status.trim() && neuBlatt.treffer >= 1 && neuBlatt.gewaehlt === 1 && neuBlatt.vorschau, neuBlatt);
   await p.keyboard.insertText('Anfang');
   await t.lw(() => LW.editor.syncAusDom());
   const vorher = await t.lw(bloecke);
