@@ -23,6 +23,27 @@
     if (ui.fehler) ui.fehler(was, e); else ui.toast(was + '.', 'fehler');
   }
 
+  /* K2 (SONST-Q08): Lesegrenzen einer Projektdatei in Bytes. Das Speichern warnt mit denselben Werten, die das Laden prüft (klar: ohne Kennwort, geschuetzt: mit Kennwort,
+     eine verschlüsselte Datei ist um einen Drittel grösser als ihr Inhalt). Tests setzen sie klein, statt 40 MB zu erzeugen. */
+  LW.projektGrenze = { klar: 40 * 1024 * 1024, geschuetzt: 54 * 1024 * 1024 };
+  function mbText(b) { var m = b / 1048576; return (m >= 10 ? String(Math.round(m)) : m.toFixed(1).replace(/\.0$/, '')).replace('.', ','); }
+  /* Fragt vor dem Speichern, wenn die Datei grösser ist als die Lesegrenze (sonst entstünde still eine Datei, die dieses Werkzeug nicht mehr öffnet). -> Promise<boolean> */
+  function groesseOk(text, verschluesselt) {
+    var grenze = verschluesselt ? LW.projektGrenze.geschuetzt : LW.projektGrenze.klar, n = new Blob([text]).size;
+    if (n <= grenze) return Promise.resolve(true);
+    return ui.frage('Die Projektdatei ist sehr gross',
+      'Die Projektdatei ist ' + mbText(n) + ' MB gross. Dieses Werkzeug öffnet ' + (verschluesselt ? 'verschlüsselte ' : '') + 'Projektdateien nur bis ' + mbText(grenze) + ' MB. Die Datei wäre zu gross zum Wiederöffnen. Entferne zuerst Videos oder grosse Bilder, oder speichere sie trotzdem.',
+      'Trotzdem speichern', 'haupt');
+  }
+  /* Offenes Dossier im Original (35-htmldossier.js) setzt LW.zustand.doc nicht: es gilt vor dem Dokument des Editors. */
+  function offenesDoc() { var D = LW.htmlDossier; return (D && D.offen && D.offen()) || LW.zustand.doc; }
+  function dateiDoc() { var D = LW.htmlDossier; return (D && D.fuerProjekt && D.fuerProjekt()) || LW.zustand.doc; }
+  function meldeFehlende(fehlend) {
+    if (!fehlend || !fehlend.length) return;
+    var n = fehlend.length;
+    ui.toast(n === 1 ? '1 Medium fehlt in der Ablage und ist darum nicht in der Datei.' : n + ' Medien fehlen in der Ablage und sind darum nicht in der Datei.', 'hinweis');
+  }
+
   /* ---------- Projektdatei speichern ---------- */
   /* X-06c: Version der Projektdatei = Version, die das Dokument beim Speichern in der Ablage bekäme (04-ablage.js zielVersion): v3 nur mit Ketten
      (LW.braucheV3) und nur, wenn das Programm v3 kennt (LW.MODELL_V); sonst bleibt es bei 2. Das Lesen lehnt nur Dateien über LW.MODELL_V ab. */
@@ -32,9 +53,10 @@
     return v <= LW.MODELL_V ? v : Math.min(Math.max(+doc.v || 2, 2), LW.MODELL_V);
   }
   function projektSpeichern(alsV2) {
-    var doc = LW.zustand.doc;
+    var doc = offenesDoc();
     if (!doc) { ui.toast('Öffne zuerst ein Dokument.', 'hinweis'); return false; }
-    E.syncAusDom();
+    if (doc.art === 'htmldossier') { alsV2 = false; try { doc = dateiDoc(); } catch (e) { fehler('Die Projektdatei liess sich nicht speichern', e); return false; } }   // Original 1:1: html aus dem Rahmen (TEST-13)
+    else E.syncAusDom();
     /* Eine eingetragene Migrationsstufe hat das Dokument umgebaut: LW.alsV2 nimmt nur Ketten zurück, nicht diesen Umbau. Dann keine Datei
        «Modell 2», sondern auf die Sicherung verweisen (Wortlaut ENTWURF). */
     if (alsV2 === true && (Array.isArray(doc.migration) ? doc.migration : []).some(function (m) { return m && +m.nach >= 3; })) {
@@ -46,16 +68,20 @@
     var quelle = v2 ? LW.alsV2(doc) : doc;
     // Bilder liegen getrennt in der Ablage: Sie kommen mit in die Datei, damit sie auf einem anderen Gerät da sind
     var fs = ui.fortschritt ? ui.fortschritt('Die Projektdatei wird gespeichert …') : null;
-    LW.medien.alleVon(quelle).then(function (medien) {
+    var fehlend = [];
+    LW.medien.alleVon(quelle, fehlend).then(function (medien) {
       var text = JSON.stringify({ format: 'lernwerkzeug', v: v2 ? 2 : dateiVersion(doc), doc: quelle, medien: medien });
-      return LW.herunterladen(v2 ? dateiName((doc.titel || 'Dokument') + ' (Modell 2)') : dateiName(doc.titel), text);
-    }).then(function (ok) { if (fs) { if (ok === false) fs.weg(); else fs.fertig('Die Projektdatei ist gespeichert.', 'ok'); } }).catch(function (e) { if (fs) fs.weg(); fehler('Die Projektdatei liess sich nicht speichern', e); });
+      return groesseOk(text, false).then(function (ok) {
+        if (!ok) return false;
+        return LW.herunterladen(v2 ? dateiName((doc.titel || 'Dokument') + ' (Modell 2)') : dateiName(doc.titel), text);
+      });
+    }).then(function (ok) { if (fs) { if (ok === false) fs.weg(); else { fs.fertig('Die Projektdatei ist gespeichert.', 'ok'); meldeFehlende(fehlend); } } }).catch(function (e) { if (fs) fs.weg(); fehler('Die Projektdatei liess sich nicht speichern', e); });
     return true;
   }
   /* Die Projektdatei enthält immer alles (Lösungen, Notizen, Kommentare). Aus der Sicht «Lernende» entsteht sie darum nicht. */
   var PROJEKT_LERNENDE = 'Die Projektdatei enthält alles, auch Lösungen und Notizen. Wechsle zuerst in den Modus «Bearbeiten».';
   LW.befehl('projekt.speichern', { titel: 'Projektdatei speichern', funktion: null, auchGeschuetzt: true,
-    aktiv: function () { return !LW.zustand.doc ? 'Öffne zuerst ein Dokument.' : LW.zustand.modus === 'lernende' ? PROJEKT_LERNENDE : true; }, ausfuehren: function () { return projektSpeichern(); } });
+    aktiv: function () { return !offenesDoc() ? 'Öffne zuerst ein Dokument.' : LW.zustand.modus === 'lernende' ? PROJEKT_LERNENDE : true; }, ausfuehren: function () { return projektSpeichern(); } });
   /* X-06e Rückweg: Projektdatei im alten Format (Modell 2), ohne verkettete Rahmen (Text steht dann in den Rahmen). ENTWURF Wortlaut. */
   LW.befehl('projekt.speichern-v2', { titel: 'Projektdatei für ältere Fassung speichern (Modell 2)', funktion: null, auchGeschuetzt: true,
     aktiv: function () { return !LW.zustand.doc ? 'Öffne zuerst ein Dokument.' : LW.zustand.modus === 'lernende' ? PROJEKT_LERNENDE : true; }, ausfuehren: function () { return projektSpeichern(true); } });
@@ -144,7 +170,7 @@
     return el('input', { class: 'lw-eingabe', type: 'password', 'aria-label': label, autocomplete: neu ? 'new-password' : 'off', maxlength: '200', spellcheck: 'false' });
   }
   function projektSpeichernGeschuetzt() {
-    var doc = LW.zustand.doc;
+    var doc = offenesDoc();
     if (!doc) { ui.toast('Öffne zuerst ein Dokument.', 'hinweis'); return false; }
     if (!subtle()) { ui.toast(SATZ_OHNE_KRYPTO, 'hinweis'); return false; }
     if (document.querySelector('.lw-dialog--projekt-kennwort')) return true;   // schon offen
@@ -175,10 +201,13 @@
           if (k1.value !== k2.value) return melde('Die beiden Kennwörter sind nicht gleich. Gib sie nochmals ein.', k2);
           var kennwort = k1.value;
           laeuft = true; fehlerText.hidden = true;
-          E.syncAusDom();
-          return LW.medien.alleVon(doc).then(function (medien) {
-            return verschluesseln(JSON.stringify({ format: 'lernwerkzeug', v: dateiVersion(doc), doc: doc, medien: medien }), kennwort);
-          }).then(function (text) { return LW.herunterladen(dateiName(doc.titel), text); }).then(function () { return true; }, function (e) {
+          var dossier = doc.art === 'htmldossier', quelle = doc, fehlend = [];
+          if (dossier) { try { quelle = dateiDoc(); } catch (e) { laeuft = false; return melde('Das Dossier liess sich nicht lesen.', null); } } else E.syncAusDom();
+          return LW.medien.alleVon(quelle, fehlend).then(function (medien) {
+            return verschluesseln(JSON.stringify({ format: 'lernwerkzeug', v: dateiVersion(quelle), doc: quelle, medien: medien }), kennwort);
+          }).then(function (text) {
+            return groesseOk(text, true).then(function (ok) { return ok ? LW.herunterladen(dateiName(doc.titel), text).then(function () { meldeFehlende(fehlend); return true; }) : (laeuft = false); });
+          }).then(function (r) { return r; }, function (e) {
             laeuft = false; melde(e && e.satz ? e.message : (LW.fehlerText ? LW.fehlerText(e, 'Die Projektdatei liess sich nicht verschlüsseln') : 'Die Projektdatei liess sich nicht verschlüsseln.'), null); return false;
           });
         } }
@@ -187,7 +216,7 @@
     return true;
   }
   LW.befehl('projekt.speichern-geschuetzt', { titel: 'Projektdatei mit Kennwort verschlüsselt speichern', auchGeschuetzt: true,
-    aktiv: function () { return !LW.zustand.doc ? 'Öffne zuerst ein Dokument.' : LW.zustand.modus === 'lernende' ? PROJEKT_LERNENDE : subtle() ? true : SATZ_OHNE_KRYPTO; }, ausfuehren: projektSpeichernGeschuetzt });
+    aktiv: function () { return !offenesDoc() ? 'Öffne zuerst ein Dokument.' : LW.zustand.modus === 'lernende' ? PROJEKT_LERNENDE : subtle() ? true : SATZ_OHNE_KRYPTO; }, ausfuehren: projektSpeichernGeschuetzt });
 
   /* Fragt das Kennwort einer verschlüsselten Projektdatei, bis es stimmt oder die Nutzerin abbricht. -> Promise<Text | null> */
   function frageKennwort(text) {
@@ -221,6 +250,32 @@
   }
 
   /* ---------- Projektdatei laden ---------- */
+  /* K2 (SONST-01 #4): SVG aus einer Projektdatei wird beim Laden bereinigt, mit der vorhandenen Bereinigung des HTML-Dossiers (35-htmldossier.js:
+     keine Skripte, keine Ereignisse, nichts von aussen). Ergebnis: bereinigter, wohlgeformter SVG-Text oder null (dann wird das Medium nicht übernommen). */
+  function svgSaeubern(text) {
+    var D = LW.htmlDossier;
+    if (!D || !D.bereinige || typeof text !== 'string') return null;
+    try {
+      var h = D.bereinige('<!DOCTYPE html><html><body>' + text + '</body></html>').html;
+      var svg = new DOMParser().parseFromString(h, 'text/html').body.querySelector('svg');
+      if (!svg) return null;
+      var aus = new XMLSerializer().serializeToString(svg);
+      var xml = new DOMParser().parseFromString(aus, 'image/svg+xml');
+      if (xml.getElementsByTagName('parsererror').length || !xml.documentElement || xml.documentElement.localName !== 'svg') return null;
+      return aus;
+    } catch (e) { return null; }
+  }
+  /* Original 1:1 (art 'htmldossier'): das Dokument besteht aus html, hat keine Seiten und keine Medien (35-htmldossier.js D.ausText); html wird wie eine fremde Datei bereinigt. */
+  function pruefeDossier(d) {
+    var D = LW.htmlDossier;
+    if (!D || !D.bereinige) throw satzFehler('Das Dossier im Original lässt sich hier nicht öffnen.');
+    if (typeof d.html !== 'string' || !d.html.trim()) throw satzFehler('Das Dossier im Original in der Projektdatei enthält keinen Inhalt.');
+    var b = D.bereinige(d.html), jetzt = LW.jetzt();
+    var doc = { v: 2, id: LW.neueId('d'), art: 'htmldossier', titel: typeof d.titel === 'string' && d.titel.trim() ? d.titel.slice(0, 200) : (b.titel || 'HTML-Dossier'),
+      erstellt: d.erstellt || jetzt, geaendert: jetzt, html: b.html, seiten: [], seitenZahl: b.seiten, quelle: typeof d.quelle === 'string' ? d.quelle.slice(0, 200) : '' };
+    doc._medien = {};
+    return doc;
+  }
   function pruefeProjekt(text) {
     var o;
     try { o = JSON.parse(text); } catch (e) { throw satzFehler('Das ist keine Projektdatei des Lernwerkzeugs: Der Inhalt lässt sich nicht lesen.'); }
@@ -228,6 +283,7 @@
     if (typeof o.v !== 'number' || o.v > LW.MODELL_V) throw satzFehler('Diese Projektdatei stammt aus einer neueren Fassung des Werkzeugs und kann hier nicht geöffnet werden.');
     var d = o.doc;
     if (!d || typeof d !== 'object' || Array.isArray(d)) throw satzFehler('Die Projektdatei enthält kein Dokument.');
+    if (d.art === 'htmldossier') return pruefeDossier(d);
     if (d.art !== 'dokument' && d.art !== 'praesentation') throw satzFehler('Die Projektdatei enthält kein Dokument (Art fehlt oder ist unbekannt).');
     if (!Array.isArray(d.seiten) || !d.seiten.length) throw satzFehler('Das Dokument in der Projektdatei hat keine Seiten.');
     /* X-06c: Text verketteter Rahmen steht in doc.stories (rahmen.bloecke wird nicht gespeichert); dort wird er so geprüft wie der Text eines Rahmens */
@@ -275,33 +331,38 @@
     var medien = {};
     if (o.medien && typeof o.medien === 'object') Object.keys(o.medien).forEach(function (mid) {
       var m = o.medien[mid];
-      if (m && /^(image\/(png|jpeg)|video\/(mp4|webm)|audio\/(mpeg|mp4|x-m4a|wav|x-wav|webm|ogg))(;[ \w=.,"-]*)?$/.test(m.typ) && typeof m.b64 === 'string' && /^[A-Za-z0-9+\/=]*$/.test(m.b64)) medien[mid] = { typ: m.typ, b64: m.b64, bpx: +m.bpx || 0, hpx: +m.hpx || 0, name: String(m.name || '').slice(0, 120) };
+      if (m && /^(image\/(png|jpeg|gif|webp|svg\+xml)|video\/(mp4|webm)|audio\/(mpeg|mp4|x-m4a|wav|x-wav|webm|ogg))(;[ \w=.,"-]*)?$/.test(m.typ) && typeof m.b64 === 'string' && /^[A-Za-z0-9+\/=]*$/.test(m.b64)) {
+        var eintrag = { typ: m.typ, b64: m.b64, bpx: +m.bpx || 0, hpx: +m.hpx || 0, name: String(m.name || '').slice(0, 120) };
+        if (/^image\/svg\+xml/.test(m.typ)) {   // SVG nie ungeprüft: bereinigen, sonst nicht übernehmen
+          var sauber = null;
+          try { sauber = svgSaeubern(new TextDecoder('utf-8').decode(LW.medien.bytesAusB64(m.b64))); } catch (e) { sauber = null; }
+          if (sauber == null) return;
+          eintrag.typ = 'image/svg+xml'; eintrag.b64 = LW.medien.b64AusBytes(new TextEncoder().encode(sauber));
+        }
+        medien[mid] = eintrag;
+      }
     });
     doc._medien = medien;
     return doc;
   }
-  /* Legt die Bilder der Projektdatei unter neuen IDs ab und trägt die neuen IDs im Dokument ein. */
-  function medienAblegen(doc) {
+  /* Legt die Bilder der Projektdatei unter neuen IDs ab und trägt die neuen IDs im Dokument ein (ein gemeinsamer Durchlauf mit LW.medienIds: LW.medienDurchlauf,
+     06-modell.js; er deckt Seiten, Master, Muster, Stories und Lernpfad ab, K2 SONST-Q03 / BUG-05). bericht (optional): bekommt .fehlend = IDs, die weder in der Datei noch in der Ablage liegen. */
+  function medienAblegen(doc, bericht) {
     var medien = doc._medien || {}; delete doc._medien;
     var neu = {}, p = Promise.resolve();
     Object.keys(medien).forEach(function (alt) {
       p = p.then(function () { var m = medien[alt]; return A.mediumSpeichern(doc.id, m); }).then(function (mid) { neu[alt] = mid; });
     });
     return p.then(function () {
-      doc.seiten.forEach(function (s) { if (s.aufnahme && neu[s.aufnahme.medienId]) s.aufnahme.medienId = neu[s.aufnahme.medienId]; });   // Sprachaufnahme je Folie (Etappe 5)
-      doc.seiten.forEach(function (s) { s.rahmen.forEach(function (r) {
-        if (r.posterId && neu[r.posterId]) r.posterId = neu[r.posterId];   // Vorschaubild von Video und Audio (Etappe 5)
-        if (r.medienId && neu[r.medienId]) r.medienId = neu[r.medienId];
-      }); });
-      LW.dossier.jederBlockAlle(doc, function (b) { if (b.medienId && neu[b.medienId]) b.medienId = neu[b.medienId]; });   // Blöcke der Rahmen und der Ketten (X-06c)
-      ((doc.master && doc.master.elemente) || []).forEach(function (r) {   // Bilder im Folienmaster (Etappe 4)
-        if (r.medienId && neu[r.medienId]) r.medienId = neu[r.medienId];
-        (r.bloecke || []).forEach(function (b) { if (b.medienId && neu[b.medienId]) b.medienId = neu[b.medienId]; });
-      });
-      /* Bilder, die die Datei nur nennt, aber nicht mitbringt: Liegen sie schon in der Ablage, gehören sie jetzt auch zu diesem Dokument. */
+      LW.medienDurchlauf(doc, function (o, f) { if (neu[o[f]]) o[f] = neu[o[f]]; });
+      /* Bilder, die die Datei nur nennt, aber nicht mitbringt: Liegen sie schon in der Ablage, gehören sie jetzt auch zu diesem Dokument; sonst werden sie gezählt (SONST-Q21). */
       var eigene = {}; Object.keys(neu).forEach(function (k) { eigene[neu[k]] = 1; });
       var fremd = LW.medienIds(doc).filter(function (mid) { return !eigene[mid]; });
-      return A.medienVerknuepfen(doc.id, fremd).then(function () { return doc; });
+      return Promise.all(fremd.map(function (mid) { return LW.medien.hole(mid).then(function () { return null; }, function () { return mid; }); })).then(function (weg) {
+        var fehlend = weg.filter(Boolean);
+        if (bericht) bericht.fehlend = fehlend;
+        return A.medienVerknuepfen(doc.id, fremd.filter(function (mid) { return fehlend.indexOf(mid) < 0; }));
+      }).then(function () { return doc; });
     });
   }
   LW.projektMedienAblegen = medienAblegen;
@@ -311,19 +372,23 @@
       var f = eingabe.files && eingabe.files[0];
       if (!f) return;
       /* Eine verschlüsselte Datei ist um einen Drittel grösser als ihr Inhalt (Base64). */
-      if (f.size > 54 * 1024 * 1024) { ui.toast('Die Datei ist zu gross. Eine Projektdatei darf höchstens 54 MB haben, ohne Kennwort höchstens 40 MB. Es wurde nichts verändert.', 'fehler'); return; }
+      if (f.size > LW.projektGrenze.geschuetzt) { ui.toast('Die Datei ist zu gross. Eine Projektdatei darf höchstens ' + mbText(LW.projektGrenze.geschuetzt) + ' MB haben, ohne Kennwort höchstens ' + mbText(LW.projektGrenze.klar) + ' MB. Es wurde nichts verändert.', 'fehler'); return; }
       f.text().then(function (text) {
         if (!geschuetzt(text)) {
-          if (f.size > 40 * 1024 * 1024) throw satzFehler('Die Datei ist zu gross: Ohne Kennwort darf eine Projektdatei höchstens 40 MB haben.');
+          if (f.size > LW.projektGrenze.klar) throw satzFehler('Die Datei ist zu gross: Ohne Kennwort darf eine Projektdatei höchstens ' + mbText(LW.projektGrenze.klar) + ' MB haben.');
           return text;
         }
         if (!subtle()) throw satzFehler('Diese Projektdatei ist verschlüsselt. ' + SATZ_OHNE_KRYPTO.replace('Verschlüsseln', 'Entschlüsseln'));
         return frageKennwort(text);
       }).then(function (text) {
         if (text == null) { ui.toast('Abgebrochen. Es wurde nichts verändert.', 'hinweis'); return null; }
-        var doc = pruefeProjekt(text);
-        return medienAblegen(doc).then(function () { return A.speichern(doc); }).then(function () { return LW.oeffne(doc.id); }).then(function (r) {
-          if (r) { ui.toast('Projektdatei übernommen. Sie liegt als neues Dokument «' + doc.titel + '» vor.', 'ok'); if (dialog) dialog.schliessen(); }
+        var doc = pruefeProjekt(text), bericht = {};
+        return medienAblegen(doc, bericht).then(function () { return A.speichern(doc); }).then(function () { return LW.oeffne(doc.id); }).then(function (r) {
+          if (r) {
+            ui.toast('Projektdatei übernommen. Sie liegt als neues Dokument «' + doc.titel + '» vor.', 'ok'); if (dialog) dialog.schliessen();
+            var n = bericht.fehlend ? bericht.fehlend.length : 0;
+            if (n) ui.toast(n === 1 ? '1 Bild oder Medium fehlt: Es war weder in der Datei noch in der Ablage.' : n + ' Bilder oder Medien fehlen: Sie waren weder in der Datei noch in der Ablage.', 'hinweis');
+          }
         });
       }).catch(function (e) { if (e && e.satz) ui.toast(e.message + ' Es wurde nichts verändert.', 'fehler'); else fehler('Die Projektdatei liess sich nicht übernehmen. Es wurde nichts verändert', e); });
     });

@@ -143,6 +143,13 @@
     offen = null; document.documentElement.classList.remove('lw-hd-offen');
   };
   D.offen = function () { return offen ? offen.doc : null; };
+  /* K2 (TEST-13): Das offene Dossier für die Projektdatei. Mit ungespeicherter Änderung kommt der Stand aus dem Rahmen (bereinigt); gespeichert wird dabei nichts. */
+  D.fuerProjekt = function () {
+    if (!offen) return null;
+    var d = Object.assign({}, offen.doc);
+    if (offen.geaendert) d.html = htmlAusRahmen();
+    return d;
+  };
   /* M1 (28.11.2026): vor einem Wechsel (LW.oeffne, LW.neu in 16-rahmen.js) Geändertes sichern, ohne die Ansicht zu wechseln.
      true = nichts offen, nichts geändert oder gespeichert; false = Speichern ging nicht (Meldung kommt von D.speichern). */
   D.sichern = function () { return offen && offen.geaendert ? D.speichern() : Promise.resolve(true); };

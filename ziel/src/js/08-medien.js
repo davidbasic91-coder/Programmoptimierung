@@ -101,14 +101,15 @@
       return fetch(m.url).then(function (r) { if (!r.ok) throw new Error('Die Datei «' + (m.name || mid) + '» fehlt in der Ablage.'); return r.arrayBuffer(); }).then(function (ab) { return new Uint8Array(ab); });
     });
   };
-  /* Für Projektdatei und Kopien: alle Medien eines Dokuments als { mid: { typ, b64, bpx, hpx, name } } */
-  M.alleVon = function (doc) {
+  /* Für Projektdatei und Kopien: alle Medien eines Dokuments als { mid: { typ, b64, bpx, hpx, name } }.
+     fehlend (optional, Liste): bekommt die IDs, die in der Ablage fehlen oder sich nicht lesen lassen (K2, SONST-Q21: nicht still übergehen). */
+  M.alleVon = function (doc, fehlend) {
     var out = {};
     return Promise.all(LW.medienIds(doc).map(function (mid) {
       return M.hole(mid).then(function (m) {
         if (m.b64 != null) { out[mid] = { typ: m.typ, b64: m.b64, bpx: m.bpx, hpx: m.hpx, name: m.name }; return; }
         return M.bytesVon(mid).then(function (b) { out[mid] = { typ: m.typ, b64: b64AusBytes(b), bpx: m.bpx, hpx: m.hpx, name: m.name }; });   // Video aus der Datei-Ablage: kommt ganz in die Projektdatei
-      }).catch(function () { /* fehlt: Platzhalter im Dokument */ });
+      }).catch(function () { if (Array.isArray(fehlend)) fehlend.push(mid); /* fehlt: Platzhalter im Dokument */ });
     })).then(function () { return out; });
   };
 
