@@ -24,6 +24,7 @@
 // Die Attrappe schaltet damit auch die Datei-Ablage und die Sicherung in 20-app.js ein (sie hängen am selben desktop.fs); das ist hier gewollt und unschädlich (gemessen: läuft).
 //
 // ===== Was jede Zeile misst (Nummern in der Reihenfolge der Ja/Nein-Kriterien der SPEC) =====
+//  U3a-JS Zusatz (kein SPEC-Kriterium, zählt für den Exit): 0 pageerror über den ganzen Lauf (alle Kontexte).
 //  U3a-1 UX-03   Modell-Test: LW.vault.mdZuBloecken("## Titel\n\n- A\n- B\n\n| x | y |\n|---|---|\n| 1 | 2 |") liefert 4 Blöcke: Absatz Vorlage u2 mit Text «Titel»;
 //                2 Absätze mit liste (Texte «A», «B»); Block typ 'tabelle' mit 2 Zeilen x 2 Spalten und kopfzeilen 1. Dazu ein zweiter Aufruf mit <script>, <img onerror>,
 //                <i> und & in Überschrift, Liste und Tabelle: im HTML aller Blöcke darf kein fremdes Tag stehen (nur <b>/<i>/<br>), «<» und «&» sind als &lt; und &amp; maskiert.
@@ -166,12 +167,14 @@ const ATTRAPPE = cfg => {
 };
 
 /* ---------- Seite öffnen (eigener Browser-Kontext je Kriterium, Fenster 1280 x 800) ---------- */
+const JS_ALLE = [];   // Zusatzzeile «U3a-JS»: alle pageerror über alle Kontexte und Kriterien, mit Ort
+let AKTUELL = 'Start';
 async function oeffne(browser, url) {
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, acceptDownloads: true });
   await ctx.addInitScript(ATTRAPPE, { dateien: DATEIEN, ordner: ORDNER_LEER });
   const page = await ctx.newPage();
   const t = { page, ctx, url, jsFehler: [] };
-  page.on('pageerror', e => t.jsFehler.push(String(e.stack || e.message).slice(0, 300)));
+  page.on('pageerror', e => { const x = String(e.stack || e.message).slice(0, 300); t.jsFehler.push(x); JS_ALLE.push({ ort: AKTUELL, text: x }); });
   t.lw = (fn, arg) => page.evaluate(fn, arg);
   t.warte = (fn, arg, ms) => page.waitForFunction(fn, arg, { timeout: ms || 25000, polling: 50 });
   t.bereit = () => t.warte(() => window.LW && LW.zustand && LW.zustand.ansicht && document.readyState === 'complete', null, 40000);
@@ -541,7 +544,7 @@ const KRITERIEN = [
     browser = await playwright().chromium.launch({ headless: process.env.LW_ZEIGEN !== '1', executablePath: process.env.LW_CHROMIUM || undefined });
     for (const [nr, fund, name, fn] of KRITERIEN) {
       if (nur.length && nur.indexOf(nr) < 0) continue;
-      const s = Date.now(); gelaufen++;
+      const s = Date.now(); gelaufen++; AKTUELL = nr;
       try {
         const r = await fn(browser, z);
         if (!r.ok) rot++;
@@ -557,6 +560,8 @@ const KRITERIEN = [
     try { if (browser) await browser.close(); } catch (e) { /* schon zu */ }
     try { if (z) z.close(); } catch (e) { /* schon zu */ }
   }
+  const jsOk = JS_ALLE.length === 0; if (!jsOk) rot++; gelaufen++;
+  console.log((jsOk ? 'ok   ' : 'ROT  ') + 'U3a-JS Zusatz: 0 pageerror über den ganzen Lauf | ' + JS_ALLE.length + ' pageerror' + (JS_ALLE.length ? ' (erste drei: ' + JS_ALLE.slice(0, 3).map(x => '[' + x.ort + '] ' + x.text.split('\n')[0].slice(0, 160)).join(' || ') + ')' : '') + '; absichtlich provozierte Fehler: keine (das Skript löst keinen aus)');
   const code = fehler ? 2 : rot ? 1 : 0;
   console.log((code === 0 ? 'BESTANDEN: alle ' + gelaufen + ' Prüfzeilen grün' : code === 1 ? 'NICHT BESTANDEN: ' + rot + ' von ' + gelaufen + ' Prüfzeilen ROT' : 'PRÜFUNG GESCHEITERT: ' + fehler + ' technische(r) Fehler' + (rot ? ', ' + rot + ' ROT' : '')) +
     ' | Laufzeit ' + ((Date.now() - t0) / 1000).toFixed(1) + ' s');

@@ -15,11 +15,13 @@
 //   U2b-1   Doppelklick auf den Text eines Kastens (Art «Merken»): kein Dialog; Textfeld contenteditable="true" und fokussiert.
 //   U2b-2   «XYZ» tippen, daneben klicken: block.text enthält «XYZ»; genau 1 neuer Rückgängig-Schritt; 1 × Rückgängig entfernt «XYZ».
 //   U2b-3   Esc mitten im Schreiben: Modell unverändert, kein neuer Schritt.
-//   U2b-4   Eingefügter fetter, farbiger Text bleibt nur <b>/<i>/<u>/<br>: kein style, kein <font> im Feld nach dem Verlassen.
+//   U2b-4   Eingefügter fetter, farbiger Text bleibt nur <b> (SPEC): <b> bleibt erhalten, kein style, kein <font>, keine anderen Elemente als b/i/u/br.
 //   U2b-5   Rechtsklick auf den Kasten → «… bearbeiten …» öffnet den Dialog; Enter auf dem gewählten Kasten ebenso.
-//   U2b-6   Lösung «GEHEIM»: Modus «Lernende» zeigt es weder vor noch nach der Inline-Änderung; PDF der Lernendenfassung enthält es nicht.
+//   U2b-6   Lösung «GEHEIM»: Modus «Lernende» zeigt es weder vor noch nach der Inline-Änderung; PDF der Lernendenfassung enthält es nicht;
+//           die Lösung ist auf der Seite nie beschreibbar (weder bei offenem Inline-Feld noch nach Doppelklick auf den Lösungsteil).
 //   U2b-7   Doppelklick auf eine «Rechteck»-Form: Text direkt schreibbar; «Hallo» + Verlassen setzt rahmen.text === 'Hallo', 1 Schritt.
-//   U2b-8   Doppelklick auf einen Pfeil (Form «Linie mit Pfeil») öffnet den Dialog «Form bearbeiten».
+//   U2b-8   Zwei Teile, beide müssen gelten: (a) Doppelklick auf «Linie mit Pfeil» (pfeil-linie) öffnet den Dialog «Form bearbeiten», kein Inline-Feld;
+//           (b) Doppelklick auf einen gefüllten Blockpfeil (pfeil-rechts) macht dessen Text direkt schreibbar (Feld contenteditable="true" mit Fokus), kein Dialog.
 //   U2b-9   PDF-Export mit dem inline geänderten Kasten und der inline geänderten Form enthält beide neuen Texte.
 //   U2b-10  Zahl der Schaltflächen im Band (#lw-band button) unverändert; git diff an ziel/src/js/10-editor.js leer.
 //   Zusatz  (nicht aus der SPEC, zählt mit wie bei pruef-u1a.js «Punkt 4»): keine Seiten- und Konsolenfehler in allen Läufen.
@@ -33,14 +35,17 @@
 //      Doppelklick markiert ein Wort; ohne diesen Schritt hinge das Ergebnis davon ab, ob die Umsetzung die Markierung aufhebt).
 //  A4  «Daneben klicken» = Klick in den leeren Absatz hinter dem Kasten bzw. in den ersten Absatz der Seite (Form). Das Verlassen löst die
 //      Übernahme aus; der Weg über Tab wird nicht geprüft (nur Klick, wie im Kriterium genannt).
-//  A5  «1 × ⌘Z» = Ctrl+Z (Playwright läuft auf Linux; der Editor wertet metaKey und ctrlKey gleich, 10-editor.js:958, gelesen).
+//  A5  «1 × ⌘Z» = ControlOrMeta+Z (Playwright 1.63 kennt diese Taste: ⌘ auf macOS, Ctrl sonst; Fallback nach process.platform, falls die Version sie nicht kennt;
+//      der Editor wertet metaKey und ctrlKey gleich, 10-editor.js:958, gelesen).
 //  A6  Rückgängig-Schritte werden an LW.verlaufStand().rueck gezählt (Länge der Rückgängig-Liste). «Genau 1 neuer Schritt» heisst: Zählung
 //      nach dem Verlassen minus Zählung vor dem Doppelklick = 1.
 //  A7  Eingefügter Text (U2b-4): ein synthetisches paste-Ereignis mit text/html «<b style=color:red>…</b><font …>…</font>». Verhindert die
 //      Umsetzung es nicht (preventDefault), wird der Browser-Standard mit document.execCommand('insertHTML') nachgebildet. Verlangt wird:
 //      Text steht im Feld, nach dem Verlassen kein style-Attribut, kein <font>, keine anderen Elemente als b/i/u/br (im Dokument und im DOM).
-//      Ob der Text <b> behält oder zu reinem Text wird, ist freigestellt (steht nur im Messwert).
-//  A8  «Pfeil» = Form «Linie mit Pfeil» (pfeil-linie; Linien und Pfeile ohne Text-Fläche, SPEC Ziel 4). «Rechteck» = Form «rechteck».
+//      Die SPEC verlangt «bleibt nur <b>»: das <b> muss im Feld UND im Modell erhalten bleiben (Teil von ok); reiner Text ist ROT.
+//  A8  Massgebend ist die Textfläche (Entscheid des Auftraggebers 9.12.2026, SPEC Ziel 4): Linien und Linien mit Pfeilspitze (pfeil-linie) behalten den Dialog
+//      «Form bearbeiten»; ein gefüllter Blockpfeil (pfeil-rechts) wird per Doppelklick in die Mitte direkt beschreibbar (beschreibbares Feld in der Form, Fokus,
+//      kein Dialog). «Rechteck» = Form «rechteck». Beide Teile müssen gelten; heute (Blockpfeil öffnet den Dialog) ist U2b-8 darum ROT.
 //  A9  Der Dialog des Kastens ist .lw-dialog--kasten (heute gelesen, 59-kasten.js:300); ein Dialog zählt als sichtbar, wenn ein
 //      [role=dialog] eine Fläche > 0 hat. Der Dialog der Form hat den Titel «Form bearbeiten» (62-formen.js:808).
 //  A10 Kontextmenü: der Eintrag heisst heute «Baustein bearbeiten …»; geprüft wird auf einen Menüeintrag mit «bearbeiten» (SPEC: «… bearbeiten …»).
@@ -79,6 +84,7 @@ const BAND_GRUNDWERT = 52;       // A12: gemessen am heutigen Stand (main 6cde00
 const STABIL = 150;              // Ruhezeit nach dem Doppelklick, damit ein später nachgezogener Fokus (Editor, Auswahl) das Ergebnis nicht verfälscht (ms)
 const WARTE_KURZ = 1500;         // Frist für «es darf nichts passieren» und für Zustände, die nur in der Zukunft eintreten (ms)
 const T0 = Date.now();
+let RUECK = 'ControlOrMeta+z';   // A5; setzt sich in tasteKennt() auf process.platform zurück, wenn die Playwright-Version ControlOrMeta nicht kennt
 
 function playwright() {
   try { return require(path.join(ZIEL, 'tests', 'node_modules', 'playwright')); } catch (e) { /* weiter */ }
@@ -182,7 +188,8 @@ const KASTEN_FELD = function (id) {
   var f = felder.filter(function (x) { return x.textContent.indexOf('Ausgangstext') >= 0 || x.textContent.indexOf('XYZ') >= 0 || x.className.indexOf('text') >= 0; })[0] || felder[0] || null;
   var a = document.activeElement;
   return { da: !!f, anzahl: felder.length, klasse: f ? f.className : '', text: f ? f.textContent : null, html: f ? f.innerHTML : null,
-    fokus: !!(f && a && (a === f || f.contains(a))), loesungBeschreibbar: !!(b && b.querySelector('.lw-kasten-loesung [contenteditable="true"], .lw-kasten-loesung[contenteditable="true"]')) };
+    fokus: !!(f && a && (a === f || f.contains(a))),
+    loesungBeschreibbar: !!(b && (b.querySelector('.lw-kasten-loesung [contenteditable="true"], .lw-kasten-loesung[contenteditable="true"]') || felder.some(function (x) { return x.contains(b.querySelector('.lw-kasten-loesung')) || (b.querySelector('.lw-kasten-loesung') && b.querySelector('.lw-kasten-loesung').contains(x)) || x.textContent.indexOf('GEHEIM') >= 0; }))) };
 };
 const kastenFeld = (t, id) => t.lw(KASTEN_FELD, id);
 /* Mitte eines Elements in Bildschirmkoordinaten */
@@ -226,6 +233,7 @@ async function kastenInline(t, id, text) {
   const r = { vor, feld, getippt: false };
   if (feld.da && feld.fokus) {
     await tippeImFeld(t, text); r.getippt = true;
+    r.loesungWaehrendOffen = (await kastenFeld(t, id)).loesungBeschreibbar;   // U2b-6: bei offenem Inline-Feld
     await klickDaneben(t);
     await t.bis(i => !document.querySelector('#lw-seiten [data-block="' + i + '"] [contenteditable="true"]'), id);
     await t.bis(i => LW.verlaufStand().rueck > i, vor);
@@ -282,7 +290,7 @@ async function u2(browser, z) {
     const m = await kastenModell(t, id);
     const imModell = !!m && /XYZ/.test(m.text || '');
     const neu = r.nach - r.vor;
-    await t.page.keyboard.press('Control+z');
+    await t.page.keyboard.press(RUECK);
     const weg = await t.bis(i => { var r = null; LW.zustand.doc.seiten.forEach(s => s.rahmen.forEach(x => (x.bloecke || []).forEach(b => { if (b.id === i) r = b; }))); return !!r && !/XYZ/.test(r.text || ''); }, id, 3000);
     const m2 = await kastenModell(t, id);
     return { ok: imModell && neu === 1 && weg, text: 'XYZ im Modell ' + (imModell ? 'ja' : 'NEIN') + ' (text «' + String(m && m.text).slice(0, 40) + '»); neue Rückgängig-Schritte ' + neu + ' (verlangt 1); nach 1 × Ctrl+Z ' + (weg ? 'XYZ entfernt (text «' + String(m2 && m2.text).slice(0, 40) + '»)' : 'XYZ NOCH DA') };
@@ -335,8 +343,8 @@ async function u4(browser, z) {
       return { html, modell: r, tags: Object.keys(tags), style: /style\s*=/i.test(html) || /style\s*=/i.test(r), font: /<font\b/i.test(html) || /<font\b/i.test(r), fett: /<b\b/i.test(html + r), text: /FETT/.test(el ? el.textContent : '') && /FETT/.test(r) };
     }, id);
     const fremd = e.tags.filter(x => !/^(b|i|u|br)$/.test(x));
-    const ok = e.text && !e.style && !e.font && fremd.length === 0;
-    return { ok, text: 'Einfügen-Ereignis ' + (verhindert ? 'von der Umsetzung behandelt' : 'Browser-Standard nachgebildet') + '; Text «FETT» im Feld und Modell ' + (e.text ? 'ja' : 'NEIN') + '; style ' + (e.style ? 'JA' : 'nein') + ', font ' + (e.font ? 'JA' : 'nein') + ', andere Elemente [' + fremd.join(',') + '], <b> bleibt ' + (e.fett ? 'ja' : 'nein (reiner Text, zulässig)') + '; Feld nach dem Verlassen «' + e.html.slice(0, 80) + '»' };
+    const ok = e.text && !e.style && !e.font && fremd.length === 0 && e.fett;   // SPEC: «bleibt nur <b>»: <b> muss erhalten bleiben
+    return { ok, text: 'Einfügen-Ereignis ' + (verhindert ? 'von der Umsetzung behandelt' : 'Browser-Standard nachgebildet') + '; Text «FETT» im Feld und Modell ' + (e.text ? 'ja' : 'NEIN') + '; style ' + (e.style ? 'JA' : 'nein') + ', font ' + (e.font ? 'JA' : 'nein') + ', andere Elemente [' + fremd.join(',') + '], <b> bleibt ' + (e.fett ? 'ja' : 'NEIN (reiner Text; SPEC verlangt <b>)') + '; Feld nach dem Verlassen «' + e.html.slice(0, 80) + '»' };
   } finally { await t.ctx.close(); }
 }
 
@@ -372,6 +380,7 @@ async function u5(browser, z) {
 const SEITENTEXT = () => (document.getElementById('lw-seiten') || {}).innerText || '';
 async function u6(browser, z) {
   const t = await oeffne(browser, z.url, 'U2b-6');
+  let loesungDbl = false;
   try {
     const id = await kastenAnlegen(t, { art: 'kq', loesung: 'GEHEIM' });
     // Kontrolle: in der Lehrfassung steht die Lösung auf der Seite (sonst wäre die Prüfung wertlos)
@@ -379,10 +388,24 @@ async function u6(browser, z) {
     if (!/GEHEIM/.test(lehr)) throw new Error('Kontrolle misslungen: in der Lehrfassung (Modus Bearbeiten) steht «GEHEIM» nicht auf der Seite.');
     const sicht = async () => { await t.lw(() => LW.setzeModus('lernende')); await t.warte(() => LW.zustand.modus === 'lernende' && document.querySelector('#lw-seiten .lw-seite')); const s = await t.lw(SEITENTEXT); await t.lw(() => LW.setzeModus('bearbeiten')); await t.warte(() => LW.zustand.modus === 'bearbeiten' && document.querySelector('#lw-seiten .lw-seite')); return s; };
     const vorher = await sicht();
+    // Doppelklick auf den Lösungsteil (Lehrfassung): die Lösung darf nie auf der Seite beschreibbar werden (SPEC Ziel 3)
+    let dblLoesung = 'Lösungsteil nicht sichtbar';
+    const lsel = '#lw-seiten [data-block="' + id + '"] .lw-kasten-loesung-text';
+    if (await t.page.locator(lsel).first().isVisible().catch(() => false)) {
+      const lp = await mitte(t, lsel);
+      await t.page.mouse.dblclick(lp.x, lp.y);
+      await t.page.waitForTimeout(STABIL + 250);
+      const fl = await kastenFeld(t, id);
+      dblLoesung = fl.loesungBeschreibbar ? 'BESCHREIBBAR' : 'nicht beschreibbar';
+      loesungDbl = fl.loesungBeschreibbar;
+      await schliesseDialoge(t);
+      await t.page.keyboard.press('Escape');
+      await t.bis(i => !document.querySelector('#lw-seiten [data-block="' + i + '"] [contenteditable="true"]'), id, 1500);
+    }
     // Inline-Änderung im Modus «Bearbeiten»
     const r = await kastenInline(t, id, ' XYZ');
     const m = await kastenModell(t, id);
-    const loesungFeld = (await kastenFeld(t, id)).loesungBeschreibbar;
+    const loesungFeld = !!r.loesungWaehrendOffen || loesungDbl;   // bei offenem Feld oder nach Doppelklick auf den Lösungsteil
     if (!r.getippt || !/XYZ/.test((m && m.text) || '')) { await schliesseDialoge(t); return { ok: false, text: 'Inline-Schreiben nicht möglich (Feld ' + (r.feld.da ? 'da' : 'fehlt') + ', Fokus ' + (r.feld.fokus ? 'ja' : 'nein') + '); Teil «nach der Inline-Änderung» nicht prüfbar. Vor der Änderung: «GEHEIM» in der Seitenansicht Lernende ' + (/GEHEIM/.test(vorher) ? 'SICHTBAR' : 'nicht sichtbar') }; }
     const nachher = await sicht();
     const behalten = m.loesung === 'GEHEIM';
@@ -392,7 +415,7 @@ async function u6(browser, z) {
     await t.lw(() => LW.setzeModus('bearbeiten'));
     if (!/XYZ/.test(pdf)) throw new Error('Kontrolle misslungen: der Textauszug des PDF der Lernendenfassung enthält den Kastentext «XYZ» nicht (' + pdf.slice(0, 120) + ').');
     const ok = !/GEHEIM/.test(vorher) && !/GEHEIM/.test(nachher) && !/GEHEIM/.test(pdf) && behalten && !loesungFeld;
-    return { ok, text: 'Seitenansicht Lernende: «GEHEIM» vorher ' + (/GEHEIM/.test(vorher) ? 'SICHTBAR' : 'nein') + ', nachher ' + (/GEHEIM/.test(nachher) ? 'SICHTBAR' : 'nein') + '; PDF Lernende enthält «GEHEIM» ' + (/GEHEIM/.test(pdf) ? 'JA' : 'nein') + ' (Kontrolle: «XYZ» im PDF ja); Lösung im Modell erhalten ' + (behalten ? 'ja' : 'NEIN') + '; Lösung auf der Seite beschreibbar ' + (loesungFeld ? 'JA' : 'nein') };
+    return { ok, text: 'Seitenansicht Lernende: «GEHEIM» vorher ' + (/GEHEIM/.test(vorher) ? 'SICHTBAR' : 'nein') + ', nachher ' + (/GEHEIM/.test(nachher) ? 'SICHTBAR' : 'nein') + '; PDF Lernende enthält «GEHEIM» ' + (/GEHEIM/.test(pdf) ? 'JA' : 'nein') + ' (Kontrolle: «XYZ» im PDF ja); Lösung im Modell erhalten ' + (behalten ? 'ja' : 'NEIN') + '; Lösung auf der Seite beschreibbar ' + (loesungFeld ? 'JA' : 'nein') + ' (bei offenem Inline-Feld ' + (r.loesungWaehrendOffen ? 'JA' : 'nein') + '; Doppelklick auf den Lösungsteil: ' + dblLoesung + ')' };
   } finally { await t.ctx.close(); }
 }
 
@@ -429,7 +452,9 @@ async function u7(browser, z) {
 
 /* ================= U2b-8 ================= */
 async function u8(browser, z) {
-  const t = await oeffne(browser, z.url, 'U2b-8');
+  // Teil a: Linie mit Pfeilspitze (pfeil-linie, keine Textfläche) behält den Dialog
+  const t = await oeffne(browser, z.url, 'U2b-8a');
+  let a;
   try {
     const id = await formAnlegen(t, 'pfeil-linie');
     const p = await mitte(t, '#lw-seiten .lw-rahmen[data-rahmen="' + id + '"] .lw-form');
@@ -438,8 +463,23 @@ async function u8(browser, z) {
     const dlg = await dialoge(t);
     const inline = await t.lw(i => !!document.querySelector('#lw-seiten .lw-rahmen[data-rahmen="' + i + '"] [contenteditable="true"]'), id);
     await schliesseDialoge(t);
-    return { ok: da && !inline, text: 'Dialog «Form bearbeiten» ' + (da ? 'offen' : 'NICHT offen') + ' (sichtbare Dialoge: [' + dlg.join(' | ') + ']); beschreibbares Inline-Feld an der Linie ' + (inline ? 'JA' : 'nein') };
+    a = { ok: da && !inline, text: 'a) Linie mit Pfeil: Dialog «Form bearbeiten» ' + (da ? 'offen' : 'NICHT offen') + ' (sichtbare Dialoge: [' + dlg.join(' | ') + ']), beschreibbares Inline-Feld ' + (inline ? 'JA' : 'nein') };
   } finally { await t.ctx.close(); }
+  // Teil b: gefüllter Blockpfeil (pfeil-rechts, hat eine Textfläche) wird direkt beschreibbar, ohne Dialog (Entscheid des Auftraggebers 9.12.2026)
+  const t2 = await oeffne(browser, z.url, 'U2b-8b');
+  try {
+    const id = await formAnlegen(t2, 'pfeil-rechts');
+    const sel = '#lw-seiten .lw-rahmen[data-rahmen="' + id + '"] .lw-form';
+    const p = await mitte(t2, sel);
+    await t2.page.mouse.dblclick(p.x, p.y);
+    const FELD = i => { var r = document.querySelector('#lw-seiten .lw-rahmen[data-rahmen="' + i + '"]'), f = r ? r.querySelector('[contenteditable="true"], textarea, input[type=text]') : null, ak = document.activeElement; return { da: !!f, fokus: !!(f && ak && (ak === f || f.contains(ak))) }; };
+    await t2.bis(new Function('i', 'var F = ' + FELD.toString() + '; return F(i).fokus || [...document.querySelectorAll("[role=dialog]")].some(function (d) { return d.getBoundingClientRect().width > 0; });'), id);
+    await t2.page.waitForTimeout(STABIL);
+    const f = await t2.lw(FELD, id), dlg = await dialoge(t2);
+    await schliesseDialoge(t2);
+    const b = { ok: f.da && f.fokus && dlg.length === 0, text: 'b) Blockpfeil: beschreibbares Feld ' + (f.da ? 'ja' : 'NEIN') + ', Fokus darin ' + (f.fokus ? 'ja' : 'NEIN') + ', sichtbare Dialoge ' + dlg.length + (dlg.length ? ' («' + dlg[0] + '»)' : '') };
+    return { ok: a.ok && b.ok, text: a.text + '; ' + b.text };
+  } finally { await t2.ctx.close(); }
 }
 
 /* ================= U2b-9 ================= */
@@ -531,11 +571,11 @@ const KRITERIEN = [
   ['U2b-1', 'Doppelklick auf Kasten-Text: kein Dialog, Textfeld beschreibbar und fokussiert', u1],
   ['U2b-2', '«XYZ» tippen, daneben klicken: im Modell, 1 Schritt, Rückgängig entfernt es', u2],
   ['U2b-3', 'Esc mitten im Schreiben: Modell unverändert, kein neuer Schritt', u3],
-  ['U2b-4', 'Eingefügter fetter, farbiger Text bleibt rein (kein style, kein font)', u4],
+  ['U2b-4', 'Eingefügter fetter, farbiger Text bleibt nur <b> (kein style, kein font)', u4],
   ['U2b-5', 'Rechtsklick «… bearbeiten …» und Enter auf dem gewählten Kasten öffnen den Dialog', u5],
   ['U2b-6', 'Lösung «GEHEIM» bleibt in Lernenden-Ansicht und -PDF unsichtbar, vor und nach Inline-Änderung', u6],
   ['U2b-7', 'Doppelklick auf Rechteck-Form: «Hallo» direkt schreibbar, 1 Schritt', u7],
-  ['U2b-8', 'Doppelklick auf Pfeil öffnet den Dialog «Form bearbeiten»', u8],
+  ['U2b-8', 'Linie mit Pfeil öffnet den Dialog «Form bearbeiten»; gefüllter Blockpfeil wird direkt beschreibbar', u8],
   ['U2b-9', 'PDF enthält den inline geänderten Kastentext und Formtext', u9],
   ['U2b-10', 'Band-Schaltflächen unverändert; 10-editor.js ohne Änderung', u10]
 ];
@@ -546,6 +586,8 @@ const KRITERIEN = [
     z = await ziel();
     console.log('Abnahme U2b gegen ' + z.bau);
     browser = await playwright().chromium.launch({ headless: process.env.LW_ZEIGEN !== '1', executablePath: process.env.LW_CHROMIUM || undefined });
+    try { const kp = await browser.newPage(); await kp.keyboard.press('ControlOrMeta+z'); await kp.close(); }   // A5: kennt Playwright die Taste?
+    catch (e) { RUECK = (process.platform === 'darwin' ? 'Meta' : 'Control') + '+z'; }
     for (const [nr, name, fn] of KRITERIEN) {
       const s = Date.now();
       try {

@@ -34,6 +34,8 @@
 //  U1c-8  BUG-18             1 Dokument, 1 Präsentation, 1 htmldossier in der Ablage (per Programmaufruf angelegt), Seite neu geladen, «Gruppieren nach: Art»: alle 3 Karten sichtbar;
 //                            #bib-f-art hat eine Wahl für htmldossier (value 'htmldossier'); wird das htmldossier in den Papierkorb gelegt (LW.ablage.inPapierkorb), steht im Papierkorb
 //                            «Dossier im Original» und nicht «Dokument» (Zeile .lw-bib-korbname).
+//  U1c-JS Zusatz (kein SPEC-Kriterium, zählt für den Exit): 0 pageerror über den ganzen Lauf (alle Kontexte, auch Probedateien und Rückfälle). Absichtlich
+//         provozierte Fehler gäbe es nur, wenn ein Kriterium einen Fehler auslöst; heute löst keines einen aus (.txt und Mischdrop erwarten einen Hinweis, keinen Fehler).
 //  U1c-9  UX-11              Dialog «Neues Dokument»: genau 2 Knöpfe in der Gruppe «Art» («Dokument (A4)», «Präsentation (16:9)»); Anlegen eines Dokuments und einer Präsentation ohne Vorlage
 //                            ergibt je ein offenes Dokument der richtigen Art; mit Vorlage (die erste vorhandene Vorlage der Art im Feld «Vorlage») ebenso. Gibt es für eine Art keine Vorlage,
 //                            wird das im Messwert genannt und nicht gewertet.
@@ -100,14 +102,17 @@ async function ziel() {
 }
 
 /* ---------- Seite öffnen (eigener Browser-Kontext je Teilprobe) ---------- */
+const JS_ALLE = [];   // Zusatzzeile «U1c-JS»: alle pageerror über alle Kontexte und Kriterien, mit Ort
+let AKTUELL = 'Start (Probedateien)';
+let SCHRIFT404 = 0;   // Antworten 404 auf /schriften/… (im Testbaum fehlt der Ordner; der Browser meldet dann «A network error occurred.» als pageerror, gemessen auf main)
 const BEKANNT_404 = /\/schriften\/.+\.(woff2|ttf|otf)$/;
 async function oeffne(browser, url) {
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, acceptDownloads: true });
   const page = await ctx.newPage();
   const t = { page, ctx, url, jsFehler: [], konsole: [], anfragen: [] };
-  page.on('pageerror', e => t.jsFehler.push(String(e.stack || e.message).slice(0, 500)));
+  page.on('pageerror', e => { const x = String(e.stack || e.message).slice(0, 500); t.jsFehler.push(x); JS_ALLE.push({ ort: AKTUELL, text: x }); });
   page.on('console', m => { if (m.type() === 'error') t.konsole.push(m.text().slice(0, 500)); });
-  page.on('response', r => { if (r.status() >= 400) t.anfragen.push(r.status() + ' ' + new URL(r.url()).pathname); });
+  page.on('response', r => { if (r.status() >= 400) { const pf = new URL(r.url()).pathname; t.anfragen.push(r.status() + ' ' + pf); if (BEKANNT_404.test(pf)) SCHRIFT404++; } });
   t.lw = (fn, arg) => page.evaluate(fn, arg);
   t.warte = (fn, arg, ms) => page.waitForFunction(fn, arg, { timeout: ms || 25000, polling: 50 });
   t.bereit = async () => { await t.warte(() => window.LW && LW.zustand && LW.zustand.ansicht && LW.ablage && document.readyState === 'complete', null, 40000); };
@@ -420,6 +425,17 @@ async function u1c_8(browser, z) {
     const m = await t.lw(() => ({ karten: document.querySelectorAll('#ansicht-bibliothek .lw-karte-offen').length, titel: Array.prototype.map.call(document.querySelectorAll('#ansicht-bibliothek .lw-karte-titel'), e => e.textContent),
       artOpt: Array.prototype.map.call(document.querySelectorAll('#bib-f-art option'), o => o.value + '=' + o.textContent) }));
     const hatOpt = m.artOpt.some(o => /^htmldossier=/.test(o));
+    // Art-Filter aktiv auf htmldossier stellen: die Liste zeigt danach genau das Dossier im Original (Karte mit data-dok = Id des htmldossier)
+    let filt = 'Filter nicht prüfbar (keine Wahl htmldossier)', filtOk = false;
+    if (hatOpt) {
+      await t.page.locator('#bib-f-art').selectOption('htmldossier');
+      await t.warte(() => document.querySelectorAll('#ansicht-bibliothek .lw-karte-offen').length <= 1, null, 5000).catch(() => {});
+      const f = await t.lw(() => ({ wert: document.getElementById('bib-f-art').value, ids: Array.prototype.map.call(document.querySelectorAll('#ansicht-bibliothek .lw-karte-offen'), e => e.getAttribute('data-dok')),
+        titel: Array.prototype.map.call(document.querySelectorAll('#ansicht-bibliothek .lw-karte-titel'), e => e.textContent), meta: Array.prototype.map.call(document.querySelectorAll('#ansicht-bibliothek .lw-karte-meta'), e => e.textContent.slice(0, 40)) }));
+      filtOk = f.wert === 'htmldossier' && f.ids.length === 1 && f.ids[0] === ids.html;
+      filt = 'Art-Filter «htmldossier» gewählt: ' + f.ids.length + ' Karte(n) [' + f.titel.join(', ') + ' / ' + f.meta.join(', ') + '], ' + (filtOk ? 'genau das Dossier im Original' : 'NICHT genau das Dossier im Original');
+      await t.page.locator('#bib-f-art').selectOption('alle');
+    }
     // Papierkorb
     await t.lw(id => LW.ablage.inPapierkorb(id), ids.html);
     await t.page.reload({ waitUntil: 'load' }); await t.bereit();
@@ -429,7 +445,7 @@ async function u1c_8(browser, z) {
     await t.warte(() => document.querySelectorAll('#ansicht-bibliothek .lw-bib-korbname').length >= 1, null, 15000).catch(() => {});
     const korb = await t.lw(() => Array.prototype.map.call(document.querySelectorAll('#ansicht-bibliothek .lw-bib-korbname'), e => e.textContent.replace(/\s+/g, ' ').trim()));
     const korbOk = korb.length === 1 && /Dossier im Original/.test(korb[0]) && !/Dokument/.test(korb[0]);
-    return CHECK(m.karten === 3 && hatOpt && korbOk, 'Gruppe «Art»: ' + m.karten + ' von 3 Karten sichtbar [' + m.titel.join(', ') + ']; Art-Filter [' + m.artOpt.join(', ') + '] ' + (hatOpt ? 'hat htmldossier' : 'OHNE htmldossier') + '; Papierkorb [' + korb.join(' | ') + ']');
+    return CHECK(m.karten === 3 && hatOpt && filtOk && korbOk, filt + '; Gruppe «Art»: ' + m.karten + ' von 3 Karten sichtbar [' + m.titel.join(', ') + ']; Art-Filter [' + m.artOpt.join(', ') + '] ' + (hatOpt ? 'hat htmldossier' : 'OHNE htmldossier') + '; Papierkorb [' + korb.join(' | ') + ']');
   });
 }
 
@@ -499,7 +515,7 @@ const KRITERIEN = [
   const nur = process.env.LW_NUR ? process.env.LW_NUR.split(',').map(s => s.trim()) : null;
   const wahl = KRITERIEN.filter(k => !nur || nur.indexOf(k[0]) >= 0);
   for (const [id, fund, titel, fn] of wahl) {
-    const s = Date.now();
+    const s = Date.now(); AKTUELL = id;
     try {
       const r = await fn(browser, z);
       if (!r.ok) rot++;
@@ -511,7 +527,12 @@ const KRITERIEN = [
   }
   try { await browser.close(); } catch (e) { /* schon zu */ }
   z.close();
+  // Schrift-Netzfehler («A network error occurred.») zählen nicht, solange die Schriften-Anfragen 404 liefern (Umgebung, kein Fehler im Programm; wie A16 in pruef-u2b.js)
+  const netz = e => /^A network error occurred\.?\s*$/.test(e.text.split('\n')[0]);
+  const jsFehl = SCHRIFT404 > 0 ? JS_ALLE.filter(e => !netz(e)) : JS_ALLE, ausgen = JS_ALLE.length - jsFehl.length;
+  const jsOk = jsFehl.length === 0; if (!jsOk) rot++;
+  console.log((jsOk ? 'ok   ' : 'ROT  ') + 'U1c-JS Zusatz: 0 pageerror über den ganzen Lauf | ' + jsFehl.length + ' pageerror' + (ausgen ? ' (dazu ' + ausgen + ' Schrift-Netzfehler «A network error occurred.» ausgenommen, ' + SCHRIFT404 + ' Antworten 404 auf /schriften/)' : '') + (jsFehl.length ? ' (erste drei: ' + jsFehl.slice(0, 3).map(x => '[' + x.ort + '] ' + x.text.split('\n')[0].slice(0, 160)).join(' || ') + ')' : '') + '; absichtlich provozierte Fehler: keine');
   const code = fehler ? 2 : rot ? 1 : 0;
-  console.log((code === 0 ? 'BESTANDEN: alle ' + wahl.length + ' Prüfzeilen grün' : code === 1 ? 'NICHT BESTANDEN: ' + rot + ' von ' + wahl.length + ' ROT' : 'PRÜFUNG GESCHEITERT: ' + fehler + ' technische(r) Fehler' + (rot ? ', ' + rot + ' ROT' : '')) + ' | Laufzeit ' + ((Date.now() - t0) / 1000).toFixed(1) + ' s');
+  console.log((code === 0 ? 'BESTANDEN: alle ' + (wahl.length + 1) + ' Prüfzeilen grün' : code === 1 ? 'NICHT BESTANDEN: ' + rot + ' von ' + (wahl.length + 1) + ' ROT' : 'PRÜFUNG GESCHEITERT: ' + fehler + ' technische(r) Fehler' + (rot ? ', ' + rot + ' ROT' : '')) + ' | Laufzeit ' + ((Date.now() - t0) / 1000).toFixed(1) + ' s');
   process.exit(code);
 })();
