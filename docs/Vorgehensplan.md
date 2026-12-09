@@ -13,7 +13,7 @@ Blocker B1 beider Reviews ist damit beantwortet. Offen bleibt nur die Baseline (
 | Zielprogramm | **Lernwerkzeug (Überarbeitung)**: eine HTML-Seite, die als App installiert ist. Quelle ist das Claude-Artefakt «Lernwerkzeug (Überarbeitung) (Copy)» mit 351 Dateien |
 | Repo | **Dieses Repo, Ordner `ziel/`.** Es enthält einen Auszug aus dem privaten Repo `lernwerkzeug` (580 Commits, 30 GB Ordner). Das alte Repo bleibt unberührt. Entscheidung des Nutzers |
 | Was in `ziel/` liegt | Quelltext `src/` (ca. 100 000 Zeilen JS, 4 200 Zeilen CSS), `bauen.py`, `pruefen.sh`, Soll-Zustand in `soll/`, bisheriger Stand in `referenz/`, Arbeitsregeln in `CLAUDE.md`. Details in `ziel/README.md` |
-| Was bewusst fehlt | Material, Bilder, Schriften, Sicherungen, Bauergebnis, Git-Historie, `original/` (Bibliotheken) |
+| Was bewusst fehlt | Material, Bilder, **Schriften**, Sicherungen, Bauergebnis, Git-Historie. Die Bibliotheken (`ziel/original/lib/`, ca. 9,7 MB Fremdcode) und `ziel/werkzeuge/q01/bloecke-grundwert.txt` wurden auf Wunsch des Nutzers übernommen. Zu den Lizenzen siehe `ziel/original/lib/LIZENZEN.md`. Fremdcode ist nicht Prüfgegenstand |
 | Zugang | A, B, C lesen und schreiben in diesem Repo. Auf das alte Repo hat nur A lesenden Zugriff, auf dem Mac des Nutzers (Ordner `~/Desktop/Basic Skills Studio Umzug/Lernwerkzeug-Ueberarbeitung`) |
 | Sprache, Grösse | JavaScript, CSS, Python zum Zusammenbauen. Fertige Seite ca. 11 MB |
 | Läuft wo | Lokal beim Nutzer als installierte App. Nicht produktiv im Internet für andere |
@@ -25,7 +25,7 @@ Blocker B1 beider Reviews ist damit beantwortet. Offen bleibt nur die Baseline (
 **Wo was liegt:** Code-Änderungen kommen nach `ziel/`. Befund- und Übergabedateien liegen unter `docs/`.
 **Entscheidung des Nutzers:** Befunde bleiben in diesem öffentlichen Repo (Review C, Punkt B3, wurde bewusst nicht übernommen). Das ist vertretbar, weil das Lernwerkzeug nicht produktiv im Internet läuft. Ändert sich das, vorher neu entscheiden.
 
-**Offen für Etappe 1 (Baseline):** `bauen.py` und `pruefen.sh` laufen in `ziel/` nicht ohne Weiteres, weil `original/lib`, `original/schriften` und `werkzeuge/q01/` fehlen. A klärt in Etappe 1, ob die Baseline mit dem installierten Programm oder mit dem alten Ordner auf dem Mac des Nutzers erhoben wird.
+**Baseline [gemessen am 9.12.2026]:** `bauen.py` läuft in `ziel/` (Python, ohne Schriften) und erzeugt `neu/index.html` mit 11 462 185 Bytes, SHA-256 `4541e95d…`. C hat dasselbe Ergebnis ausserhalb des Repos erhalten. Alle 153 JS-Dateien bestehen laut C `node --check`. Die Seite lädt in einem Browser ohne Bildschirm (rund 3,8 s), als Fehler kommen nur die fehlenden Schriften. `pruefen.sh` wurde im Repo noch nicht ausgeführt. A führt es in Etappe 1 aus und hält das Ergebnis fest.
 
 ## 1. Grundlagen
 
@@ -34,6 +34,8 @@ Blocker B1 beider Reviews ist damit beantwortet. Offen bleibt nur die Baseline (
 - **Parallelität [Doku]:** Mindestens 20 Subagenten laufen gleichzeitig (`CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS`).
 - **Verschachtelung [Doku]:** Ein Subagent kann standardmässig selbst Subagenten starten, bis zu 3 Ebenen unter dem Hauptgespräch (`CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH`). Review C ging von «nein» aus, das ist laut Doku falsch.
 - **Befehle laufen auf Sitzungsebene [Annahme]:** `/code-review`, `/batch`, `/goal`, `/verify` ruft der Orchestrator oder eine frische `claude -p`-Sitzung auf, nicht ein Subagent. Ob Skill-Befehle in Subagenten laufen, ist nicht geprüft. Für den Reviewer #14 ist die frische Sitzung ohnehin die bessere Wahl [Bericht].
+- **Regeln für Wartende und Ausführende [Annahme, aus Review C]:** In `ziel/CLAUDE.md` gelten «Ziel zurückspiegeln» und «Plan vor dem Bauen» (auf OK warten) für die **Orchestratoren gegenüber dem Nutzer**. Subagenten und headless-Läufe können nicht warten. Für sie gilt `ziel/soll/UMBAU-REGELN.md` Regel 8 («kein Rückspiegeln, kein Warten») mit einem freigegebenen Auftrag.
+- **`UMBAU-REGELN.md` für #12 [Annahme, aus Review C]:** Die harten Regeln 1 bis 7 und die Wörterliste gelten. Der Bericht pro Paket kommt als PR-Beschreibung und nach `docs/etappe-4-paket-<name>-c.md`. Der Vergleich mit dem Original ist `git diff main`. Verweise auf `src-original/`, `analyse/` und `aenderungen/` entfallen
 - **Modus-Vererbung [Doku]:** Ohne eigene Angabe erbt ein Subagent den Modus des Hauptgesprächs. Ist das Hauptgespräch im Plan Mode, bleibt der Subagent im Plan Mode, egal was `permissionMode` sagt. Review C hatte damit bei W3 recht.
 - **Haiku [Annahme]:** Nur für einfaches Auflisten, jedes Ergebnis wird gegengeprüft.
 - **Lücken [Bericht]:** Kein Befehl für Performance- oder Architektur-Audits, keine Roadmap-Funktion.
@@ -115,21 +117,23 @@ Setup, Zusammenführung und Pull Requests übernimmt der Orchestrator selbst. Co
   - Kurze Startanleitung (Run-Book) in `CLAUDE.md`. Den Start einmal ausprobieren. Geht das nicht, jetzt eine Ersatzprüfung für `/verify` festlegen (Integrationstests oder Screenshots).
   - Grössen-Check: Dateianzahl, Zeilen, Stack. Bei sehr kleinem Projekt (unter ca. 1 500 Zeilen) können Prüfer gebündelt werden.
 - **Ergebnis:** `CLAUDE.md`, `docs/etappe-1-karte.md`, `docs/etappe-1-baseline.md`.
-- **Tor 1 (Nutzer):** Der Nutzer bestätigt Karte und Ziele, bevor die Prüfer in Etappe 2 starten. Das ist kurz und verhindert Prüfung am Ziel vorbei.
+- **A dokumentiert zusätzlich [Review B]:** Welche globalen Symbole die Bibliotheken in `ziel/original/lib/` zur Laufzeit bereitstellen, damit #6 und #7 keine falschen «undefiniert»-Funde melden. Dazu legt A eine **Ersatzprüfung für #15** fest, die in `ziel/` läuft (`bauen.py`, `node --check`, Browser-Rauchtest).
+- **Tor 1 (Nutzer):** Der Nutzer bestätigt Karte und Ziele, bevor die Prüfer in Etappe 2 starten. Das ist kurz und verhindert Prüfung am Ziel vorbei. **Mit entschieden wird: Browser-Tests mit Playwright unter `ziel/tests/`** (Vorschlag C). Es gibt in `ziel/` noch kein Testgerüst. Installiert wird erst nach dem OK des Nutzers.
 
 ### Etappe 2: Analysieren (A und B parallel, dann Gegenprüfung)
 - **Ziele:** Bugs, Sicherheit, Architektur, Testlücken, Performance finden. Funde gegenprüfen.
-- **Subagenten: 7**, alle nur lesend, in zwei Wellen.
+- **Subagenten: 8**, alle nur lesend, in zwei Wellen. B darf #6, #7 und #17 anhand der Architekturkarte in mehrere parallele lesende Subagenten nach Modulgruppen schneiden [Review B].
 
 | # | Von | Modell | Rolle | Einsatzzeitpunkt | Ergebnis |
 |---|---|---|---|---|---|
 | 4 | A | Sonnet (Effort `max`) | Sicherheit mit fester Checkliste: Eingabeprüfung, Anmeldung/Sitzung, Datenabfluss, Abhängigkeiten, XSS/Injection. Pfadgezielt, weil `/security-review` nur den Branch-Diff prüft | Welle 1, nach Ü1a | `docs/etappe-2-funde-a.md` |
 | 5 | A | Sonnet | Testlücken | Welle 1, nach Ü1a | `docs/etappe-2-funde-a.md` |
 | 16 | A | Sonnet | Performance (lesend, gegen die Messwerte der Baseline) | Welle 1, nach Ü1a | `docs/etappe-2-funde-a.md` |
+| 17 | B | Gemini | Soll-Ist-Abgleich gegen `ziel/soll/`: Bedienstruktur, UX/UI, Konsistenz, fehlende oder fehlerhafte Funktionen [Review B] | Welle 1, nach Ü1a, parallel zu #6 und #7 | `docs/etappe-2-funde-b.md` |
 | 6 | B | Gemini | Bug-Prüfer: strukturierter Review-Prompt auf die Module der Karte (kein `/code-review`) | Welle 1, nach Ü1a, parallel zu A | `docs/etappe-2-funde-b.md` |
 | 7 | B | Gemini | Architektur und Wartbarkeit (nur Prompt, ändert nichts) | Welle 1, parallel | `docs/etappe-2-funde-b.md` |
 | 8 | B | Gemini | Frischer Gegenprüfer für Funde von A (#4, #5, #16) | Welle 2, nach Ü1b | `docs/etappe-2-gegenpruefung-a.md` |
-| 9 | C | Opus | Frischer Gegenprüfer für Funde von B (#6, #7) | Welle 2, nach Ü3a | `docs/etappe-2-gegenpruefung-b.md` |
+| 9 | C | Opus | Frischer Gegenprüfer für Funde von B (#6, #7, #17) | Welle 2, nach Ü3a | `docs/etappe-2-gegenpruefung-b.md` |
 
 - **Ü2 ist kein Übergabepunkt**, sondern ein Startsignal für #8 (Review C, W6).
 - **Fehlalarme begrenzen [Bericht]:** Jeder Prüfer bekommt einen eingegrenzten Prüfumfang, z. B. «kein Stil».
@@ -162,7 +166,8 @@ Setup, Zusammenführung und Pull Requests übernimmt der Orchestrator selbst. Co
   8. Bei negativem Befund: **Korrekturschleife**, höchstens 2 Runden zurück an #12, danach Eskalation an den Nutzer.
 - **Parallel laufen nur Arbeitspakete**, die laut `SPEC.md` keine gemeinsamen Dateien haben. Berührt ein Paket dieselben Dateien, läuft es danach.
 - **Nach jedem Merge:** Übrige Branches rebasen und neu testen.
-- **Am Ende:** Schlusstest auf `main` (Integration) und Vergleich mit der Baseline.
+- **Am Ende:** Nur der Nutzer mergt. C baut deshalb vorher einen **Integrations-Branch `opus-c/integration`**, auf dem alle freigegebenen Pakete zusammenliegen, und testet ihn (Vergleich mit der Baseline). Nach den Merges des Nutzers wiederholt C den Test einmal auf `main`. Erst dann meldet C Ü6.
+- **Signale pro Arbeitspaket [Review B und C]:** Der PR des Pakets ist das Signal. A gibt sein Review als PR-Review ab, B seine Verifikation als PR-Kommentar. Kein Issue pro Paket. Nach der 2. Korrekturrunde legt C ein Issue «Eskalation Paket X» für den Nutzer an.
 - **Subagenten (je Arbeitspaket)**
 
 | # | Von | Modell | Rolle | Ergebnis |
@@ -177,12 +182,12 @@ Setup, Zusammenführung und Pull Requests übernimmt der Orchestrator selbst. Co
 
 ## 4. Aufteilung auf drei Orchestratoren
 
-**Grundlast pro Rolle (je ein Einsatz):** A 7 (#1 bis #5, #16, #14), B 6 (#6, #7, #8, #10, #11, #15), C 3 (#9, #12, #13). #12 bis #15 laufen in Etappe 4 **pro Arbeitspaket**: C setzt um (#12, #13), A prüft (#14), B verifiziert (#15). Mit n Arbeitspaketen kommen 2n Einsätze bei C, n bei A und n bei B zu den Grundeinsätzen dazu. Bei etwa 3 oder mehr Paketen gleicht sich die Last an. Genauer lässt sie sich erst nach Etappe 1 festlegen (Grössen-Check).
+**Grundlast (einmalig):** A 6 (#1 bis #5, #16), B 6 (#6, #7, #8, #10, #11, #17), C 1 (#9). **Pro Arbeitspaket in Etappe 4:** C 2 (#12, #13), A 1 (#14), B 1 (#15). Bei n Paketen kommen also 2n Einsätze zu C, n zu A und n zu B. Bei etwa 3 oder mehr Paketen gleicht sich die Last an. Genauer lässt sie sich erst nach Etappe 1 festlegen (Grössen-Check).
 
 | Orchestrator | Modell | Anteil |
 |---|---|---|
 | **A** | Fable 5.2 (Leitung) | Etappe 0 und 1. Etappe 2: Sicherheit, Testlücken, Performance. Etappe 4: Review der Pakete von C |
-| **B** | Gemini | Etappe 2: Bugs, Architektur, Gegenprüfung von A. Etappe 3 komplett. Etappe 4: Verifizieren |
+| **B** | Gemini | Etappe 2: Bugs, Architektur, Soll-Ist/UX (#17), Gegenprüfung von A. Etappe 3 komplett. Etappe 4: Verifizieren. B legt das Issue für Ü5 zusammen mit Ü4 an |
 | **C** | Opus | Etappe 2: Gegenprüfung von B. Etappe 4: Umsetzen und Testen |
 
 **Gegenprüfung über Kreuz:** Funde von A prüft B (andere Modellfamilie), Funde von B prüft C, Pakete von C prüft A.
@@ -195,7 +200,7 @@ Alle Prüfer und Gegenprüfer schreiben ein Fund-Eintrag so:
 
 | Feld | Inhalt |
 |---|---|
-| ID | Präfix je Kategorie: `SEC-01`, `BUG-01`, `ARCH-01`, `TEST-01`, `PERF-01` |
+| ID | Präfix je Kategorie: `SEC-01`, `BUG-01`, `ARCH-01`, `TEST-01`, `PERF-01`, `UX-01`, `SOLL-01` |
 | Ort | `Datei:Zeile` |
 | Schwere | `kritisch`, `hoch`, `mittel`, `niedrig` |
 | Symptom und Beleg | Code-Stelle oder Schritte zum Nachstellen |
@@ -213,7 +218,7 @@ Jede Übergabe wird als **GitHub-Issue** angelegt («Ü3a: Funde Bugs/Architektu
 | Ü1a | A → B | `CLAUDE.md`, `docs/etappe-1-karte.md`, `docs/etappe-1-baseline.md` | Etappen 0 und 1 fertig, Tor 1 bestanden |
 | Ü1b | A → B | `docs/etappe-2-funde-a.md` (#4, #5, #16) | A Welle 1 fertig, parallel zu B #6/#7 |
 | Ü2 | B startet #8 | `docs/etappe-2-gegenpruefung-a.md` | Ü1b vorhanden (Startsignal, keine Übergabe) |
-| Ü3a | B → C | `docs/etappe-2-funde-b.md` (#6, #7). **C startet #9 hier**, noch vor Ü5 | B Welle 1 fertig |
+| Ü3a | B → C | `docs/etappe-2-funde-b.md` (#6, #7, #17). **C startet #9 hier**, noch vor Ü5. **Der Nutzer hat das am 9.12.2026 ausdrücklich bestätigt.** #9 ist rein lesend (eigene Agenten-Datei `Read, Grep, Glob`), C schreibt nur `docs/etappe-2-gegenpruefung-b.md` auf dem eigenen Branch `opus-c/etappe-2-review-b`. Funde werden nur in einer Kopie ausserhalb des Repos nachgestellt, von C selbst | B Welle 1 fertig |
 | **Ü3b** | **C → B (neu)** | `docs/etappe-2-gegenpruefung-b.md` (#9) | Ü3a vorhanden |
 | Ü4 | B → Nutzer | `docs/etappe-3-priorisierung.md`, `docs/SPEC.md` | Ü2 und Ü3b vorhanden, Interview abgeschlossen |
 | Ü5 | Nutzer → C | Freigabe von `SPEC.md` als Kommentar im Issue | Harte Schranke vor Etappe 4 |
@@ -223,7 +228,7 @@ Jede Übergabe wird als **GitHub-Issue** angelegt («Ü3a: Funde Bugs/Architektu
 
 | Punkt | Quelle | Status |
 |---|---|---|
-| Zielprogramm fehlt (Abschnitt 0) | C: B1 | Als offene Tabelle aufgenommen, Angaben fehlen noch |
+| Zielprogramm fehlt (Abschnitt 0) | C: B1 | Ausgefüllt, Auszug unter `ziel/` |
 | Gemini kann Claude-Werkzeuge nicht nutzen | B: 1.2, C: B2 | **B bleibt bei seinen Aufgaben mit Gemini-eigenen Mitteln.** Entscheidung des Nutzers. Cs Vorschlag (#6 und #11 an A) wurde nicht übernommen, weil die Last sonst ungleich wird |
 | Befunde im öffentlichen Repo | C: B3 | **Nicht übernommen.** Entscheidung des Nutzers: bleiben hier. Hinweis in Abschnitt 0 |
 | Subagenten in Subagenten | C: W1 | Laut Doku erlaubt (3 Ebenen). Befehle laufen trotzdem auf Sitzungsebene |
@@ -246,6 +251,16 @@ Jede Übergabe wird als **GitHub-Issue** angelegt («Ü3a: Funde Bugs/Architektu
 | Revert statt Nachbessern | C: V8 | Abschnitt 2 |
 | `CLAUDE.md` im Ziel-Repo | C: V9 | Etappe 0, Frage an den Nutzer |
 | Feste Dateinamen | B: 3.4 | Etappen und Übergabetabelle |
+| Bibliotheken und `bloecke-grundwert.txt` nach `ziel/` | C: Abschnitt 4, B: 4 | **Übernommen auf Wunsch des Nutzers.** Lizenzhinweise in `ziel/original/lib/LIZENZEN.md`. Schriften bleiben draussen |
+| #9 bei Ü3a vor Ü5 | C, Nutzer bestätigt | Übernommen, Bedingungen in der Übergabetabelle |
+| Playwright-Testgerüst | C | Entscheidung bei Tor 1, nichts wird vorher installiert |
+| Neuer Prüfer #17 (Soll-Ist, UX/UI), Präfixe `UX-`, `SOLL-` | B: 1.1 | Übernommen |
+| B darf Prüfumfang nach Modulgruppen schneiden | B: 1.2 | Übernommen |
+| Signale pro Paket über den PR, Integrations-Branch, Issue Ü5 durch B | C: 3, B: 3 | Übernommen |
+| Regelkonflikt Warten gegen Nicht-Warten, `UMBAU-REGELN` für #12 | C: 2 | Abschnitt 1, ein Satz je Punkt |
+| `CLAUDE.md` im Wurzelordner als Verweis | C und B | Übernommen |
+| Globale Symbole der Bibliotheken dokumentieren | B: 4.1 | Etappe 1 |
+| Grundlast von A zählte #14 mit | C: 1 | Abschnitt 4 neu gerechnet |
 | Orchestrator A läuft auf Fable 5.2 und wählt die Modelle der Subagenten nach Einsatzzweck | Nutzer, 9.12.2026 | Abschnitt 1a (Modellregel), Abschnitt 1, 2, 3 und 4. Gilt nur für A. C und B bleiben wie im Plan |
 | Secrets-Check | B: 3.6 | Etappe 0 |
 | Grössen-Check | B: 4 | Etappe 1 |
@@ -257,5 +272,5 @@ Jede Übergabe wird als **GitHub-Issue** angelegt («Ü3a: Funde Bugs/Architektu
 
 - **Abschnitt 0:** ausgefüllt. Offen bleibt nur, wie die Baseline erhoben wird (Etappe 1).
 - **Skill-Befehle in Subagenten:** Ob `/code-review` o. Ä. in einem Subagenten läuft, ist nicht geprüft. Der Plan umgeht die Frage, indem der Orchestrator die Befehle aufruft.
-- **Gemini-Mittel:** Was Antigravity genau an lesenden Subagenten und Rechten bietet, hat B selbst anzugeben und im PR zu bestätigen.
+- **Gemini-Mittel [bestätigt von B am 9.12.2026]:** Eingebauter `research`-Subagent (strikt lesend), eigene Subagenten mit `EnableWriteTools: false`, parallel startbar. #6, #7, #8, #10, #11 sind voll machbar. #15 ist machbar, wenn Etappe 1 die Ersatzprüfung festlegt. `gh` liegt auf dem Mac unter `~/.local/bin/gh` (nicht im PATH von B).
 - **Produktivbetrieb:** Läuft das Lernwerkzeug produktiv, ist die Entscheidung zu den öffentlichen Befunden neu zu treffen.

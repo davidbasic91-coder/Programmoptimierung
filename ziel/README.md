@@ -14,12 +14,20 @@ Das Programm, das mit dem Vorgehensplan geprüft wird. Es ist eine HTML-Seite, d
 | `referenz/STAND-altes-repo.md` | Bisheriger Arbeitsstand (263 KB). Nur zum Nachschlagen, **kein Auftrag** |
 | `CLAUDE.md` | Arbeitsregeln für alle drei Orchestratoren |
 
+## Was ausserdem hier liegt (nachträglich ergänzt)
+
+| Pfad | Inhalt |
+|---|---|
+| `original/lib/` | Fremde Bibliotheken (ca. 9,7 MB). Nicht Prüfgegenstand. Lizenzhinweise in `original/lib/LIZENZEN.md` |
+| `original/schriften/` | Leer (`.gitkeep`). Die Schriften sind bewusst nicht enthalten |
+| `werkzeuge/q01/bloecke-grundwert.txt` | Grundwert, den `pruefen.sh` braucht |
+| `.gitignore` | Das Bauergebnis `neu/` wird nicht eingecheckt |
+
 ## Was bewusst fehlt
 
-- Material und Bilder (`material`, `material-bau`), Sicherungen, das fertige Bauergebnis `neu/`.
-- `original/` (Bibliotheken und Schriften). **Folge:** `bauen.py` und `pruefen.sh` laufen hier nicht ohne Weiteres. `bauen.py` kopiert `original/lib` und `original/schriften`, und `pruefen.sh` liest `werkzeuge/q01/bloecke-grundwert.txt`.
+- Material und Bilder (`material`, `material-bau`), Sicherungen, die Schriften, das fertige Bauergebnis `neu/`.
 - Die Git-Historie (580 Commits) des privaten Repos.
 
-## Offen für Etappe 1
+## Bauen
 
-Wie die Baseline (Bauen, Starten, Testen) erhoben wird, muss A klären: entweder mit dem installierten Programm oder mit dem alten Ordner auf dem Mac des Nutzers. Das Ergebnis kommt in `docs/etappe-1-baseline.md`.
+`/usr/bin/python3 -I bauen.py` im Ordner `ziel/` erzeugt `neu/index.html` (11 462 185 Bytes, gemessen am 9.12.2026, SHA-256 `4541e95d…`). Ohne die Schriften fehlen im Browser nur diese. `pruefen.sh` ist in `ziel/` noch nicht ausgeführt. A macht das in Etappe 1 und hält das Ergebnis in `docs/etappe-1-baseline.md` fest.
