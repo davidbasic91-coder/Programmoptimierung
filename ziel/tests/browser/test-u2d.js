@@ -2,6 +2,7 @@
    Eingefügt wird wie in test-f2.js mit einem künstlichen paste-Ereignis (ClipboardEvent mit DataTransfer) an der Schreibmarke.
    Das HTML der Zwischenablage ist nachgebaut (keine echte Excel-Zwischenablage, siehe SPEC «Nicht geprüft»).
    Je Ja/Nein-Kriterium der SPEC (Abschnitt «Paket U2d») gibt es eine Prüfung. Ausgangslage: ein leerer Absatz «standard» mit Schreibmarke.
+   Entstanden als Charakterisierungstest (t.bekannt, SONST-Q17), seit U2d feste Prüfungen.
    Aufruf (in ziel/tests): node browser/test-u2d.js */
 'use strict';
 const H = require('../hilfen');
@@ -70,7 +71,6 @@ const EXCEL = '<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="
 
 H.fuehreAus(async t => {
   const p = t.page;
-  const KENN = 'SONST-Q17';
   await H.neuesDokumentUeberOberflaeche(t, 'U2d');
   await t.lw(SEITE);
 
@@ -96,14 +96,16 @@ H.fuehreAus(async t => {
   await frisch();
   let e = await einfuegen(GRUND);
   let b = e.tabs[0];
-  t.bekannt(KENN, 'Grundfall: genau ein Block «tabelle» 2×2, Zellen Name/Note/Anna/5, kopfzeilen 0', e.tabs.length === 1 && b.zeilen.length === 2 && b.spalten.length === 2 && texte(b).join('|') === 'Name|Note|Anna|5' && b.kopfzeilen === 0, e.tabs);
+  t.pruefe('Grundfall: genau ein Block «tabelle» 2×2, Zellen Name/Note/Anna/5, kopfzeilen 0', e.tabs.length === 1 && b.zeilen.length === 2 && b.spalten.length === 2 && texte(b).join('|') === 'Name|Note|Anna|5' && b.kopfzeilen === 0, e.tabs);
+  const inv = b ? await t.lw(x => ({ pr: __u2d.probleme(x), unsauber: [].concat.apply([], x.zeilen).filter(c => !c.weg && LW.saeubern(c.html) !== c.html).length }), b) : null;
+  t.pruefe('Invarianten: Zeilen so lang wie spalten, spalten gleich breit, keine verwaiste weg-Zelle, Zellen gesäubert', !!inv && !inv.pr.length && !inv.unsauber, inv);
   const ems = await t.lw(() => __u2d.alle().filter(x => x.typ === 'absatz' && / /.test(LW.textAus(x.html || ''))).length);
-  t.bekannt(KENN, 'DOM: genau eine table.lw-tabelle mit 4 Zellen, kein Absatz mit U+2003', e.dom.length === 1 && e.dom[0].zellen === 4 && ems === 0, { dom: e.dom, ems });
+  t.pruefe('DOM: genau eine table.lw-tabelle mit 4 Zellen, kein Absatz mit U+2003', e.dom.length === 1 && e.dom[0].zellen === 4 && ems === 0, { dom: e.dom, ems });
   const lage = await t.lw(() => {
     var l = __u2d.alle(), i = l.findIndex(x => x.typ === 'tabelle'), a = LW.editor.auswahl();
     return { i, n: l.length, letzter: l[l.length - 1].typ, inTabelle: a.inTabelle, marke: a.blockIds[0], letzteId: l[l.length - 1].id };
   });
-  t.bekannt(KENN, 'Hinter der Tabelle steht ein Absatz (letzter Block), die Schreibmarke steht dort (inTabelle null)', lage.i >= 0 && lage.i === lage.n - 2 && lage.letzter === 'absatz' && lage.inTabelle === null && lage.marke === lage.letzteId, lage);
+  t.pruefe('Hinter der Tabelle steht ein Absatz (letzter Block), die Schreibmarke steht dort (inTabelle null)', lage.i >= 0 && lage.i === lage.n - 2 && lage.letzter === 'absatz' && lage.inTabelle === null && lage.marke === lage.letzteId, lage);
 
   /* ---------- 2. Rückgängig und Wiederholen ---------- */
   await frisch();
@@ -117,18 +119,18 @@ H.fuehreAus(async t => {
   await p.keyboard.press('Control+Shift+z');
   await t.warte(s => __u2d.sig() === s && __u2d.dom().length === 1, nachSig, 8000).catch(() => null);
   const wieder = await t.lw(s => __u2d.sig() === s && __u2d.tab().length === 1, nachSig);
-  t.bekannt(KENN, 'Rückgängig: genau 1 neuer Schritt, 1 × ⌘Z = Ausgangszustand, 1 × ⇧⌘Z = Tabelle wieder da', e.schritte === 1 && e.tabs.length === 1 && zurueck && wieder, { schritte: e.schritte, zurueck, wieder });
+  t.pruefe('Rückgängig: genau 1 neuer Schritt, 1 × ⌘Z = Ausgangszustand, 1 × ⇧⌘Z = Tabelle wieder da', e.schritte === 1 && e.tabs.length === 1 && zurueck && wieder, { schritte: e.schritte, zurueck, wieder });
 
   /* ---------- 3. Kopfzeile ---------- */
   await frisch();
   e = await einfuegen(GRUND_TH);
-  t.bekannt(KENN, 'Kopfzeile: th in der ersten Zeile ergibt kopfzeilen 1, gezeichnet als th', e.tabs.length === 1 && e.tabs[0].kopfzeilen === 1 && e.dom[0].ersteNurTh, { tabs: e.tabs.length, dom: e.dom });
+  t.pruefe('Kopfzeile: th in der ersten Zeile ergibt kopfzeilen 1, gezeichnet als th', e.tabs.length === 1 && e.tabs[0].kopfzeilen === 1 && e.dom[0].ersteNurTh, { tabs: e.tabs.length, dom: e.dom });
 
   /* ---------- 4. Mischinhalt ---------- */
   await frisch();
   await einfuegen('<p>Vor</p>' + GRUND + '<p>Nach</p>');
   let folge = await absaetze();
-  t.bekannt(KENN, 'Mischinhalt: Blockfolge «Vor» (Absatz), Tabelle, «Nach» (Absatz)', folge.join(' | ') === 'absatz:Vor | tabelle | absatz:Nach', folge);
+  t.pruefe('Mischinhalt: Blockfolge «Vor» (Absatz), Tabelle, «Nach» (Absatz)', folge.join(' | ') === 'absatz:Vor | tabelle | absatz:Nach', folge);
 
   /* ---------- 5. Kleine Tabellen bleiben Text (wie vor dem Paket) ---------- */
   for (const [name, html, soll] of [['1×1', tabelleHtml([['Hallo']]), ['absatz:Hallo']], ['1×2', tabelleHtml([['A', 'B']]), ['absatz:A B']], ['3×1', tabelleHtml([['X1'], ['X2'], ['X3']]), ['absatz:X1', 'absatz:X2', 'absatz:X3']]]) {
@@ -157,13 +159,19 @@ H.fuehreAus(async t => {
   e = await einfuegen(VERBUNDEN);
   b = e.tabs[0];
   const pr9 = b ? await t.lw(x => __u2d.probleme(x), b) : ['keine Tabelle'];
-  t.bekannt(KENN, 'Verbundene Zellen: [0][0].cs 2, [0][1].weg, [1][0].rs 2, [2][0].weg, Matrix stimmig',
+  t.pruefe('Verbundene Zellen: [0][0].cs 2, [0][1].weg, [1][0].rs 2, [2][0].weg, Matrix stimmig',
     !!b && b.zeilen[0][0].cs === 2 && b.zeilen[0][1].weg === true && b.zeilen[1][0].rs === 2 && b.zeilen[2][0].weg === true && !pr9.length, { b, pr9 });
+  /* Tippen in der eingefügten Tabelle liest sie aus dem DOM (leseTabelle): die Verbindung bleibt */
+  await p.locator('#lw-seiten table.lw-tabelle td').nth(2).click();
+  await p.keyboard.type('x');
+  await t.lw(() => LW.editor.syncAusDom());
+  const getippt = await t.lw(() => { var x = __u2d.tab()[0]; return { b: x, pr: __u2d.probleme(x) }; });
+  t.pruefe('Verbundene Zellen: nach Tippen in der Tabelle bleibt [0][1] verdeckt, Matrix stimmig', getippt.b.zeilen[0][1].weg === true && !getippt.pr.length && /x/.test(JSON.stringify(getippt.b.zeilen)), getippt);
   await frisch();
   e = await einfuegen('<table><tbody><tr><td colspan="99">Breit</td></tr><tr><td rowspan="99">Hoch</td><td>Y</td><td>Z</td></tr><tr><td>P</td><td>Q</td></tr></tbody></table>');
   b = e.tabs[0];
   const pr10 = b ? await t.lw(x => __u2d.probleme(x), b) : ['keine Tabelle'];
-  t.bekannt(KENN, 'Ausreisser colspan/rowspan 99: Tabelle 3×3, keine Zeile länger als spalten, cs/rs auf die Tabelle begrenzt', !!b && b.zeilen.length === 3 && b.spalten.length === 3 && b.zeilen[0][0].cs === 3 && b.zeilen[1][0].rs === 2 && !pr10.length, { b, pr10 });
+  t.pruefe('Ausreisser colspan/rowspan 99: Tabelle 3×3, keine Zeile länger als spalten, cs/rs auf die Tabelle begrenzt', !!b && b.zeilen.length === 3 && b.spalten.length === 3 && b.zeilen[0][0].cs === 3 && b.zeilen[1][0].rs === 2 && !pr10.length, { b, pr10 });
 
   /* ---------- 8. Grenze 100 Zeilen × 12 Spalten (Entscheid 3) und Zeit ---------- */
   await frisch();
@@ -171,8 +179,8 @@ H.fuehreAus(async t => {
   e = await einfuegen(tabelleHtml(gitter(100, 12)));
   const ms = Date.now() - t0;
   b = e.tabs[0];
-  t.bekannt(KENN, 'Grenze: 100×12 ergibt eine Tabelle 100×12', !!b && b.zeilen.length === 100 && b.spalten.length === 12 && e.dom[0].zellen === 1200, e.tabs.map(x => x.zeilen.length + '×' + x.spalten.length));
-  t.bekannt(KENN, 'Grosse Tabelle 100×12 ist in höchstens 10 s gezeichnet', !!b && ms <= 10000, ms);
+  t.pruefe('Grenze: 100×12 ergibt eine Tabelle 100×12', !!b && b.zeilen.length === 100 && b.spalten.length === 12 && e.dom[0].zellen === 1200, e.tabs.map(x => x.zeilen.length + '×' + x.spalten.length));
+  t.pruefe('Grosse Tabelle 100×12 ist in höchstens 10 s gezeichnet', !!b && ms <= 10000, ms);
   for (const [name, z, s, zahl] of [['101×2', 101, 2, '100'], ['100×13', 100, 13, '12']]) {
     await frisch();
     const g = gitter(z, s);
@@ -180,7 +188,7 @@ H.fuehreAus(async t => {
     const fehlt = await t.lw(w => { var txt = __u2d.alle().map(x => LW.textAus(x.html || '')).join(' '); return w.filter(x => txt.indexOf(x) < 0).length; }, [].concat.apply([], g));
     const meldung = e.toasts.filter(x => new RegExp('\\b' + zahl + '\\b').test(x));
     t.pruefe('Grenze: ' + name + ' ergibt keine Tabelle, alle Texte sind im Dokument', e.tabs.length === 0 && fehlt === 0, { tabs: e.tabs.length, fehlt });
-    t.bekannt(KENN, 'Grenze: ' + name + ' zeigt eine Meldung mit der Grenze ' + zahl, meldung.length > 0, e.toasts);
+    t.pruefe('Grenze: ' + name + ' zeigt eine Meldung mit der Grenze ' + zahl, meldung.length > 0, e.toasts);
   }
 
   /* ---------- 9. Säuberung, mehrzeilige Zelle, Excel-Rahmen ---------- */
@@ -189,16 +197,20 @@ H.fuehreAus(async t => {
   e = await einfuegen(tabelleHtml([['<b>fett</b>', '<span style="color:red">rot</span>'], ['<script>window.__x=1</script>Skript', '<img src=x onerror="window.__x=1">Bild'], ['<a href="javascript:window.__x=1">Link</a>', 'Ende']]));
   b = e.tabs[0];
   const s12 = b ? await t.lw(x => { var h = []; x.zeilen.forEach(z => z.forEach(c => { if (!c.weg) h.push(c.html); })); return { unsauber: h.filter(v => LW.saeubern(v) !== v).length, boese: h.filter(v => /script|onerror|javascript:/i.test(v)).length, fett: /<b>fett<\/b>/.test(h[0]), lief: window.__x }; }, b) : null;
-  t.bekannt(KENN, 'Säuberung: jede Zelle ist gesäubert, kein script/onerror/javascript:, <b>fett</b> bleibt', !!s12 && !s12.unsauber && !s12.boese && s12.fett && !s12.lief, s12);
+  t.pruefe('Säuberung: jede Zelle ist gesäubert, kein script/onerror/javascript:, <b>fett</b> bleibt', !!s12 && !s12.unsauber && !s12.boese && s12.fett && !s12.lief, s12);
   await frisch();
   e = await einfuegen('<table><tbody><tr><td><p>Eins</p><p>Zwei</p></td><td>X</td></tr><tr><td>Y</td><td>Z</td></tr></tbody></table>');
   b = e.tabs[0];
-  t.bekannt(KENN, 'Mehrzeilige Zelle: zwei <p> ergeben «Eins<br>Zwei» in einer Zelle, Tabelle 2×2', !!b && b.zeilen.length === 2 && b.spalten.length === 2 && /Eins\s*<br>\s*Zwei/.test(b.zeilen[0][0].html), b && b.zeilen[0][0]);
+  t.pruefe('Mehrzeilige Zelle: zwei <p> ergeben «Eins<br>Zwei» in einer Zelle, Tabelle 2×2', !!b && b.zeilen.length === 2 && b.spalten.length === 2 && /Eins\s*<br>\s*Zwei/.test(b.zeilen[0][0].html), b && b.zeilen[0][0]);
   await frisch();
   e = await einfuegen(EXCEL, 'Kopf1\tKopf2\nWert1\t2');
   b = e.tabs[0];
-  t.bekannt(KENN, 'Excel-Rahmen (meta, style, StartFragment): Tabelle 2×2 mit den Texten, kein CSS und kein Kommentar in den Zellen',
+  t.pruefe('Excel-Rahmen (meta, style, StartFragment): Tabelle 2×2 mit den Texten, kein CSS und kein Kommentar in den Zellen',
     !!b && texte(b).join('|') === 'Kopf1|Kopf2|Wert1|2' && !/mso-|Fragment|<!--|FF0000|Calibri|xl65/.test(JSON.stringify(b.zeilen)), b && b.zeilen);
+
+  await frisch();
+  e = await einfuegen('<table><tr><td>Aussen</td><td><table><tr><td>i1</td><td>i2</td></tr><tr><td>i3</td><td>i4</td></tr></table></td></tr><tr><td>u1</td><td>u2</td></tr></table>');
+  t.pruefe('Verschachtelt: nur die äussere Tabelle wird Tabelle (2×2), das Innere ist Text in der Zelle', e.tabs.length === 1 && e.tabs[0].zeilen.length === 2 && e.tabs[0].spalten.length === 2 && /i1/.test(e.tabs[0].zeilen[0][1].html) && /i4/.test(e.tabs[0].zeilen[0][1].html), e.tabs);
 
   /* ---------- 10. Exporte ---------- */
   await frisch();
@@ -210,7 +222,7 @@ H.fuehreAus(async t => {
     var zeilen = tb[0] ? Array.prototype.filter.call(tb[0].children, k => k.tagName === 'w:tr').map(tr => Array.prototype.filter.call(tr.children, c => c.tagName === 'w:tc').length) : [];
     return { tabellen: tb.length, zeilen };
   }, dx.bytes.toString('base64'));
-  t.bekannt(KENN, 'Word-Export: ein w:tbl mit 2 w:tr zu je 2 Zellen', w.tabellen === 1 && JSON.stringify(w.zeilen) === '[2,2]', w);
+  t.pruefe('Word-Export: ein w:tbl mit 2 w:tr zu je 2 Zellen', w.tabellen === 1 && JSON.stringify(w.zeilen) === '[2,2]', w);
   const px = await H.download(t, 'export.pdf');
   const pdf = await t.lw(async b64 => {
     var u8 = Uint8Array.from(atob(b64), c => c.charCodeAt(0));
@@ -228,7 +240,7 @@ H.fuehreAus(async t => {
   await einfuegen(GRUND_TH);
   await einfuegen(VERBUNDEN);
   const bf = await t.lw(() => { var f = LW.barrierefrei.pruefe(LW.zustand.doc); return __u2d.tab().map(x => f.filter(m => m.blockId === x.id).map(m => m.regel).sort().join(',')); });
-  t.bekannt(KENN, 'Beschriftung: td-Tabelle «tabelle-ohne-kopf», th-Tabelle keine Meldung, verbundene «tabelle-ohne-kopf,tabelle-verbunden»', JSON.stringify(bf) === JSON.stringify(['tabelle-ohne-kopf', '', 'tabelle-ohne-kopf,tabelle-verbunden']), bf);
+  t.pruefe('Beschriftung: td-Tabelle «tabelle-ohne-kopf», th-Tabelle keine Meldung, verbundene «tabelle-ohne-kopf,tabelle-verbunden»', JSON.stringify(bf) === JSON.stringify(['tabelle-ohne-kopf', '', 'tabelle-ohne-kopf,tabelle-verbunden']), bf);
 
   /* ---------- 12. Rolle und Modus: nichts ändert sich ---------- */
   for (const [name, setze, zurueckSetzen] of [
@@ -264,5 +276,5 @@ H.fuehreAus(async t => {
     for (var n of Object.keys(z.files).filter(n => /^ppt\/slides\/slide\d+\.xml$/.test(n))) txt += (await z.file(n).async('string')).replace(/<[^>]+>/g, ' ');
     return txt;
   }, pp.bytes.toString('base64'));
-  t.bekannt(KENN, 'Folie: Tabelle im Textrahmen «inhalt», PowerPoint-Export enthält «Anna» und «Note»', imRahmen === 1 && /\bAnna\b/.test(folien) && /\bNote\b/.test(folien), { imRahmen });
+  t.pruefe('Folie: Tabelle im Textrahmen «inhalt», PowerPoint-Export enthält «Anna» und «Note»', imRahmen === 1 && /\bAnna\b/.test(folien) && /\bNote\b/.test(folien), { imRahmen });
 }, 'test-u2d (Tabelle aus Excel oder dem Web einfügen)');
