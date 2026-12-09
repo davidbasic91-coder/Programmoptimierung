@@ -148,21 +148,22 @@ Setup, Zusammenführung und Pull Requests übernimmt der Orchestrator selbst. Co
 | 7 | B | Gemini | Architektur und Wartbarkeit (nur Prompt, ändert nichts) | Welle 1, parallel | `docs/etappe-2-funde-b.md` |
 | 8 | B | Gemini | Frischer Gegenprüfer für Funde von A (#4, #5, #16) | Welle 2, nach Ü1b | `docs/etappe-2-gegenpruefung-a.md` |
 | 9 | C | Opus | Frischer Gegenprüfer für Funde von B (#6, #7, #17) | Welle 2, nach Ü3a | `docs/etappe-2-gegenpruefung-b.md` |
-| 18 | C | Opus | **Querschnittsprüfer** (Auffangnetz): liest Karte und alle Fundlisten und fragt, was **keiner** gesucht hat. Welche Dimension fehlt (z. B. Datenverlust, Robustheit bei Fehleingaben, Import/Export, Zusammenspiel der Werkzeuge, Konsistenz, Barrierefreiheit)? Wo widersprechen sich Funde? Welche Ideen fehlen? Schaut selbst gezielt in den Code, wo Lücken vermutet werden. Meldet `SONST-` und `IDEE-` | Welle 2, nach Ü1b und Ü3a, rein lesend | `docs/etappe-2-querschnitt-c.md` |
+| 18 | C | Opus | **Querschnittsprüfer** (Auffangnetz): liest Karte und alle Fundlisten und fragt, was **keiner** gesucht hat. Welche Dimension fehlt (z. B. Datenverlust, Robustheit bei Fehleingaben, Import/Export, Zusammenspiel der Werkzeuge, Konsistenz, Barrierefreiheit)? Wo widersprechen sich Funde? Welche Ideen fehlen? Schaut selbst gezielt in den Code, wo Lücken vermutet werden. Meldet `SONST-` und `IDEE-` | Welle 2, nach Ü1b und Ü3a, rein lesend. **Startet wie #9 vor Ü5** [Entscheidung des Nutzers 9.12.2026] | `docs/etappe-2-querschnitt-c.md` auf Branch `opus-c/etappe-2-querschnitt` |
 
 - **Ü2 ist kein Übergabepunkt**, sondern ein Startsignal für #8 (Review C, W6).
-- **Pflichtabschnitte in jeder Fundedatei [Entscheidung des Nutzers]:** (a) «Was mir ausserdem aufgefallen ist» (`SONST-`, `IDEE-`), (b) «Was ich **nicht** geprüft habe und warum», (c) «Was ich für unklar halte». Eine Fundedatei ohne diese Abschnitte gilt nicht als abgegeben. Ein leerer Abschnitt braucht eine Begründung.
+- **Funde von #18 [Review C, 3]:** Schwere Funde (`kritisch`, `hoch`) prüft B gegen und trägt das Ergebnis in `docs/etappe-2-querschnitt-c.md` nach (Gegenprüfung `bestätigt`, `verworfen`, `unklar`). `IDEE-` gehen ohne Gegenprüfung an den Nutzer zur Auswahl (über B in Etappe 3).
+- **Pflichtabschnitte in jeder Fundedatei, auch in den Gegenprüfungen #8 und #9 [Entscheidung des Nutzers, Review C, 4]:** (a) «Was mir ausserdem aufgefallen ist» (`SONST-`, `IDEE-`), (b) «Was ich **nicht** geprüft habe und warum», (c) «Was ich für unklar halte». Eine Fundedatei ohne diese Abschnitte gilt nicht als abgegeben. Ein leerer Abschnitt braucht eine Begründung.
 - **Fehlalarme begrenzen [Bericht]:** Jeder Prüfer bekommt einen eingegrenzten Prüfumfang, z. B. «kein Stil».
 - **Orchestrator danach:** Bestätigte Funde zusammenführen. Funde mit «unklar» siehe Abschnitt 5.
 
 ### Etappe 3: Verbesserungsvorschläge definieren (B)
 - **Ziele:** Funde priorisieren, Spezifikation (`SPEC.md`), Prüfkriterien, Messwert für Performance, fachliche Ziele klären.
-- **Voraussetzung:** Ü2 **und Ü3b** liegen vor (Review B, Blocker 1.1). B priorisiert nur geprüfte Funde.
+- **Voraussetzung:** Ü2, Ü3b **und Ü3c** liegen vor (Review B, Blocker 1.1). B priorisiert nur geprüfte Funde und bezieht `docs/etappe-2-querschnitt-c.md` (#18) ein [Gemini].
 - **Subagenten: 2**
 
 | # | Modell | Rolle | Einsatzzeitpunkt | Ergebnis |
 |---|---|---|---|---|
-| 10 | Gemini | Priorisierer: Funde nach Schwere und Aufwand ordnen | Nach Ü2 und Ü3b | `docs/etappe-3-priorisierung.md` |
+| 10 | Gemini | Priorisierer: Funde nach Schwere und Aufwand ordnen | Nach Ü2, Ü3b und Ü3c | `docs/etappe-3-priorisierung.md` |
 | 11 | Gemini | Spec-Schreiber. **Ablauf:** #11 erzeugt eine Fragenliste, B stellt sie dem Nutzer, die Antworten fliessen in `SPEC.md`. Ein Subagent chattet nicht selbst mit dem Nutzer | Nach 10 | `docs/SPEC.md` |
 
 - **Fragen an den Nutzer (Interview):** Zielgruppe, wichtigste Schmerzpunkte, Tabuzonen (was nicht geändert werden darf), fachliche Richtigkeit der Lerninhalte, Bedienbarkeit und Barrierefreiheit [Review C, V6; Review B, Punkt 3.7].
@@ -237,7 +238,8 @@ Jede Übergabe wird als **GitHub-Issue** angelegt («Ü3a: Funde Bugs/Architektu
 | Ü2 | B startet #8 | `docs/etappe-2-gegenpruefung-a.md` | Ü1b vorhanden (Startsignal, keine Übergabe) |
 | Ü3a | B → C | `docs/etappe-2-funde-b.md` (#6, #7, #17). **C startet #9 hier**, noch vor Ü5. **Der Nutzer hat das am 9.12.2026 ausdrücklich bestätigt.** #9 ist rein lesend (eigene Agenten-Datei `Read, Grep, Glob`), C schreibt nur `docs/etappe-2-gegenpruefung-b.md` auf dem eigenen Branch `opus-c/etappe-2-review-b`. Funde werden nur in einer Kopie ausserhalb des Repos nachgestellt, von C selbst | B Welle 1 fertig |
 | **Ü3b** | **C → B (neu)** | `docs/etappe-2-gegenpruefung-b.md` (#9) | Ü3a vorhanden |
-| Ü4 | B → Nutzer | `docs/etappe-3-priorisierung.md`, `docs/SPEC.md` | Ü2 und Ü3b vorhanden, Interview abgeschlossen |
+| **Ü3c** | **C → B und A (neu)** | `docs/etappe-2-querschnitt-c.md` (#18) auf Branch `opus-c/etappe-2-querschnitt`. **#18 startet wie #9 vor Ü5 [Nutzer, 9.12.2026]**, ebenfalls rein lesend, C schreibt nur diese Datei. B prüft schwere Funde gegen | Ü1b und Ü3a vorhanden |
+| Ü4 | B → Nutzer | `docs/etappe-3-priorisierung.md`, `docs/SPEC.md` | Ü2, Ü3b und Ü3c vorhanden, Rückfragen beantwortet |
 | Ü5 | Nutzer → C | Freigabe von `SPEC.md` als Kommentar im Issue | Harte Schranke vor Etappe 4 |
 | Ü6 | C → Nutzer | PRs je Arbeitspaket, `docs/etappe-4-abschluss.md` | Tests, Review (A) und Verifikation (B) bestanden, Schlusstest auf `main` |
 
@@ -278,6 +280,7 @@ Jede Übergabe wird als **GitHub-Issue** angelegt («Ü3a: Funde Bugs/Architektu
 | `CLAUDE.md` im Wurzelordner als Verweis | C und B | Übernommen |
 | Globale Symbole der Bibliotheken dokumentieren | B: 4.1 | Etappe 1 |
 | Grundlast von A zählte #14 mit | C: 1 | Abschnitt 4 neu gerechnet |
+| #18: Ü3c, eigener Branch, Start vor Ü5, Gegenprüfung schwerer Funde durch B, `IDEE-` direkt an den Nutzer, Pflichtabschnitte auch bei #8 und #9 | C: Review zu Plan Stand 2218032, Punkte 1 bis 4 | Übernommen. Punkt 2 vom Nutzer am 9.12.2026 entschieden |
 | Auffangkategorie `SONST-`, Ideen `IDEE-`, Pflichtabschnitte, Querschnittsprüfer #18 (C) | Nutzer, 9.12.2026 | Abschnitt 1b, 2, 3, 4, 5. Der Plan suchte vorher nur in festen Kategorien |
 | Arbeitshaltung «Qualität vor Tempo», nicht raten, nichts Glattes als fertig melden, gemeinsam austauschen | Nutzer, 9.12.2026 | Neuer Abschnitt 1b und `ziel/CLAUDE.md` |
 | Interview-Grundstock beantwortet | Nutzer, 9.12.2026 | `docs/antworten-nutzer.md` |
