@@ -291,16 +291,24 @@
   /* TESTBAR-ENDE */
 
   /* ---------- Mermaid laden und zeichnen ---------- */
+  var FEHLT = 'Die Bibliothek für Diagramme aus Text (Datei lib/mermaid.min.js) ist in dieser Ausgabe des Lernwerkzeugs nicht dabei. Darum lassen sich hier keine Diagramme aus Text zeichnen. Diagramme, die schon im Dokument stehen, bleiben als Bild erhalten.';
+  function fehltFehler() { var e = new Error(FEHLT); e.lwFehlt = true; return e; }
+  /* Satz für die Oberfläche: fehlende Bibliothek wörtlich, sonst wie bisher über LW.fehlerText */
+  function satzVon(e, was) { return e && e.lwFehlt ? FEHLT : e && e.lwSatz ? LW.fehlerText(new Error(e.lwSatz), 'Das Diagramm lässt sich so nicht zeichnen') : LW.fehlerText(e, was); }
   var bereit = null, zaehler = 0, kette = Promise.resolve();
   function lade() {
     if (bereit) return bereit;
     if (window.mermaid && typeof window.mermaid.render === 'function') return (bereit = Promise.resolve(window.mermaid));
-    bereit = LW.ladeSkript('lib/mermaid.min.js').then(function () {
+    bereit = LW.ladeSkript('lib/mermaid.min.js').then(null, function (e) {
+      /* BUG-03: Die Datei fehlt (weder eingebettet noch neben der Seite). Klarer Satz statt «keine Verbindung zum Internet» (LW.fehlerText). */
+      try { console.warn('LW Mermaid: lib/mermaid.min.js fehlt', e && e.message); } catch (f) { /* keine Konsole */ }
+      throw fehltFehler();
+    }).then(function () {
       var M = window.mermaid;
       if (!M || typeof M.render !== 'function' || typeof M.initialize !== 'function') throw new Error('Die Bibliothek für Diagramme aus Text ist geladen, aber unbrauchbar.');
       return M;
     });
-    bereit.catch(function () { bereit = null; });
+    bereit.catch(function (e) { if (!(e && e.lwFehlt)) bereit = null; });   // fehlt die Datei, nicht bei jedem Tastendruck neu anfragen
     return bereit;
   }
   function farbenVon(doc) {
@@ -438,7 +446,7 @@
       }, function (e) {
         if (zu || meiner !== lauf) return;
         buehne.textContent = '';
-        stand.textContent = e && e.lwSatz ? LW.fehlerText(new Error(e.lwSatz), 'Das Diagramm lässt sich so nicht zeichnen') : LW.fehlerText(e, 'Die Vorschau lässt sich nicht zeigen');
+        stand.textContent = satzVon(e, 'Die Vorschau lässt sich nicht zeigen');
         var z = e && e.lwZeile ? e.lwZeile : 0, zeile = z ? (text.replace(/\r/g, '').split('\n')[z - 1] || '').trim() : '';
         stelle.textContent = zeile ? 'Zeile ' + z + ':  ' + zeile.slice(0, 160) : '';
         stelle.hidden = !zeile;
@@ -486,7 +494,7 @@
         return true;
       }, function (e) {
         laeuft = false;
-        meldeFehler(e && e.lwSatz ? LW.fehlerText(new Error(e.lwSatz), 'Das Diagramm lässt sich so nicht zeichnen') : LW.fehlerText(e, 'Das Diagramm liess sich nicht ' + (neu ? 'einfügen' : 'ändern')));
+        meldeFehler(satzVon(e, 'Das Diagramm liess sich nicht ' + (neu ? 'einfügen' : 'ändern')));
         return false;
       });
     } });
@@ -494,7 +502,11 @@
       beimSchliessen: function () { zu = true; clearTimeout(timer); } });
     markiere();
     fText.focus();
-    lade().then(function () { if (!zu) zeigeVorschau(); }, function (e) { if (!zu) stand.textContent = LW.fehlerText(e, 'Die Bibliothek für Diagramme aus Text liess sich nicht laden'); });
+    lade().then(function () { if (!zu) zeigeVorschau(); }, function (e) {
+      if (zu) return;
+      stand.textContent = satzVon(e, 'Die Bibliothek für Diagramme aus Text liess sich nicht laden');
+      if (e && e.lwFehlt) { buehne.textContent = ''; inhalt.classList.add('ist-ohne-bibliothek'); }
+    });
     return dlg;
   }
 
