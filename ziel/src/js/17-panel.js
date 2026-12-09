@@ -88,14 +88,14 @@
         el('div', { class: 'lw-feld' }, [el('span', { text: 'Ausrichtung' }), aus])]));
     } else if (f && f.block.typ === 'tabelle') {
       ziel.appendChild(kachel('Tabelle', [
-        el('p', { class: 'lw-text-leise', text: f.block.zeilen.length + ' Zeilen, ' + f.block.spalten.length + ' Spalten. Die Werkzeuge dazu findest du im Menuband im Reiter «Tabellenlayout» oder mit Rechtsklick.' })].concat(
+        el('p', { class: 'lw-text-leise', text: f.block.zeilen.length + ' Zeilen, ' + f.block.spalten.length + ' Spalten. Die Werkzeuge dazu findest du im Menüband im Reiter «Tabellenlayout» oder mit Rechtsklick.' })].concat(
         tabellenFormate(a, f))));
     }
     var gew = LW.objekte ? LW.objekte.gewaehlteRahmen() : [];
     if (gew.length) {
       var o1 = gew[0], odef = LW.rahmentypen[o1.typ], oname = o1.typ === 'text' ? 'Textrahmen' : (odef && odef.name) || 'Objekt';
       var teile = [
-        el('p', { class: 'lw-text-leise', id: 'lw-panel-objekt-lage', text: gew.length > 1 ? 'Ausrichten und Verteilen findest du im Menuband im Reiter «Objekt» oder mit Rechtsklick.' :
+        el('p', { class: 'lw-text-leise', id: 'lw-panel-objekt-lage', text: gew.length > 1 ? 'Ausrichten und Verteilen findest du im Menüband im Reiter «Objekt» oder mit Rechtsklick.' :
           'Von links ' + o1.x + ' mm, von oben ' + o1.y + ' mm, ' + o1.b + ' × ' + o1.h + ' mm' + (+o1.drehung ? ', gedreht um ' + o1.drehung + '°' : '') })];
       if (gew.length === 1 && o1.typ !== 'text') {
         var alt = el('input', { class: 'lw-eingabe', type: 'text', value: o1.alt || '', id: 'lw-panel-objekt-alt', maxlength: '300' });

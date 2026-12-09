@@ -6,8 +6,7 @@
      Ausgefüllt wird in block.wert (Text bei Textfeldern, true bei Ankreuzfeldern; fehlt = leer). Ein Feld ausfüllen ist ein Rückgängig-Schritt.
    Rückgängig hebelt den Schutz nicht aus: Solange das Dokument geschützt ist, lassen sich nur ausgefüllte Felder zurücknehmen.
      Der Schritt «Dokument schützen» lässt sich erst zurücknehmen, wenn der Schutz (mit Kennwort) aufgehoben ist.
-   Sperre: Der Kern kennt den Schutz noch nicht. Solange LW.gesperrt fehlt (siehe docs/PATCH-schutz.md), hängt sich dieses Modul
-     an die öffentlichen Stellen des Kerns (Abschnitt «Brücke»). Ist der Patch im Kern, bleibt die Brücke aus.
+   Sperre: im Kern (00-kern.js, LW.gesperrt; Patch docs/PATCH-schutz.md). Die frühere Brücke für einen Kern ohne LW.gesperrt ist entfernt (A1b, BUG-14).
    Nicht drin: Kennwort im PDF, Verschlüsseln des Dokuments (dafür gibt es die verschlüsselte Projektdatei, 34-fassungen.js),
      Word-Schreibschutz (baut das Paket Exporte aus doc.schutz). */
 (function () {
@@ -92,7 +91,6 @@
         if (kw) d.schutz.kennwort = kw;
       }, { schutz: true, seiten: [] });
       if (!ok) return 'Der Schutz liess sich nicht setzen.';
-      fuell = 0; wieder = 0;
       return true;
     }, function (e) { return LW.fehlerText ? LW.fehlerText(e, 'Der Schutz liess sich nicht setzen') : 'Der Schutz liess sich nicht setzen. Versuche es noch einmal.'; });
   };
@@ -318,7 +316,6 @@
         if (wert === true) g.angekreuzt = true;
       } else if (wert === '' || wert === false) delete g.wert; else g.wert = wert;
     }, { schutz: 'feld', seiten: seitenIds, ohneRendern: true, auchGesperrt: true });
-    if (ok) { fuell += 1; wieder = 0; }
     return ok;
   }
   S.fuelle = function (blockId, wert) { return schreibeFeld(blockId, wert); };
@@ -423,87 +420,9 @@
     e.stopPropagation(); melde();
   }, true);
 
-  /* ---------- Rückgängig im geschützten Dokument ----------
-     Solange geschützt, kommen nur Schritte «Feld ausfüllen» dazu. fuell zählt, wie viele davon oben auf dem Stapel liegen, wieder die zurückgenommenen.
-     Nur diese lassen sich zurücknehmen und wiederholen. So kommt niemand über «Rückgängig» oder «Wiederholen» am Kennwort vorbei. */
-  var fuell = 0, wieder = 0;
-  var SATZ_RUECK = 'Das Dokument ist geschützt. Rückgängig geht erst wieder, wenn du den Schutz aufhebst.';
-  LW.an('doc-geladen', function () { fuell = 0; wieder = 0; });
-
-  /* ---------- Brücke: Sperre über die öffentlichen Stellen des Kerns (nur solange der Kern LW.gesperrt nicht hat) ---------- */
-  S.imKern = typeof LW.gesperrt === 'function';
-  if (!S.imKern) {
-    /* 1. Jede Änderung am Dokument geht durch LW.aendern: geschützt nur mit opt.schutz (dieses Modul). */
-    var aendernKern = LW.aendern;
-    LW.aendern = function (titel, fn, opt) {
-      if (stand() && !(opt && opt.schutz)) {
-        if (!(opt && opt.ausSync)) melde();
-        return false;
-      }
-      return aendernKern.apply(this, arguments);
-    };
-    /* 2. Rückgängig und Wiederholen */
-    var rueckKern = LW.rueckgaengig, vorKern = LW.wiederholen;
-    LW.rueckgaengig = function () {
-      if (stand()) {
-        if (fuell < 1) { ui.toast(SATZ_RUECK, 'hinweis'); return null; }
-        var t = rueckKern.apply(this, arguments);
-        if (typeof t === 'string') { fuell -= 1; wieder += 1; }
-        return t;
-      }
-      var r = rueckKern.apply(this, arguments);
-      if (stand()) { fuell = 0; wieder = 0; }
-      return r;
-    };
-    LW.wiederholen = function () {
-      if (stand()) {
-        if (wieder < 1) { ui.toast(SATZ_RUECK.replace('Rückgängig', 'Wiederholen'), 'hinweis'); return null; }
-        var t = vorKern.apply(this, arguments);
-        if (typeof t === 'string') { wieder -= 1; fuell += 1; }
-        return t;
-      }
-      var r = vorKern.apply(this, arguments);
-      if (stand()) { fuell = 0; wieder = 0; }
-      return r;
-    };
-    /* 3. Befehle: Was im Modus «Lernende» gesperrt ist, ist es auch im geschützten Dokument (AUFBAU 18). */
-    var FREI = { 'schutz.zeigen': 1, 'bearbeiten.rueckgaengig': 1, 'bearbeiten.wiederholen': 1 };
-    var aktivKern = LW.befehlAktiv;
-    LW.befehlAktiv = function (id) {
-      var a = aktivKern.apply(this, arguments);
-      if (a !== true || FREI[id] || !stand() || LW.zustand.modus !== 'bearbeiten') return a;
-      var wieLernende;
-      LW.zustand.modus = 'lernende';
-      try { wieLernende = aktivKern.call(this, id); } finally { LW.zustand.modus = 'bearbeiten'; }
-      return wieLernende === true ? true : grund();
-    };
-    /* 4. Anzeige: Die Seiten werden nicht beschreibbar gezeichnet. */
-    var rendereKern = E.rendereSeite;
-    E.rendereSeite = function (seite, opt) {
-      if (opt && opt.bearbeitbar && stand()) {
-        var o = {}; Object.keys(opt).forEach(function (k) { o[k] = opt[k]; });
-        o.bearbeitbar = false;
-        return rendereKern.call(this, seite, o);
-      }
-      return rendereKern.apply(this, arguments);
-    };
-    var domKern = E.domBefehl;
-    E.domBefehl = function () {
-      if (stand()) { melde(); return false; }
-      return domKern.apply(this, arguments);
-    };
-    /* 5. Objekte: kein Wählen, kein Ziehen. */
-    var grundKern = O.grund;
-    O.grund = function () {
-      var g = grundKern.apply(this, arguments);
-      return g === true && stand() ? grund() : g;
-    };
-    window.addEventListener('mousedown', function (e) {
-      if (!stand() || !e.target || !e.target.closest || !e.target.closest('#lw-seiten')) return;
-      if (e.target.closest('.lw-rahmen.lw-objekt, .lw-griffe, .lw-anfasser')) e.stopPropagation();
-    }, true);
-  }
-  /* Im geschützten Dokument bleibt kein Objekt gewählt (gilt mit und ohne Brücke). */
+  /* Rückgängig im geschützten Dokument und die Sperre (LW.aendern, Befehle, Anzeige, Objekte) stehen im Kern (00-kern.js, LW.gesperrt).
+     Die frühere Brücke für einen Kern ohne LW.gesperrt ist entfernt (A1b, BUG-14): Sie lief nie, weil LW.gesperrt beim Laden schon da ist. */
+  /* Im geschützten Dokument bleibt kein Objekt gewählt. */
   var raeumt = false;
   LW.an('objekt-auswahl', function () {
     if (raeumt || !stand() || !O.gewaehlt().length) return;

@@ -1,7 +1,8 @@
 /* == 19c-bereichssprung.js: Bereichssprung mit F6 wie in Word (B4, Barrierefreiheit). ==
    F6 springt vorwärts, Umschalt+F6 rückwärts durch die sichtbaren Bereiche:
    Kopfleiste (#lw-kopf) → Menüband (#lw-band) → Seitenleiste (#lw-seitenleiste) → Blatt (#lw-seiten) → Kommentare (#lw-kommentare, nur offen)
-   → Bereich rechts (#lw-panel) → Statusleiste (#lw-status) → wieder Kopfleiste.
+   → Bereich rechts (#lw-panel) → Statusleiste (#lw-status) → Meldungen (#lw-toasts, nur wenn eine Meldung mit Knopf da ist) → wieder Kopfleiste.
+   - Meldungen (A1b, SONST-Q32): Esc in der Meldung schliesst sie, der Fokus geht dorthin zurück, wo er vorher war (02-ui.js).
    - Zugeklappte oder versteckte Bereiche (ohne Fläche im Fenster, hidden, inert) und Bereiche ohne Tab-Stopp werden übersprungen.
    - Im Bereich bekommt das erste Tab-Ziel den Fokus (Seitenleiste: die aktuelle Seite, Bereich rechts: der offene Reiter); im Blatt der Text mit der letzten Schreibmarke (sonst der erste Textrahmen).
    - Ein kurzer, feiner Ring zeigt den erreichten Bereich an.
@@ -18,7 +19,8 @@
     { id: 'lw-seiten', blatt: true, inneres: 'lw-buehne' },
     { id: 'lw-kommentare' },
     { id: 'lw-panel', zuerst: '[role="tab"][aria-selected="true"]' },   // der offene Reiter
-    { id: 'lw-status' }
+    { id: 'lw-status' },
+    { id: 'lw-toasts' }   // Meldungen mit Knopf; ohne Knopf hat der Bereich kein Tab-Ziel und wird übersprungen
   ];
   var TABBAR = 'a[href], button, input, select, textarea, [tabindex], [contenteditable="true"]';
 

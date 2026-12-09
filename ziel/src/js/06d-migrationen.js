@@ -161,6 +161,6 @@
           }));
         LW.ui.bericht('Umstellung der Dokumente prüfen', zeilen);
         return r;
-      }, function (e) { LW.ui.toast('Die Prüfung ging nicht: ' + (e && e.message), 'fehler'); return false; });
+      }, function (e) { LW.ui.fehler('Die Prüfung ging nicht', e); return false; });   // A1b (SOLL-08): einfacher Satz über LW.fehlerText, nie e.message
     } });
 })();

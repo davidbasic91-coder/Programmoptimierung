@@ -338,7 +338,7 @@
   /* ---------- Weitere Helfer fuer 14d (marke, befehlVon, aktivVon, grundVon, tippVon, materialSchwebe) ---------- */
   function marke(nr) {
     var echt = !!LW.echt[nr];
-    return el('span', { class: 'lw-marke-stand lw-marke-stand--' + (echt ? 'echt' : 'gespielt'), hidden: true, text: echt ? 'echt' : 'noch gespielt', data: { stand: echt ? 'echt' : 'gespielt' } });
+    return el('span', { class: 'lw-marke-stand lw-marke-stand--' + (echt ? 'echt' : 'gespielt'), hidden: true, text: echt ? 'echt' : 'noch nicht verfügbar', data: { stand: echt ? 'echt' : 'gespielt' } });
   }
   function befehlVon(t) { return t.f ? LW.echt[t.f] : t.b; }
   function aktivVon(id) { return LW.befehlAktiv(id); }

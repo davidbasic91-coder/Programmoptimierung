@@ -28,7 +28,7 @@
     ]);
     var stand = el('td', {}, [echt
       ? el('span', { class: 'lw-marke-stand lw-marke-stand--echt', text: 'echt' })
-      : el('span', { class: 'lw-marke-stand lw-marke-stand--gespielt', text: 'noch gespielt' })]);
+      : el('span', { class: 'lw-marke-stand lw-marke-stand--gespielt', text: 'noch nicht verfügbar' })]);
     return el('tr', { data: { funktion: f.id }, on: { click: function () { LW.auskunft(z); } } }, [
       el('td', { class: 'lw-spalte-id', text: f.id }),
       namenZelle,
@@ -114,7 +114,7 @@
     refs.suche = el('input', { type: 'search', 'aria-label': 'Suchen', placeholder: 'Suchen', value: zust.suche,
       on: { input: aktualisiere } });
     refs.zahl = el('span', { id: 'lw-fn-zahl', class: 'lw-text-leise', 'aria-live': 'polite' });
-    var stände = [['alle', 'Alle'], ['echt', 'echt'], ['gespielt', 'noch gespielt']];
+    var stände = [['alle', 'Alle'], ['echt', 'echt'], ['gespielt', 'noch nicht verfügbar']];
     refs.stand = el('select', { class: 'lw-auswahl', 'aria-label': 'Stand', on: { change: aktualisiere } },
       stände.map(function (x) { return el('option', { value: x[0], text: x[1] }); }));
     refs.stand.value = zust.stand;
