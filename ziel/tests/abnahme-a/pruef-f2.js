@@ -380,7 +380,8 @@ async function mermaidLauf(browser, ziel, opt) {
     // Vorschau abwarten: SVG oder ein Text, der nicht mehr «wird geladen» ist
     const vorschau = await t.warte(() => {
       var v = document.querySelector('.lw-mm-vorschau'), s = document.querySelector('.lw-mm-stand');
-      if (v && v.querySelector('svg')) return { svg: true, stand: s ? s.textContent : '' };
+      var bild = v && v.querySelector('img');   // seit S1 (SEC-07) zeigt die Vorschau ein <img src="data:image/svg+xml…"> statt Inline-SVG
+      if (v && (v.querySelector('svg') || (bild && bild.complete && bild.naturalWidth > 0 && /^data:image\/svg\+xml/.test(bild.src)))) return { svg: true, stand: s ? s.textContent : '' };
       if (s && s.textContent && !/wird geladen|Vorschau wird/.test(s.textContent)) return { svg: false, stand: s.textContent };
       return false;
     }, null, 25000).then(h => h.jsonValue(), () => ({ svg: false, stand: '(keine Antwort der Vorschau)' }));
@@ -398,7 +399,7 @@ async function mermaidLauf(browser, ziel, opt) {
 async function f2_6(browser, ziel) {
   const r = await mermaidLauf(browser, ziel, {});
   const ok = r.vorschau.svg && r.eingefuegt && r.eingefuegt.mermaid >= 1 && r.fehl404.length === 0;
-  return { ok, text: 'Vorschau ' + (r.vorschau.svg ? 'SVG gezeichnet' : 'KEIN SVG («' + String(r.vorschau.stand).slice(0, 110) + '»)') + '; Einfügen ' + (r.eingefuegt ? r.eingefuegt.mermaid + ' Mermaid-Bildblock/-blöcke' : 'nicht möglich') +
+  return { ok, text: 'Vorschau ' + (r.vorschau.svg ? 'Diagramm gezeichnet (SVG oder Bild)' : 'KEIN Diagramm («' + String(r.vorschau.stand).slice(0, 110) + '»)') + '; Einfügen ' + (r.eingefuegt ? r.eingefuegt.mermaid + ' Mermaid-Bildblock/-blöcke' : 'nicht möglich') +
     '; Anfragen mit Fehlerstatus: ' + (r.fehl404.length ? r.fehl404.join(', ') : 'keine') };
 }
 async function z_mm_ohne_lib(browser, ziel) {

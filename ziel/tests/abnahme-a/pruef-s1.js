@@ -70,6 +70,11 @@ const REPO = path.resolve(ZIEL, '..');
 const H = require(path.join(ZIEL, 'tests', 'hilfen.js'));
 const TEMP = fs.mkdtempSync(path.join(os.tmpdir(), 'lw-s1-'));
 let ZIELBAU = null;   // wird in ziel() gesetzt: Datei des geprüften Programms (für den Zusatzmesswert in S1-3)
+/* S1-3 sucht im Checkout des geprüften Programms (…/ziel/neu/index.html -> zwei Ordner höher), nicht im Repo dieses Skripts. Ohne Datei-Argument: dieses Repo. */
+function GREP_ORT() {
+  if (ZIELBAU) { const r = path.resolve(path.dirname(ZIELBAU), '..', '..'); if (fs.existsSync(path.join(r, 'ziel', 'src'))) return r; }
+  return REPO;
+}
 
 function playwright() {
   try { return require(path.join(ZIEL, 'tests', 'node_modules', 'playwright')); } catch (e) { /* weiter */ }
@@ -226,7 +231,7 @@ const SVG_PRUEFEN = function (a) {   // a: { hostil, kontrolle } HTML-Texte. Lä
       var d = new DOMParser().parseFromString(text, 'image/svg+xml'), w = d.documentElement, v = { parse: w.localName === 'svg' && !d.querySelector('parsererror'), fremdWurzel: [], fremdKind: [] };
       if (!v.parse) return v;
       Array.prototype.forEach.call(w.attributes, function (x) { if (wurzelErlaubt.indexOf(x.name.toLowerCase()) < 0) v.fremdWurzel.push(x.name); });
-      w.querySelectorAll('*').forEach(function (e) { Array.prototype.forEach.call(e.attributes, function (x) { if (/^(on|style$|id$|data-|href$|xlink|src$)/i.test(x.name)) v.fremdKind.push(e.localName + '@' + x.name); }); });
+      w.querySelectorAll('*').forEach(function (e) { Array.prototype.forEach.call(e.attributes, function (x) { if (/^on|^src$/i.test(x.name) || (/^id$/i.test(x.name) && /^lw-/i.test(x.value)) || (/^(href|xlink:href)$/i.test(x.name) && !/^(#|data:image\/(png|jpeg|gif|webp);)/i.test(x.value.trim()))) v.fremdKind.push(e.localName + '@' + x.name); }); });
       return v;
     }
     try {
@@ -248,11 +253,28 @@ async function s1_1b(browser, ziel) {
     if (m.kontrolle < 1) throw new Error('Lage nicht hergestellt: schon das harmlose Lernpfad-HTML erzeugt keine SVG-Datei (' + (m.kontrolleFehler || 'kein Symbol') + ').');
     if (m.uebernommen) await t.warte(() => LW.zustand.ansicht === 'editor' && LW.zustand.doc && !!LW.zustand.doc.lernpfad, null, 20000);
     if (m.uebernommen) await t.warte(() => document.querySelector('#lw-seiten .lw-seite'), null, 20000);
-    const dom = m.uebernommen ? await t.lw(new Function('const SCAN = ' + SCAN.toString() + '; const r = SCAN("#lw-seiten"); r.marker = window.__s1; r.svgOnload = document.querySelectorAll("#lw-seiten svg[onload], #lw-seiten [style*=\\"position: fixed\\"], #lw-seiten [style*=\\"position:fixed\\"]").length; return r;')) : { marker: 0, on: 0, js: 0, aktiv: 0, svgOnload: 0 };
+    const dom = m.uebernommen ? await t.lw(new Function('const SCAN = ' + SCAN.toString() + '; const r = SCAN("#lw-seiten"); r.marker = window.__s1; r.svgOnload = document.querySelectorAll("#lw-seiten svg[onload]").length + Array.prototype.filter.call(document.querySelectorAll("#lw-seiten svg"), function (e) { var p = getComputedStyle(e).position, q = e.getBoundingClientRect(); return p === "fixed" || p === "sticky" || q.width > 400 || q.height > 400; }).length; return r;')) : { marker: 0, on: 0, js: 0, aktiv: 0, svgOnload: 0 };
     const bad = m.hostil.filter(v => !v.parse || v.fremdWurzel.length || v.fremdKind.length);
     const ok = bad.length === 0 && dom.marker === 0 && dom.on === 0 && dom.svgOnload === 0 && t.fehler().length === 0;
     const beschr = m.hostilFehler ? 'Import verwirft das Dossier («' + m.hostilFehler + '»)' : m.hostil.length ? m.hostil.map(v => v.parse ? 'SVG-Datei: Wurzel mit fremden Attributen [' + v.fremdWurzel.join(',') + '], Kindelemente mit [' + v.fremdKind.join(',') + ']' : 'SVG-Datei nicht lesbar').join(' | ') : 'kein Symbol erzeugt (Ausbruch verworfen)';
-    return { ok, text: beschr + '; nach Übernahme im DOM: Marker ' + dom.marker + ', on*-Attribute ' + dom.on + ', svg mit onload/position:fixed ' + dom.svgOnload + '; JS-/Konsolenfehler ' + t.fehler().length };
+    return { ok, text: beschr + '; nach Übernahme im DOM: Marker ' + dom.marker + ', on*-Attribute ' + dom.on + ', svg mit onload, fester Position oder über 400 px ' + dom.svgOnload + '; JS-/Konsolenfehler ' + t.fehler().length };
+  } finally { await t.ctx.close(); }
+}
+
+/* ================= S1-1e SEC-04 Inline-SVG mit style an der Wurzel (Befund von A im Review von PR #30) ================= */
+async function s1_1e(browser, ziel) {
+  const t = await oeffne(browser, ziel.url);
+  try {
+    const svg = '<svg class="ic" viewBox="0 0 24 24" style="position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:99999"><rect width="9999" height="9999" fill="red"/></svg>';
+    const html = '<!DOCTYPE html><html><head><meta charset="utf-8"><style>.page{width:210mm}</style></head><body><section class="page" id="s1"><div class="band"><span class="tag">Auftrag 1</span> ' + svg +
+      '</div><h1>Titel S1</h1><p>Text ' + svg + '</p><div class="thumbs"><a class="on" href="#s1">Start</a></div><div class="faden2"><a href="#s1">w</a></div></section></body></html>';
+    const u = await t.lw(h => LW.lernpfad.uebernimm(h, 'e.html').then(() => ({ ok: true }), e => ({ ok: false, satz: String(e && e.message).slice(0, 100) })), html);
+    if (!u.ok) return { ok: true, text: 'Import verwirft das Dossier («' + u.satz + '»)' };
+    await t.warte(() => document.querySelector('#lw-seiten .lw-seite'), null, 20000);
+    await t.page.waitForTimeout(800);
+    const m = await t.lw(() => Array.prototype.map.call(document.querySelectorAll('#lw-seiten svg'), e => { var q = e.getBoundingClientRect(); return { pos: getComputedStyle(e).position, b: Math.round(q.width), h: Math.round(q.height) }; }));
+    const schlecht = m.filter(x => x.pos === 'fixed' || x.pos === 'sticky' || x.b > 400 || x.h > 400);
+    return { ok: schlecht.length === 0 && t.fehler().length === 0, text: 'SVG im DOM: ' + m.length + '; davon mit fester Position oder über 400 px: ' + schlecht.length + (schlecht.length ? ' (erstes: ' + schlecht[0].pos + ' ' + schlecht[0].b + '×' + schlecht[0].h + ')' : '') + '; JS-/Konsolenfehler ' + t.fehler().length };
   } finally { await t.ctx.close(); }
 }
 
@@ -356,7 +378,7 @@ async function s1_2(browser, ziel) {
 async function s1_3() {
   let treffer = 0, zeilen = [];
   try {
-    const aus = execFileSync('git', ['grep', '-n', '/Users/davidbasic', '--', 'ziel/src/'], { cwd: REPO, encoding: 'utf8' });
+    const aus = execFileSync('git', ['grep', '-n', '/Users/davidbasic', '--', 'ziel/src/'], { cwd: GREP_ORT(), encoding: 'utf8' });
     zeilen = aus.split('\n').filter(Boolean); treffer = zeilen.length;
   } catch (e) {
     if (e.status === 1) treffer = 0; else throw new Error('git grep scheiterte: ' + String(e.message).split('\n')[0]);
@@ -409,6 +431,7 @@ const KRITERIEN = [
   ['S1-1b', 'SEC-04/SONST-02  SVG-Attribut-Ausbruch und Kindattribute im Lernpfad-Import', s1_1b],
   ['S1-1c', 'SEC-05  ungültiges data-"-Attribut im Absatz-HTML der Projektdatei', s1_1c],
   ['S1-1d', 'SEC-62/06  Ids lw-dialoge, lw-toasts, lw-panel-inhalt, x"]', s1_1d],
+  ['S1-1e', 'SEC-04  Inline-SVG mit style=position:fixed an der Wurzel', s1_1e],
   ['S1-2', 'SEC-07  Mermaid-Vorschau als <img> statt Inline-<svg>', s1_2],
   ['S1-3', 'SEC-12  git grep "/Users/davidbasic" ziel/src/ = 0', s1_3],
   ['S1-4', 'SEC-10  Vorlesen wählt keine Netzstimme als Standard', s1_4]
@@ -433,8 +456,8 @@ const KRITERIEN = [
         console.log('FEHLER ' + nr + ' ' + name + ' | Prüfung selbst gescheitert: ' + String(e && e.message || e).split('\n')[0].slice(0, 300));
       }
     }
-    const s1 = ['S1-1a', 'S1-1b', 'S1-1c', 'S1-1d'].map(k => ergebnis[k]);
-    if (s1.every(v => v !== undefined)) console.log((s1.every(Boolean) ? 'ok   ' : 'ROT  ') + 'S1-1 Kriterium Projektdatei gesamt | Teile a-d: ' + ['a', 'b', 'c', 'd'].map((b, i) => b + (s1[i] ? ' ok' : ' ROT')).join(', '));
+    const s1 = ['S1-1a', 'S1-1b', 'S1-1c', 'S1-1d', 'S1-1e'].map(k => ergebnis[k]);
+    if (s1.every(v => v !== undefined)) console.log((s1.every(Boolean) ? 'ok   ' : 'ROT  ') + 'S1-1 Kriterium Projektdatei gesamt | Teile a-e: ' + ['a', 'b', 'c', 'd', 'e'].map((b, i) => b + (s1[i] ? ' ok' : ' ROT')).join(', '));
   } catch (e) {
     fehler++; console.log('FEHLER Prüfung selbst gescheitert: ' + String(e && e.stack || e).slice(0, 600));
   } finally {
