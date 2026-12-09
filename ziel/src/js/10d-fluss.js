@@ -265,7 +265,7 @@
     liste.forEach(function (x) {
       var rEl = rahmenEl(LW.editor.seiteEl(x.seite.id), x.rahmen.id);
       if (!rEl) return;
-      Array.prototype.forEach.call(rEl.querySelectorAll(':scope > .lw-fortsetzung'), function (k) { k.remove(); });
+      Array.prototype.forEach.call(rEl.querySelectorAll(':scope > .lw-fortsetzung'), function (k) { k.remove(); vergiss(); });
       Array.prototype.forEach.call(rEl.querySelectorAll(':scope > .lw-geteilt'), function (k) { k.classList.remove('lw-geteilt'); k.style.height = ''; k.style.overflow = ''; });
       var t = teile[x.rahmen.id];
       if (!t) return;
@@ -283,6 +283,7 @@
         e.style.clipPath = 'inset(' + t.vorlauf.versatz + 'px 0 0 0)';
         if (t.klemme) { e.style.height = t.klemme + 'px'; e.style.overflow = 'hidden'; }
         rEl.insertBefore(e, LW.umfluss ? LW.umfluss.hinter(rEl) : rEl.firstChild);   // K-07: hinter den Umfluss-Platzhaltern
+        vergiss();
       }
     });
     if (merk && merk.z >= 0) {
@@ -291,6 +292,8 @@
     }
     schreibmarkeSichtbar();
   }
+  /* P1: Fortsetzungen tragen data-block. Kommen oder gehen sie, gilt die gemerkte Auswahl des Editors (E.auswahl) nicht mehr. */
+  function vergiss() { if (LW.editor.auswahlVergessen) LW.editor.auswahlVergessen(); }
   /* Steht die Schreibmarke im verdeckten Teil eines geteilten Absatzes, kommt sie an dieselbe Textstelle im sichtbaren Teil */
   function zeichenVor(p, knoten, off) { var r = document.createRange(); r.selectNodeContents(p); try { r.setEnd(knoten, off); } catch (e) { return -1; } return r.toString().length; }
   function setzeZeichen(p, n) {
@@ -327,6 +330,7 @@
       var rEl = p && p.closest && p.closest('#lw-seiten .lw-rahmen'); if (!rEl) return;
       var fs = rEl.querySelectorAll(':scope > .lw-fortsetzung'); if (!fs.length) return;
       var f = fs[0], id = f.getAttribute('data-block');
+      vergiss();
       for (var i = 1; i < fs.length; i++) { fs[i].classList.remove('lw-fortsetzung'); fs[i].removeAttribute('data-block'); fs[i].style.marginTop = ''; fs[i].style.clipPath = ''; fs[i].style.height = ''; fs[i].style.overflow = ''; }
       var o = document.querySelector('#lw-seiten .lw-geteilt[data-block="' + id + '"]');
       if (!o || o.innerHTML === f.innerHTML) return;

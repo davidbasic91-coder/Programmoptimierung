@@ -670,7 +670,7 @@
     doc.geaendert = LW.jetzt();
     var zeichnen = geaendert.slice();   // Seiten mit Rahmen einer geänderten Story neu zeichnen
     if (stGeaendert.length && LW.story) LW.story.seitenVon(doc, stGeaendert).forEach(function (id) { if (zeichnen.indexOf(id) < 0) zeichnen.push(id); });
-    LW.melde('doc-geaendert', { seitenIds: zeichnen, kopf: kopfAnders, titel: titel, ohneRendern: !!opt.ohneRendern, seitenGeaendert: geaendert, storiesGeaendert: stGeaendert });
+    LW.melde('doc-geaendert', { seitenIds: zeichnen, kopf: kopfAnders, titel: titel, ohneRendern: !!opt.ohneRendern, tippen: !!opt.tippen, seitenGeaendert: geaendert, storiesGeaendert: stGeaendert });
     meldeVerlauf();
     return true;
   };
