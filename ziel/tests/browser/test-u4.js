@@ -344,6 +344,29 @@ H.fuehreAus(async t => {
     K('Auswahl (Kopieren): Lern-Text der Auswahl ist da', !!a3 && /Lerntext vorne/.test(a3.text) && /Danach kommt Lernstoff/.test(a3.text), a3);
     await t.lw(() => window.getSelection().removeAllRanges());
   });
+  /* Korrektur 2 (Entscheid des Auftraggebers): Die Markierung geht auf dem Mausweg mit (markieren, ins Feld klicken, tippen, auf «Senden …» klicken)
+     und verfällt, wenn man danach ins Dokument klickt */
+  async function mausweg(markiereId, klickDanachId) {
+    await p.locator('#lw-seiten [data-block="' + markiereId + '"]').click({ clickCount: 3 });
+    if (klickDanachId) await p.locator('#lw-seiten [data-block="' + klickDanachId + '"]').click();
+    await p.locator('#lw-panel-inhalt [data-hilfe="auftrag-feld"]').click();
+    await p.keyboard.press('Control+A');
+    await p.keyboard.type('Kürze das');
+    await p.locator('#lw-panel-inhalt [data-hilfe="auftrag-senden"]').click();
+    await t.warte(() => document.querySelector('[role=dialog] [data-hilfe="gesendet"]'), null, 5000);
+    const d = await t.lw(() => ({ text: document.querySelector('[role=dialog] [data-hilfe="gesendet"]').textContent, ganz: document.querySelector('[role=dialog] [data-hilfe="auftrag"]').textContent }));
+    await schliesseDialoge();
+    return d;
+  }
+  await schritt('Auswahl auf dem Mausweg', async () => {
+    await neuZeichnen();
+    const d1 = await mausweg('b_m3'), a1 = auswahlTeil(d1.ganz);
+    K('Mausweg: Markierung geht als AUSWAHL mit (gezeigt und ganze Anfrage)', !!a1 && /Danach kommt Lernstoff/.test(a1.text) && /AUSWAHL[^\n]*\n[^\n]*Danach kommt Lernstoff/.test(d1.text), a1);
+    const d2 = await mausweg('b_m1'), a2 = auswahlTeil(d2.ganz);
+    K('Mausweg: Markierung mit Textstelle «lehr» geht ohne sie mit', !!a2 && /Lerntext vorne/.test(a2.text) && (d2.text + d2.ganz).indexOf('LEHRMARKER') < 0, a2);
+    const d3 = await mausweg('b_m3', 'b_m1');
+    K('Mausweg: alte Markierung verfällt nach einem Klick ins Dokument ohne Markierung', !/AUSWAHL/.test(d3.ganz) && !/AUSWAHL/.test(d3.text), auswahlTeil(d3.ganz));
+  });
 
   /* --- Text über 12 000 Zeichen --- */
   await schritt('Zu lang', async () => {

@@ -518,6 +518,26 @@
      Derselbe geprüfte Weg wie «von Hand»: K.anfrage (Standard «Lernende») -> H.senden (zeigt den Text, erst der Klick sendet)
      -> K.lies -> zeigeVorschlaege (jede Änderung einzeln, je Übernahme ein Rückgängig-Schritt). */
   var entwurf = '', handOffen = false;   // Feld und Abschnitt «Von Hand» überstehen das Neuzeichnen des Reiters
+  /* Markierung für den freien Auftrag auf dem Mausweg (Korrektur 2, Entscheid des Auftraggebers): Ein Mausklick ausserhalb des Bands lässt den
+     Editor die gemerkte Markierung vergessen (10-editor.js, mousedown), schon der Klick ins Feld «Auftrag an Claude». pointerdown kommt vor
+     mousedown: Beim Druck in den Auftragsteil (Feld, Vorlage, Knopf) wird die Markierung darum hier festgehalten, solange es sie noch gibt
+     (eine leere überschreibt eine gemerkte nicht). Sie verfällt bei einem Druck ins Dokument, bei einer neuen Auswahl im Dokument (auch mit
+     der Tastatur) und beim Laden eines Dokuments. Sie läuft wie jede Auswahl durch K.anfrage, also durch die Sicht «Lernende». */
+  var auswahlGemerkt = null;
+  function imDokument(n) { var s = document.getElementById('lw-seiten'); return !!(s && n && s.contains(n.nodeType === 1 ? n : n.parentNode)); }
+  window.addEventListener('pointerdown', function (e) {
+    var z = e.target && e.target.closest ? e.target : null;
+    if (z && z.closest('.lw-hilfe-p-auftrag')) {
+      var a = auswahlFuerClaude();
+      if (String(a.text || '').trim()) auswahlGemerkt = a;
+    } else if (z && imDokument(z)) auswahlGemerkt = null;
+  }, true);
+  document.addEventListener('selectionchange', function () {
+    if (!auswahlGemerkt) return;
+    var sel = window.getSelection();
+    if (sel && sel.rangeCount && imDokument(sel.getRangeAt(0).startContainer)) auswahlGemerkt = null;
+  });
+  LW.an('doc-geladen', function () { auswahlGemerkt = null; });
   function grundAuftrag() {
     if (!LW.zustand.doc) return 'Öffne zuerst ein Dokument.';
     return H.grund();
@@ -528,7 +548,8 @@
     text = String(text == null ? '' : text).trim();
     if (!text) { ui.toast('Schreib zuerst in das Feld «Auftrag an Claude», was Claude tun soll.', 'hinweis'); return; }
     E.syncAusDom();
-    var anf = K.anfrage(LW.zustand.doc, { auswahl: auswahlFuerClaude(), aufgabe: text });
+    var jetzt = auswahlFuerClaude();
+    var anf = K.anfrage(LW.zustand.doc, { auswahl: String(jetzt.text || '').trim() || !auswahlGemerkt ? jetzt : auswahlGemerkt, aufgabe: text });
     H.senden({ titel: 'Auftrag an Claude', wozu: 'deinen Auftrag ausführt und Änderungen vorschlägt', text: anf.text, auftrag: anf.ganz, json: true }).then(function (r) {
       var erg = K.lies(r.text);
       if (!erg) { ui.toast('Die Antwort von Claude war keine Liste mit Änderungen. Das Dokument ist unverändert. Versuch es noch einmal oder schreib den Auftrag genauer.', 'hinweis'); return; }
