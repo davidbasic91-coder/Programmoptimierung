@@ -11,6 +11,8 @@ const anzahl = t => t.lw(async () => (await LW.ablage.liste()).length);
 
 /* Datei über den Dateiwähler übergeben; wartet auf den Dialog oder auf die Meldung «frei übernommen». Rückgabe: 'dialog' | 'meldung' */
 async function importiere(t) {
+  if (await t.lw(() => !!document.querySelector('[role=dialog]'))) await t.page.keyboard.press('Escape');   // Bericht der letzten Übernahme schliessen
+  await t.warte(() => !document.querySelector('[role=dialog]'), null, 10000);   // ein eben geschlossener Dialog blendet noch aus
   await t.lw(() => { document.querySelectorAll('.lw-toast').forEach(x => x.remove()); window.__dlg = 0;
     if (!window.__obs) { window.__obs = new MutationObserver(() => { if (document.querySelector('[role=dialog]')) window.__dlg++; }); window.__obs.observe(document.body, { childList: true, subtree: true }); } });
   await H.dateiUebergeben(t, 'import.html', PROBE);
@@ -41,13 +43,13 @@ H.fuehreAus(async t => {
   // 2) Mit LW.lpFrei: ein Klick, kein Dialog, direkt «Frei gestalten»
   n0 = await anzahl(t);
   w = await importiere(t);
-  t.bekannt('UX-01', 'Mit LW.lpFrei: kein Zwischendialog, Dossier wird direkt frei übernommen', w === 'meldung', w);
+  t.pruefe('Mit LW.lpFrei: kein Zwischendialog, Dossier wird direkt frei übernommen', w === 'meldung', w);
   if (w === 'dialog') { await t.page.getByRole('button', { name: 'Frei gestalten' }).click(); await t.warte(() => [...document.querySelectorAll('.lw-toast')].some(x => /frei übernommen/.test(x.innerText)), null, 30000); }
-  t.bekannt('UX-01', 'Mit LW.lpFrei: während der Übernahme erschien nie ein Dialog', (await t.lw(() => window.__dlg)) === 0);
+  t.pruefe('Mit LW.lpFrei: während der Übernahme erschien nie ein Dialog', (await t.lw(() => window.__dlg)) === 0);
   const frei = await t.lw(() => ({ id: LW.zustand.doc.id, rahmen: LW.zustand.doc.seiten.map(s => s.rahmen.length), lp: !!LW.zustand.doc.lernpfad }));
   t.pruefe('Frei übernommen: ein Dokument mehr, jedes Element ein Rahmen (mehr als ein Rahmen je Seite, kein Lernpfad-Dokument)', (await anzahl(t)) === n0 + 1 && frei.rahmen.length === 2 && frei.rahmen.every(r => r > 1) && !frei.lp, frei);
   const knoepfe = await t.lw(() => [...document.querySelectorAll('#lw-toasts .lw-toast button')].map(b => b.innerText.trim()).filter(Boolean));
-  t.bekannt('UX-01', 'Meldung nach der Übernahme hat den Knopf «Anders übernehmen …»', knoepfe.includes('Anders übernehmen …'), knoepfe);
+  t.pruefe('Meldung nach der Übernahme hat den Knopf «Anders übernehmen …»', knoepfe.includes('Anders übernehmen …'), knoepfe);
   t.pruefe('Meldung hat weiterhin «Bericht zeigen»', knoepfe.includes('Bericht zeigen'), knoepfe);
 
   // 3) «Anders übernehmen …»: Abbrechen, dann jeder der drei Wege; das Frei-Dokument bleibt bestehen
@@ -66,7 +68,7 @@ H.fuehreAus(async t => {
     await importiere(t);
     const freiId = await t.lw(() => LW.zustand.doc.id);
     const da = (await t.lw(() => [...document.querySelectorAll('#lw-toasts .lw-toast button')].map(b => b.innerText.trim()))).includes('Anders übernehmen …');
-    if (!t.bekannt('UX-01', 'Anders (' + weg + '): Knopf «Anders übernehmen …» da', da)) continue;
+    if (!t.pruefe('Anders (' + weg + '): Knopf «Anders übernehmen …» da', da)) continue;
     await t.page.getByRole('button', { name: 'Anders übernehmen …' }).click();
     await t.warte(() => document.querySelector('[role=dialog]'), null, 10000);
     await t.page.getByRole('button', { name: knopf }).click();
