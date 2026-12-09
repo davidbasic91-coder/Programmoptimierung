@@ -117,11 +117,12 @@ function beobachter() {
   async function speichern(page, ms) {
     const vorher = (page.__downloads || []).length;
     await page.evaluate(() => { LW.fuehreAus('projekt.speichern'); });
-    const t0 = Date.now();
+    const t0 = Date.now(), n0 = await page.evaluate(() => window.__meldungen.length);
     /* Warten auf einen Zustand: Download da, oder kein Fortschritt mehr und eine Meldung/ein Dialog sichtbar. Der Takt ist das Download-Ereignis mit kurzer Frist. */
     while ((page.__downloads || []).length === vorher && Date.now() - t0 < (ms || 60000)) {
-      const ruhig = await page.evaluate(() => !document.querySelector('.lw-toast--laeuft') && !!document.querySelector('.lw-toast--fehler, .lw-toast--hinweis, [role=dialog], [role=alert]'));
-      if (ruhig) break;
+      /* ruhig: seit dem Start kam eine neue Meldung, und es läuft kein Fortschritt mehr (z. B. Fehler, Warnung, Dialog) */
+      const ruhig = await page.evaluate(n => window.__meldungen.length > n && !document.querySelector('.lw-toast--laeuft'), n0);
+      if (ruhig) { await page.waitForEvent('download', { timeout: 3000 }).catch(() => {}); break; }
       await page.waitForEvent('download', { timeout: 500 }).catch(() => {});
     }
     const dl = (page.__downloads || [])[vorher];
@@ -216,9 +217,9 @@ function beobachter() {
       + '<section class="page"><h1>' + MARKE + '</h1><p>Seite eins</p></section><section class="page"><p>Seite zwei</p></section>'
       + '<script>window.__k2skript=1</script></body></html>';
     const A = await neueSeite('K2-2/A');
-    const art = await A.page.evaluate(async (h) => { await LW.htmlDossier.ausText(h, 'k2-original.html'); return LW.zustand.doc && LW.zustand.doc.art; }, html);
-    if (art !== 'htmldossier') throw new Error('Testlage nicht hergestellt: Dokumentart ' + art);
-    await warte(A.page, () => LW.zustand.ansicht === 'editor' && !!document.querySelector('iframe'));
+    await A.page.evaluate(h => { LW.htmlDossier.ausText(h, 'k2-original.html'); }, html);
+    await warte(A.page, () => LW.zustand.doc && LW.zustand.doc.art === 'htmldossier' && LW.zustand.ansicht === 'editor', null, 30000);
+    await warte(A.page, () => !!document.querySelector('iframe'), null, 30000);
     const datei = await speichern(A.page, 30000);
     if (!datei) return { ok: false, wert: 'Speichern erzeugte keine Datei; Meldungen: ' + JSON.stringify((await meldungen(A.page)).slice(-3)) };
     const roh = JSON.parse(fs.readFileSync(datei.pfad, 'utf8'));
