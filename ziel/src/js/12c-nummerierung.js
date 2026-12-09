@@ -139,6 +139,7 @@
   function abgespalteneNeuMarken() {
     var wurzel = alleSeiten(), doc = LW.zustand && LW.zustand.doc;
     if (!wurzel || !doc || !doc.nummerierungen) return;
+    merkeNeuJetzt();
     var weg = [], seiten = [];
     Array.prototype.forEach.call(wurzel.querySelectorAll('p.lw-b[data-neu]'), function (p) {
       var id = p.getAttribute('data-block'), f = id && LW.block(id);
@@ -150,7 +151,22 @@
       weg.forEach(function (id) { var f = LW.block(id); if (f && f.block.liste) delete f.block.liste.neu; });
     }, { seiten: seiten, anhaengen: true, ausSync: true, ohneRendern: true, auchGesperrt: true });
   }
+  /* P1 (PERF-11): Bisher lief merkeNeu für jede gezeichnete Seite über alle Seiten (Neuzeichnen aller Seiten: Seiten²). Jetzt merkt sich
+     das Zeichnen einer Seite nur, dass neu gezählt werden muss; gezählt wird einmal am Ende des Ablaufs (Mikroaufgabe) oder sofort, bevor
+     neuBekannt gelesen wird. Das Dokument ist dabei dasselbe wie beim Zeichnen (dazwischen liest niemand das DOM ins Modell).
+     Ohne Nummerierungen im Dokument (d.nummerierungen) wird neuBekannt nie gebraucht: dann nichts tun. */
+  var neuPlan = null;
+  function planeMerkeNeu(doc) {
+    var schon = !!neuPlan;
+    neuPlan = doc;
+    if (!schon) Promise.resolve().then(merkeNeuJetzt);
+  }
+  function merkeNeuJetzt() {
+    if (!neuPlan) return;
+    try { merkeNeu(neuPlan); } catch (e) { console.error('LW Nummerierung', e); }
+  }
   function merkeNeu(doc) {
+    neuPlan = null;
     neuBekannt = {};
     (doc.seiten || []).forEach(function (s) { (s.rahmen || []).forEach(function (r) { LW.rahmenBloecke(r, doc).forEach(function (b) { if (b && b.liste && b.liste.neu === true) neuBekannt[b.id] = 1; }); }); });
   }
@@ -161,7 +177,7 @@
     var seiteVor = E.rendereSeite;
     if (typeof seiteVor === 'function') E.rendereSeite = function (seite, opt) {
       var s = seiteVor.apply(this, arguments);
-      try { var d = (opt && opt.doc) || LW.zustand.doc; LW.nummerierungDom(s, d); if (d) merkeNeu(d); } catch (e) { console.error('LW Nummerierung', e); }
+      try { var d = (opt && opt.doc) || LW.zustand.doc; if (d && d.nummerierungen) { LW.nummerierungDom(s, d); planeMerkeNeu(d); } } catch (e) { console.error('LW Nummerierung', e); }
       return s;
     };
     var blockVor = E.zeichneBlock;
