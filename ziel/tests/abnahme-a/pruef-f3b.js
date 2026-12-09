@@ -38,12 +38,12 @@
 //  F3b-12  Wächter «Bearbeitbar übernehmen» (LW.lernpfad.uebernimm): Lösungsseite fehlt im Vorgabe-PDF und in der Ansicht «Lernende», steht bei Wahl «Lehrperson» im PDF.
 //          (Entspricht F3-2f in pruef-f3.js, aber mit dem Probe-HTML; F3-2f selbst wird hier nicht ausgeführt.)
 //  F3b-13  Wächter, Probe OHNE Lösungsseite: Frei: PDF hat 2 Seiten (= Seiten des Dokuments) mit beiden Markern; Original: die HTML-Datei ist Zeichen für Zeichen doc.html,
-//          2 section.page, und es kommt kein Hinweis auf Lösungsseiten.
+//          2 section.page, und es kommt kein Hinweis auf Lösungsseiten; Frei: auch der Bericht der Übernahme hat keine Zeile mit «Lösungsseite»/«Nur Lehrperson» (SPEC: keiner der beiden Sätze).
 //  F3b-14  Massstab 1 (0 pageerror) steht als Zeile F3b-JS am Ende. pruefen.sh, tests/alle.sh und die Seitengrösse (+2 %) gehören nicht hierher (siehe Grenzen).
-//  F3b-Z4  Ziel 4: Schalter an (exportFassung wird 'lehr' oder 'alle'), Dossier schliessen: Wahl fällt auf 'lern' zurück; beim erneuten Öffnen steht der Schalter auf «aus».
+//  F3b-Z4  Ziel 4: Schalter an (exportFassung wird 'lehr' oder 'alle'), Dossier schliessen: Wahl fällt auf 'lern' zurück; beim erneuten Öffnen steht der Schalter auf «aus», und «Als HTML speichern» gibt wieder die Datei ohne LOESUNGMARKER ab (mit AUFTRAGMARKER).
 //  F3b-Z8a Ziel 8, Frei (und Bausteine): Der Bericht der Übernahme nennt die weggelassenen/markierten Lösungsseiten mit Zahl (Probe VOLL: 4) und «Nur Lehrperson».
 //  F3b-Z8b Ziel 8, Original: Nach «Als HTML speichern» nennt eine Meldung die Zahl der nicht enthaltenen Lösungsseiten («n Lösungsseiten sind nicht in der Datei. Mit
-//          Lösungsseiten: Schalter im Kopf.»), geprüft mit BASIS (n = 1) und VOLL (n = 4); Meldung ohne Lösungsseite: keine.
+//          Lösungsseiten: Schalter im Kopf.»), geprüft mit BASIS (n = 1) und VOLL (n = 4); die Meldung muss Zahl, «nicht in der Datei» UND den Schalter nennen; Meldung ohne Lösungsseite: keine.
 //  F3b-Z3  Erkennung an der Seitenbeschriftung: Die Seite mit nur .page-label «Lösung · Anhang» (ANHANGMARKER, kein Band) gilt als Lösungsseite (Frei: 'lehr'; Original: nicht in der Datei;
 //          Frei-PDF in der Vorgabe ohne ANHANGMARKER).
 //  F3b-Zg  Gegenprobe (Wächter, heute grün erwartet): Band «AUFTRAG 2 · Lösungsweg» mit «Lösungsweg» im Fliesstext bleibt erhalten (Frei: keine Marke; Original: Seite in der Datei).
@@ -312,8 +312,8 @@ function freiVoll(browser) {
 }
 function freiOhne(browser) {
   return mit(browser, 'Frei OHNE', async t => {
-    await freiLage(t, PROBE.ohne, 'probe-f3b-ohne.html');
-    const o = {};
+    const l = await freiLage(t, PROBE.ohne, 'probe-f3b-ohne.html');
+    const o = { zeilen: l.zeilen };
     o.seiten = await t.lw(SEITEN_MARKEN, M);
     await t.lw(() => { delete LW.zustand.exportFassung; });
     o.pdf = await exportiere(t, 'export.pdf', 'pdf');
@@ -416,6 +416,7 @@ function origBasis(browser) {
       await t.warte(RAHMEN_BEREIT, null, 30000);
       o.nachOeffnen = await t.page.evaluate(SCHALTER_INFO);
       o.nachOeffnenWahl = await t.lw(() => ({ wahl: LW.zustand.exportFassung === undefined ? 'nicht gesetzt' : LW.zustand.exportFassung, auswahl: LW.fassung && LW.fassung.auswahl ? LW.fassung.auswahl() : null }));
+      o.nachOeffnenHtml = await htmlSpeichern(t);   // Ziel 4: «Als HTML speichern» gibt nach dem Wiederöffnen wieder die Datei ohne Lösung ab
     }
     return o;
   });
@@ -586,11 +587,12 @@ async function f3b_12() {
 async function f3b_13() {
   const f = await M_.freiOhne(), o = await M_.origOhne();
   const p = f.pdf;
-  const freiOk = !p.keine && p.seiten === f.seiten.length && p.marken.A && p.marken.A2 && f.seiten.every(s => !s.fassung);
+  const freiBericht = f.zeilen.filter(z => /Lösungsseite|Nur Lehrperson/.test(z));   // Satz des Berichts der Übernahme (SPEC Ziel 8): darf ohne Lösungsseite nicht erscheinen
+  const freiOk = !p.keine && p.seiten === f.seiten.length && p.marken.A && p.marken.A2 && f.seiten.every(s => !s.fassung) && freiBericht.length === 0;
   const v = o.vorgabe;
   if (v.keine) return { ok: false, text: 'Original: ' + v.keine };
   const origOk = v.text === o.html0 && v.sections === 2 && !/Lösungsseite/.test(v.toast);
-  return { ok: freiOk && origOk, text: 'Frei: ' + f.seiten.length + ' Seiten im Dokument, ' + (p.keine ? 'PDF: ' + p.keine : 'PDF ' + p.seiten + ' S., ' + kurzM(p.marken, ['A', 'A2'])) + ', Seiten mit Fassung ' + f.seiten.filter(s => s.fassung).length + '; Original: Datei ' + (v.text === o.html0 ? 'gleich doc.html' : 'WEICHT von doc.html AB') + ', ' + v.sections + ' section.page, Hinweis auf Lösungsseiten ' + (/Lösungsseite/.test(v.toast) ? 'JA' : 'nein') };
+  return { ok: freiOk && origOk, text: 'Frei: ' + f.seiten.length + ' Seiten im Dokument, ' + (p.keine ? 'PDF: ' + p.keine : 'PDF ' + p.seiten + ' S., ' + kurzM(p.marken, ['A', 'A2'])) + ', Seiten mit Fassung ' + f.seiten.filter(s => s.fassung).length + ', Bericht der Übernahme (' + f.zeilen.length + ' Zeilen) mit Lösungsseiten-Satz ' + (freiBericht.length ? 'JA («' + freiBericht.join(' / ').slice(0, 100) + '»)' : 'nein') + '; Original: Datei ' + (v.text === o.html0 ? 'gleich doc.html' : 'WEICHT von doc.html AB') + ', ' + v.sections + ' section.page, Hinweis auf Lösungsseiten ' + (/Lösungsseite/.test(v.toast) ? 'JA' : 'nein') };
 }
 async function f3b_Z4() {
   const o = await M_.origBasis();
@@ -598,8 +600,9 @@ async function f3b_Z4() {
   const zu = o.nachSchliessen, auf = o.nachOeffnen;
   const wasAn = o.nachKlick.wahl === 'lehr' || o.nachKlick.wahl === 'alle';
   if (!wasAn) return { ok: false, text: 'Der Schalter setzt die Wahl nicht (nach Klick exportFassung «' + o.nachKlick.wahl + '», auswahl «' + o.nachKlick.auswahl + '»)' };
-  const ok = zu.wahl !== 'lehr' && zu.wahl !== 'alle' && zu.auswahl === 'lern' && auf.n === 1 && auf.an === false;
-  return { ok, text: 'Schalter an → exportFassung «' + o.nachKlick.wahl + '»; nach Schliessen «' + zu.wahl + '» (auswahl ' + zu.auswahl + '); nach erneutem Öffnen Schalter ' + auf.n + ' Stück, ' + (auf.an ? 'AN' : 'aus') + ', auswahl ' + o.nachOeffnenWahl.auswahl };
+  const h = o.nachOeffnenHtml, hOk = !!h && !h.keine && h.marken.A && !h.marken.L;
+  const ok = zu.wahl !== 'lehr' && zu.wahl !== 'alle' && zu.auswahl === 'lern' && auf.n === 1 && auf.an === false && hOk;
+  return { ok, text: 'Schalter an → exportFassung «' + o.nachKlick.wahl + '»; nach Schliessen «' + zu.wahl + '» (auswahl ' + zu.auswahl + '); nach erneutem Öffnen Schalter ' + auf.n + ' Stück, ' + (auf.an ? 'AN' : 'aus') + ', auswahl ' + o.nachOeffnenWahl.auswahl + '; «Als HTML speichern» danach: ' + (h && !h.keine ? kurzM(h.marken, ['A', 'L']) + ' (erwartet Auftrag da, Lösung fehlt)' : 'KEINE DATEI' + (h && h.keine ? ' (' + h.keine + ')' : '')) };
 }
 async function f3b_Z8a() {
   const f = await M_.freiVoll(), b = await M_.bausteine();
@@ -615,8 +618,8 @@ async function f3b_Z8b() {
   const meldung = x => { const m = /(\d+)\s+Lösungsseite/.exec(x.toast || ''); return { n: m ? +m[1] : null, nicht: /nicht in der Datei/.test(x.toast || ''), schalter: /Schalter/.test(x.toast || '') }; };
   if (b.vorgabe.keine || v.vorgabe.keine) return { ok: false, text: 'keine Datei: ' + (b.vorgabe.keine || v.vorgabe.keine) };
   const mb = meldung(b.vorgabe), mv = meldung(v.vorgabe);
-  const ok = mb.n === 1 && mb.nicht && mv.n === LOESUNGSSEITEN_VOLL && mv.nicht;
-  return { ok, text: 'BASIS: Meldung ' + (mb.n != null ? mb.n + ' Lösungsseite(n), «nicht in der Datei» ' + mb.nicht + ', Hinweis auf Schalter ' + mb.schalter : 'ohne Lösungsseiten-Satz') + ' (erwartet 1); VOLL: ' + (mv.n != null ? mv.n + ' Lösungsseite(n)' : 'ohne Lösungsseiten-Satz') + ' (erwartet ' + LOESUNGSSEITEN_VOLL + '); Toast BASIS «' + String(b.vorgabe.toast).slice(0, 110) + '»' };
+  const ok = mb.n === 1 && mb.nicht && mb.schalter && mv.n === LOESUNGSSEITEN_VOLL && mv.nicht && mv.schalter;
+  return { ok, text: 'BASIS: Meldung ' + (mb.n != null ? mb.n + ' Lösungsseite(n), «nicht in der Datei» ' + mb.nicht + ', Hinweis auf Schalter ' + mb.schalter : 'ohne Lösungsseiten-Satz') + ' (erwartet 1); VOLL: ' + (mv.n != null ? mv.n + ' Lösungsseite(n)' : 'ohne Lösungsseiten-Satz') + ' (erwartet ' + LOESUNGSSEITEN_VOLL + '), «nicht in der Datei» ' + mv.nicht + ', Hinweis auf Schalter ' + mv.schalter + '; Toast BASIS «' + String(b.vorgabe.toast).slice(0, 110) + '»' };
 }
 async function f3b_Z3() {
   const f = await M_.freiVoll(), o = await M_.origVoll();
