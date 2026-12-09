@@ -203,6 +203,16 @@ H.fuehreAus(async t => {
   b = e.tabs[0];
   t.pruefe('Mehrzeilige Zelle: zwei <p> ergeben «Eins<br>Zwei» in einer Zelle, Tabelle 2×2', !!b && b.zeilen.length === 2 && b.spalten.length === 2 && /Eins\s*<br>\s*Zwei/.test(b.zeilen[0][0].html), b && b.zeilen[0][0]);
   await frisch();
+  e = await einfuegen(EXCEL.replace('>Wert1<', '><span style="color:#FF0000;font-size:14pt;font-family:Arial">Wert1</span><'), 'Kopf1\tKopf2\nWert1\t2');
+  b = e.tabs[0];
+  t.pruefe('Excel-Zellformat: direkter Span-Stil (Farbe, Grösse, Schrift) einer Excel-Zelle wird nicht übernommen (Ziel 2)',
+    !!b && texte(b).join('|') === 'Kopf1|Kopf2|Wert1|2' && !/style|data-fmt|FF0000|Arial|14pt/i.test(JSON.stringify(b.zeilen)), b && b.zeilen);
+  await frisch();
+  e = await einfuegen('<table><tr><td colspan=3>Titel</td></tr><tr><td>a</td><td colspan=2>bc</td></tr></table>');
+  b = e.tabs[0];
+  t.pruefe('Rechts verbundene Spalten: Zeile 0 colspan 3, Zeile 1 td + colspan 2 ergibt 3 Spalten, nichts abgeschnitten',
+    !!b && b.spalten.length === 3 && b.zeilen[0][0].cs === 3 && b.zeilen[1][1].cs === 2 && b.zeilen[1][2].weg === true, b);
+  await frisch();
   e = await einfuegen(EXCEL, 'Kopf1\tKopf2\nWert1\t2');
   b = e.tabs[0];
   t.pruefe('Excel-Rahmen (meta, style, StartFragment): Tabelle 2×2 mit den Texten, kein CSS und kein Kommentar in den Zellen',
