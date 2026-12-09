@@ -125,6 +125,11 @@
   var UMBENENNEN = { STRONG: 'B', EM: 'I', STRIKE: 'S', DEL: 'S', INS: 'U' };
   var WEG = { SCRIPT: 1, STYLE: 1, TEMPLATE: 1, IFRAME: 1, OBJECT: 1, EMBED: 1, NOSCRIPT: 1, TITLE: 1, META: 1, LINK: 1, HEAD: 1 };
   LW.MARKERFARBEN = ['gelb', 'gruen', 'blau', 'rosa', 'orange'];
+  /* SEC-05: interne Merkmale an <span> im Text, die das Säubern stehen lässt (data-fmt läuft eigens über fmtLesen/fmtSetzen).
+     lw-ref/lw-form Querverweis, lw-fn Fussnote, lw-ix Stichwort, lw-kommentar Kommentar, lw-fassung/lw-luecke Fassungen, zv Zeichenvorlage,
+     lp Lauf im Lernpfad-Absatz (59-lp-export.js), fehlt Verweis ohne Ziel (07-dossier.js). Neue Merkmale hier eintragen. */
+  var DATA_INTERN = { 'data-lw-ref': 1, 'data-lw-form': 1, 'data-lw-fn': 1, 'data-lw-ix': 1, 'data-lw-kommentar': 1, 'data-lw-fassung': 1, 'data-lw-luecke': 1,
+    'data-zv': 1, 'data-lp': 1, 'data-fehlt': 1 };
   /* Direkte Formatierung (Schrift, Grösse, Farbe) als <span data-fmt="1" style="…">. Nur diese drei Eigenschaften, Werte geprüft und neu geschrieben.
      stile: 'alle' (Laden, eigene Quellen; wie 'eigene' nur Spans mit data-fmt, damit Chrome-Reste nicht als direkte Formatierung hängen bleiben) | 'eigene' (Einfügen: nur Spans mit data-fmt) | 'word' (Einfügen aus Word: auch fremde Spans, Schrift nur aus der Liste). */
   var stileModus = 'alle';
@@ -188,7 +193,8 @@
         } else if (name === 'SPAN') {
           var behalten = false;
           Array.prototype.forEach.call(k.attributes, function (a) {
-            if (/^data-/.test(a.name) && a.name !== 'data-fmt') { neu.setAttribute(a.name, a.value); behalten = true; }
+            if (DATA_INTERN[a.name] !== 1) return;   // SEC-05: nur die Positivliste interner Merkmale, keine fremden data-*
+            try { neu.setAttribute(a.name, a.value); behalten = true; } catch (e) { /* ungültiger Name: weglassen */ }
           });
           var fmt = stileModus !== 'word' && !k.hasAttribute('data-fmt') ? null : fmtLesen(k);
           if (fmt) { fmtSetzen(neu, fmt); behalten = true; }
