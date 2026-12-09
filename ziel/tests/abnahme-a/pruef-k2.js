@@ -125,7 +125,7 @@ function beobachter() {
     /* Warten auf einen Zustand: Download da, oder kein Fortschritt mehr und eine Meldung/ein Dialog sichtbar. Der Takt ist das Download-Ereignis mit kurzer Frist. */
     while ((page.__downloads || []).length === vorher && Date.now() - t0 < (ms || 60000)) {
       /* ruhig: seit dem Start kam eine neue Meldung, und es läuft kein Fortschritt mehr (z. B. Fehler, Warnung, Dialog) */
-      const ruhig = await page.evaluate(n => window.__meldungen.length > n && !document.querySelector('.lw-toast--laeuft'), n0);
+      const ruhig = await page.evaluate(n => !!document.querySelector('[role=dialog],[role=alertdialog]') || (window.__meldungen.length > n && !document.querySelector('.lw-toast--laeuft')), n0);   // auch eine Rückfrage (Dialog) beendet das Warten
       if (ruhig) { await page.waitForEvent('download', { timeout: 3000 }).catch(() => {}); break; }
       await page.waitForEvent('download', { timeout: 500 }).catch(() => {});
     }
@@ -281,7 +281,7 @@ function beobachter() {
     await A.page.evaluate(() => { window.__meldungen.length = 0; });
     const datei = await speichern(A.page, 180000);
     /* Auf Ruhe warten: kein Fortschritt mehr offen */
-    await A.page.waitForFunction(() => !document.querySelector('.lw-toast--laeuft'), null, { timeout: 60000, polling: 100 });
+    await A.page.waitForFunction(() => !document.querySelector('.lw-toast--laeuft') || !!document.querySelector('[role=dialog],[role=alertdialog]'), null, { timeout: 60000, polling: 100 });
     const alle = await meldungen(A.page);
     const sichtbarJetzt = await A.page.evaluate(() => Array.from(document.querySelectorAll('[role=dialog],[role=alert],[role=status],.lw-toast,.lw-hinweis')).map(e => (e.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 600)).filter(Boolean));
     const texte = alle.concat(sichtbarJetzt);

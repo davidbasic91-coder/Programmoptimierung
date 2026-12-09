@@ -125,8 +125,8 @@ async function main() {
   const toastsLeeren = () => ev(() => { document.querySelectorAll('#lw-toasts .lw-toast').forEach(e => e.remove()); });
   const toastText = () => ev(() => [...document.querySelectorAll('#lw-toasts .lw-toast')].map(e => e.textContent.trim()).join(' | ').slice(0, 120));
   async function neuesDokument(titel) {
-    if (await ev(() => LW.zustand.ansicht !== 'bibliothek')) await ev(() => LW.zeige && LW.zeige('bibliothek'));
-    await page.getByRole('button', { name: 'Neues Dokument' }).first().click();
+    if (await ev(() => LW.zustand.ansicht !== 'bibliothek')) { await ev(() => LW.zeigeAnsicht('bibliothek')); await page.waitForFunction(() => LW.zustand.ansicht === 'bibliothek', null, { timeout: 8000, polling: 50 }); }
+    await page.getByRole('button', { name: 'Neues Dokument' }).first().click({ timeout: 8000 }).catch(async e => { throw new Error('Neues Dokument nicht klickbar; Ansicht ' + (await ev(() => LW.zustand.ansicht)) + ', Dialog: ' + (await ev(() => (document.querySelector('[role=dialog]') || {}).textContent || '-')).slice(0, 80) + ', Menü: ' + (await ev(() => !!document.querySelector('#lw-menues .lw-menu')))); });
     await page.getByPlaceholder('z. B. Arbeitsblatt Hygiene').fill(titel);
     await page.getByRole('button', { name: 'Anlegen' }).click();
     await page.waitForFunction(() => LW.zustand.ansicht === 'editor' && LW.zustand.doc && document.querySelector('#lw-seiten [contenteditable="true"]'), null, { timeout: 20000, polling: 50 });
