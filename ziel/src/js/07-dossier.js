@@ -355,6 +355,33 @@
   F.NAMEN = { lehr: 'Nur Lehrperson', lern: 'Nur Lernende' };
   /* SONST-62 (Entscheid des Auftraggebers): Lernpfad-Seiten mit der Seitenvorlage «Lösung · Anhang» gehören nur zur Lehrperson, wie seite.fassung = 'lehr'. */
   F.loesungsSeite = function (s) { return !!(s && s.lp && s.lp.vorlage === 'loesung'); };
+  /* F3b (Entscheid des Auftraggebers 9.12.2026, Antwort «2.»): Ist ein Seitenknoten eines Lernpfad-Dossiers (section.page) eine Lösungsseite?
+     Nur zwei Merkmale, sonst nichts: ein direktes Kind div.band mit einem Kind .tag, dessen Text (Grossschreibung, Leerraum vereinheitlicht) mit «LÖSUNG»
+     beginnt (wie leiteSeitenartAb, 48-lp-import.js), oder ein erstes Kind .page-label mit dem Text «Lösung · Anhang» (48-lp-import.js bildeSeiten).
+     Für DOMParser-Dokumente und gerenderte Rahmen gleich (nur Knoten und Text, keine Lage). */
+  function knotenText(e) { return String(e.textContent || '').split(/\s+/).filter(Boolean).join(' '); }
+  F.istLoesungsKnoten = function (el) {
+    if (!el || !el.children) return false;
+    var erstes = el.firstElementChild;
+    if (erstes && erstes.classList.contains('page-label') && knotenText(erstes) === 'Lösung · Anhang') return true;
+    return Array.prototype.some.call(el.children, function (k) {
+      if (k.tagName !== 'DIV' || !k.classList.contains('band')) return false;
+      return Array.prototype.some.call(k.children, function (tag) { return tag.classList.contains('tag') && knotenText(tag).toUpperCase().indexOf('LÖSUNG') === 0; });
+    });
+  };
+  /* F3b: Dossier-HTML (Original 1:1) für die Ausgabe. welche 'lern': ohne die Lösungsseiten (section.page nach F.istLoesungsKnoten).
+     Rückgabe { html, weg }. Ohne Lösungsseite oder bei anderer Wahl: genau der übergebene Text (weg 0), damit sich ohne Lösungsseite nichts ändert. */
+  var LOESUNG_GROB = /L(?:Ö|ö|&Ouml;|&ouml;|&#0*214;|&#0*246;|&#x0*d6;|&#x0*f6;)sung/i;
+  F.htmlFiltere = function (htmlText, welche) {
+    var text = String(htmlText == null ? '' : htmlText);
+    if (welche !== 'lern' || !LOESUNG_GROB.test(text)) return { html: text, weg: 0 };
+    var d = new DOMParser().parseFromString(text, 'text/html');
+    var weg = Array.prototype.filter.call(d.querySelectorAll('section.page'), F.istLoesungsKnoten);
+    if (!weg.length) return { html: text, weg: 0 };
+    weg.forEach(function (s) { s.parentNode.removeChild(s); });
+    var doctype = /^\s*<!doctype[^>]*>\s*/i.exec(text);
+    return { html: (doctype ? doctype[0] : '') + d.documentElement.outerHTML, weg: weg.length };
+  };
   /* Hat das Dokument etwas, das nur eine Fassung bekommt? Fassungsmarken, Notizen, Kommentare (F3, UX-10), Lernpfad-Lösungsseiten (SONST-62);
      Kasten-Lösungen ergänzt 59-kasten.js. */
   F.hat = function (doc) {
@@ -372,11 +399,15 @@
     if (!seiten.length) { var leerS = LW.neueSeite(k, null); seiten = [leerS]; }
     k.seiten = seiten;
     if (k.master && Array.isArray(k.master.elemente)) k.master.elemente = k.master.elemente.filter(function (r) { return r && r.fassung !== weg; });   // Masterelemente (Etappe 4)
+    var leerGefiltert = [];   // F3b: Seiten im Textfluss, deren Kettenrahmen nur Gefiltertes zeigten
     k.seiten.forEach(function (s) {
       s.rahmen = (s.rahmen || []).filter(function (r) { return r.fassung !== weg; });   // ganze Rahmen und Objekte (Etappe 4)
+      var nurGeleerteKette = s.rahmen.length > 0;
       (s.rahmen || []).forEach(function (r) {
-        if (!Array.isArray(r.bloecke)) return;
-        var bl = LW.rahmenBloecke(r, k).filter(function (b) { return b.fassung !== weg; });   // Kopie ändern, dann r.bloecke = bl (NX-03)
+        if (!Array.isArray(r.bloecke)) { nurGeleerteKette = false; return; }
+        var alle = LW.rahmenBloecke(r, k);
+        var bl = alle.filter(function (b) { return b.fassung !== weg; });   // Kopie ändern, dann r.bloecke = bl (NX-03)
+        if (!(r.story && alle.length && !bl.length)) nurGeleerteKette = false;
         bl.forEach(function (b) {
           D.htmlStellen(b).forEach(function (st) {
             if (st.html.indexOf('data-lw-fassung') < 0) return;
@@ -395,7 +426,11 @@
         r.bloecke = bl;
       });
       s.rahmen = (s.rahmen || []).filter(function (r) { return !(r.rolle === 'frei' && (!r.typ || r.typ === 'text') && Array.isArray(r.bloecke) && !LW.rahmenBloecke(r, k).length); });
+      if (nurGeleerteKette) leerGefiltert.push(s);
     });
+    /* F3b (Ziel 6): Im Textfluss bliebe eine Seite, deren Kettenrahmen nur Gefiltertes trug (z. B. eine Lösungsseite aus «In Bausteine umwandeln»
+       mit Blockmarke), als leere Seite stehen. Sie fällt weg. Eine Seite mit anderem Inhalt (weitere Rahmen, übriger Text) bleibt. */
+    if (leerGefiltert.length && leerGefiltert.length < k.seiten.length) k.seiten = k.seiten.filter(function (s) { return leerGefiltert.indexOf(s) < 0; });
     D.storiesAusRahmen(k);   // X-06c: Stories der Kopie folgen den gefilterten Rahmen (sonst widersprechen sie ihnen und führten Lösungen weiter)
     if (welche === 'lern') k.seiten.forEach(function (s) { delete s.notizen; });
     if (welche === 'lern' && Array.isArray(k.kommentare)) {   // Kommentare sind nur für die Lehrperson (Etappe 6): Liste weg, Marken im Text auflösen

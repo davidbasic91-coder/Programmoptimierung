@@ -336,7 +336,7 @@
       formatvorlagen: { anzahl: 0, wiederkehrend: 0, selten: 0 },
       verlaeufe: { gesamt: 0, linear: 0, repeating: 0, radial: 0, conic: 0, streifen: 0 },
       links: { rahmen: 0, ueberlagerung: 0, extern: 0, ohneZiel: 0 },
-      gruppen: 0, pseudo: 0, senkrecht: 0,
+      gruppen: 0, pseudo: 0, senkrecht: 0, loesungsSeiten: 0,
       schrift: { century: false },
       uebersprungen: {}, vereinfacht: {}, hinweise: [],
       dauerMs: 0
@@ -363,6 +363,7 @@
     ok('Links: ' + b.links.rahmen + ' Rahmen mit Sprung auf eine Seite, ' + b.links.ueberlagerung + ' davon als unsichtbare Fläche über einem Wort, ' + b.links.extern + ' nach aussen.');
     if (b.links.ohneZiel) hin(wort(b.links.ohneZiel, 'Link', 'Links') + ' ohne Zielseite (Ziel nicht gefunden).');
     ok(b.gruppen + ' Gruppen (Daumenregister, Fussleiste, Kopf je Seite). ' + b.pseudo + ' Pseudo-Elemente (Zähler, Pfeile, Linien, Balken) als echte Elemente übernommen.');
+    if (b.loesungsSeiten) ok(wort(b.loesungsSeiten, 'Lösungsseite', 'Lösungsseiten') + ' als «Nur Lehrperson» markiert: Sie fehlen in der Fassung für Lernende (Export, Schau, Ansicht «Lernende»).');
     if (b.senkrecht) ok(wort(b.senkrecht, 'senkrechter Text (Reiter)', 'senkrechte Texte (Reiter)') + ', gedreht und mittig gesetzt.');
     if (!b.schrift.century) hin('Die Century Gothic des Werkzeugs liess sich nicht laden. Die Lage wurde mit einer Ersatzschrift gemessen und kann leicht abweichen.');
     Object.keys(b.vereinfacht).forEach(function (g) { var e = b.vereinfacht[g]; hin('Vereinfacht: ' + g + ' (' + e.n + 'x' + (e.beispiel ? ', z. B. ' + e.beispiel : '') + ').'); });
@@ -1234,7 +1235,10 @@
             radioGruppen: radio, seitenEl: seitenEl, seitenIds: seitenIds, idZuSeite: idZuSeite, pr: null, f: 1 };
           seiteMachen(K);
           return medienAufloesen(K, M, doc.id).then(function () {
-            doc.seiten.push({ id: seitenIds[i], layout: 'text', notizen: '', rahmen: K.out });
+            var seite = { id: seitenIds[i], layout: 'text', notizen: '', rahmen: K.out };
+            /* F3b: Lösungsseite (Band «LÖSUNG …» oder Seitenbeschriftung «Lösung · Anhang») gehört nur zur Lehrperson */
+            if (LW.fassung && LW.fassung.istLoesungsKnoten && LW.fassung.istLoesungsKnoten(pageEl)) { seite.fassung = 'lehr'; B.loesungsSeiten += 1; }
+            doc.seiten.push(seite);
           });
         });
       });
