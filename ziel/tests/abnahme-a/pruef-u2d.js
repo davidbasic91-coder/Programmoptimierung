@@ -695,6 +695,40 @@ async function u21(browser, ziel) {
     return { ok, text: r.zellen.length + ' Zellen, Texte «' + texte + '»; Zellen mit Stil aus Excel: ' + r.stil.length + (r.stil.length ? ' («' + r.stil.join('» / «').slice(0, 220) + '»)' : '') };
   } finally { await t.ctx.close(); }
 }
+/* U2d-22 (Nachtrag 9.12.2026, Fund von B, #19 7557116181): Die Breite der Tabelle darf nicht nur aus den Spalten kommen, in denen eine Zelle
+   beginnt. Zeile 1 colspan=3, Zeile 2 «A» + colspan=2: gültige 2×3-Tabelle, die letzte Spalte beginnt in keiner Zeile neu. */
+async function u22(browser, ziel) {
+  const t = await oeffne(browser, ziel.url);
+  try {
+    await neuesDok(t, 'U2d-22');
+    await einfuegen(t, '<table><tr><td colspan="3">Titel</td></tr><tr><td>A</td><td colspan="2">B</td></tr></table>');
+    const r = await t.lw(() => {
+      var b = __U.tab()[0]; if (!b) return null;
+      return { zeilen: b.zeilen.length, breite: b.zeilen.map(z => z.length), cs: b.zeilen.map(z => z.map(c => c && !c.weg ? (c.cs || 1) : 0)) };
+    });
+    if (!r) return { ok: false, text: 'keine Tabelle im Modell (als Text angekommen)' };
+    const ok = r.zeilen === 2 && r.breite.every(n => n === 3) && r.cs[0][0] === 3 && r.cs[1][0] === 1 && r.cs[1][1] === 2;
+    return { ok, text: 'Zeilen ' + r.zeilen + ', Breite je Zeile ' + JSON.stringify(r.breite) + ' (erwartet [3,3]), cs je Zelle ' + JSON.stringify(r.cs) + ' (erwartet [[3,0,0],[1,2,0]])' };
+  } finally { await t.ctx.close(); }
+}
+/* U2d-23 (Nachtrag 9.12.2026, Fund von C, #19 7557088748, Fehler aus U2a): Nach dem Tippen auf der Seite (Rücklesen aus dem DOM, leseTabelle)
+   bleibt die verdeckte Nachbarzelle einer waagrecht verbundenen Zelle verdeckt ({ weg: true }) und wird nicht zur leeren Zelle. */
+async function u23(browser, ziel) {
+  const t = await oeffne(browser, ziel.url);
+  try {
+    await neuesDok(t, 'U2d-23');
+    await einfuegen(t, '<table><tr><td colspan="2">Breit</td><td>C</td></tr><tr><td>1</td><td>2</td><td>3</td></tr></table>');
+    const bild = () => t.lw(() => { var b = __U.tab()[0]; return b ? b.zeilen.map(z => z.map(c => !c ? 'null' : c.weg ? 'weg' : 'cs' + (c.cs || 1))) : null; });
+    const vor = await bild();
+    if (!vor) return { ok: false, text: 'keine Tabelle im Modell' };
+    await t.page.locator('#lw-seiten table.lw-tabelle td, #lw-seiten table.lw-tabelle th').last().click();
+    await t.page.keyboard.type('x');
+    await t.lw(() => LW.editor.syncAusDom());
+    const nach = await bild();
+    const ok = vor[0][0] === 'cs2' && vor[0][1] === 'weg' && JSON.stringify(vor) === JSON.stringify(nach);
+    return { ok, text: 'vor dem Tippen ' + JSON.stringify(vor) + '; nach Tippen und Rücklesen ' + JSON.stringify(nach) + ' (erwartet gleich, [0][1] «weg»)' };
+  } finally { await t.ctx.close(); }
+}
 const KRITERIEN = [
   ['U2d-1', 'Grundfall: ein Block «tabelle» 2×2 mit den vier Texten', u1],
   ['U2d-2', 'DOM: eine table.lw-tabelle mit 4 Zellen, kein U+2003', u2],
@@ -716,7 +750,9 @@ const KRITERIEN = [
   ['U2d-18', 'Beschriftung: Meldungen von LW.barrierefrei.pruefe wie gelesen', u18],
   ['U2d-19', 'Grosse Tabelle 100×12 in höchstens 10 s', u19],
   ['U2d-20', 'Massstab (Teilmessung): .bloecke-Zähler nicht über Grundwert (Wächter)', u20],
-  ['U2d-21', 'Excel-Zellformate (Farbe, Schrift am span, font) fallen weg', u21]
+  ['U2d-21', 'Excel-Zellformate (Farbe, Schrift am span, font) fallen weg', u21],
+  ['U2d-22', 'Breite aus colspan: letzte Spalte ohne Zellbeginn bleibt', u22],
+  ['U2d-23', 'Nach Tippen bleibt die verdeckte Zelle verdeckt (Fehler aus U2a)', u23]
 ];
 (async () => {
   const t0 = Date.now(), nur = (process.env.LW_NUR || '').split(',').map(x => x.trim()).filter(Boolean);
