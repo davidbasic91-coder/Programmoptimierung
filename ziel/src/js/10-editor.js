@@ -1019,15 +1019,31 @@
     var t = document.createElement('template'); t.innerHTML = html;
     var inert = t.content.ownerDocument;   // totes Dokument: dort lädt und läuft nichts (kein onerror, kein Bild)
     var teile = [], lauf = inert.createElement('div');
+    var INNEN = 'p,div,li,h1,h2,h3,h4,h5,h6,tr,ul,ol,table,blockquote,pre,section,article';
     function schliesse() { var h = LW.saeubern(lauf.innerHTML, { stile: stile }); if (LW.textAus(h).trim() || /<br>/.test(h)) teile.push(h); lauf = inert.createElement('div'); }
+    /* SONST-Q06: Google Docs legt alles in <b style="font-weight:normal" id="docs-internal-guid-…">. Diese Hülle ist nicht fett und fällt weg. */
+    function docsHuelle(c) { return /^(B|STRONG)$/.test(c.tagName) && (/^docs-internal-guid/.test(c.id || '') || /^(normal|[1-5]00)$/.test((c.style && c.style.fontWeight) || '')); }
+    /* SONST-Q17: Zeile einer Tabelle (Excel, Web) = ein Absatz; die Zellen bekommen einen Geviert-Abstand (U+2003) statt zusammenzukleben («NameNote»). */
+    function zeile(tr) {
+      var erste = true;
+      Array.prototype.forEach.call(tr.children, function (z) {
+        if (!/^(TD|TH)$/.test(z.tagName)) return;
+        if (!erste) lauf.appendChild(inert.createTextNode('\u2003'));
+        erste = false;
+        Array.prototype.forEach.call(z.childNodes, function (k) { lauf.appendChild(k.cloneNode(true)); });
+      });
+    }
     (function geh(k) {
       Array.prototype.forEach.call(k.childNodes, function (c) {
         if (c.nodeType === 1 && /^(STYLE|SCRIPT|META|LINK|TITLE|HEAD)$/.test(c.tagName)) return;
-        if (c.nodeType === 1 && (BLOCKTAGS.test(c.tagName) || /^(TR|TABLE|TBODY|THEAD|UL|OL|SECTION|ARTICLE|BODY|HTML)$/.test(c.tagName))) {
+        if (c.nodeType === 1 && c.tagName === 'TR' && !c.querySelector('table')) { schliesse(); zeile(c); schliesse(); }
+        else if (c.nodeType === 1 && (BLOCKTAGS.test(c.tagName) || /^(TR|TABLE|TBODY|THEAD|TFOOT|UL|OL|SECTION|ARTICLE|BODY|HTML)$/.test(c.tagName))) {
           schliesse();
-          if (c.querySelector && c.querySelector('p,div,li,h1,h2,h3,h4,h5,h6,tr,ul,ol,table')) geh(c);
+          if (c.querySelector && c.querySelector(INNEN)) geh(c);
           else { lauf.appendChild(c.cloneNode(true)); schliesse(); }
-        } else lauf.appendChild(c.cloneNode(true));
+        } else if (c.nodeType === 1 && docsHuelle(c)) geh(c);   // Hülle weg, Inhalt bleibt
+        else if (c.nodeType === 1 && c.querySelector && c.querySelector(INNEN)) geh(c);   // SONST-Q06: Absätze in einem Inline-Tag (<span><p>…</p></span>) bleiben getrennt
+        else lauf.appendChild(c.cloneNode(true));
       });
     })(t.content);
     schliesse();
@@ -1078,11 +1094,46 @@
     return stuecke;
   };
   /* TEIL-ENDE */
+  /* SONST-Q05, UX-08: Bilddateien aus Zwischenablage oder Drag-and-Drop. Eingefügt wird wie mit «Bild aus Datei» (LW.medien.fuegeEin, 08-medien.js):
+     als Bildblock hinter dem Absatz mit der Schreibmarke. */
+  function bildDateien(dt) {
+    var out = [];
+    if (!dt) return out;
+    Array.prototype.forEach.call(dt.files || [], function (f) { if (/^image\//.test(f.type)) out.push(f); });
+    if (!out.length) Array.prototype.forEach.call(dt.items || [], function (it) { if (it.kind === 'file' && /^image\//.test(it.type)) { var f = it.getAsFile(); if (f) out.push(f); } });
+    return out;
+  }
+  function fuegeBilderEin(dateien) {
+    if (!bearbeitbar() || LW.zustand.modus !== 'bearbeiten') { LW.ui.toast(LW.gesperrt() || 'Bilder einfügen geht nur im Modus «Bearbeiten».', 'hinweis'); return Promise.resolve(0); }
+    var n = 0;
+    return dateien.reduce(function (kette, f) {
+      return kette.then(function () { return LW.medien.fuegeEin(f, f.name || 'Bild.png'); }).then(function (id) { if (id) n++; });
+    }, Promise.resolve()).then(function () {
+      if (n) LW.ui.toast((n === 1 ? 'Bild eingefügt.' : n + ' Bilder eingefügt.') + ' Doppelklick auf das Bild: Alternativtext schreiben.', 'ok');
+      return n;
+    }, function (err) { if (LW.ui.fehler) LW.ui.fehler('Das Bild liess sich nicht einfügen', err); else LW.ui.toast('Das Bild liess sich nicht einfügen.', 'fehler'); return n; });
+  }
+  function beiAblegen(e) {
+    e.preventDefault();   // nie die Datei im Browser öffnen
+    var bilder = bildDateien(e.dataTransfer);
+    if (!bilder.length) return;
+    /* Schreibmarke an die Stelle setzen, an der losgelassen wurde: das Bild kommt hinter diesen Absatz. */
+    var r = document.caretRangeFromPoint ? document.caretRangeFromPoint(e.clientX, e.clientY) : null;
+    var rEl = r && rahmenElVon(r.startContainer);
+    if (rEl && rEl.isContentEditable) {
+      var sl = window.getSelection(); sl.removeAllRanges(); sl.addRange(r);
+      LW.zustand.seitenId = rEl.parentNode.getAttribute('data-seite');
+    }
+    fuegeBilderEin(bilder);
+  }
   function beiEinfuegen(e) {
     var rEl = rahmenElVon(e.target);
     if (!rEl || !rEl.isContentEditable) return;
     e.preventDefault();
     var cd = e.clipboardData, html = cd.getData('text/html'), text = cd.getData('text/plain');
+    /* SONST-Q05: Bild in der Zwischenablage (Bildschirmfoto, «Bild kopieren»). Nur wenn kein Text mitkommt: Word legt zum Text auch ein Vorschaubild bei. */
+    var bilder = bildDateien(cd);
+    if (bilder.length && !text.trim() && !(html && LW.textAus(LW.saeubern(html)).trim())) { fuegeBilderEin(bilder); return; }
     var wordHtml = /urn:schemas-microsoft-com:office:word|class=["']?Mso|mso-[a-z-]+:/i.test(html || '');   // Word (und Office) schreibt Stil nur an Stellen mit eigener Formatierung; bei anderen Quellen zählt nur, was dieses Werkzeug selbst kopiert hat (data-fmt)
     var teile = html ? absaetzeAusHtml(html, wordHtml ? 'word' : 'eigene') : text.split(/\r?\n/).filter(function (z, i, a) { return z !== '' || a.length === 1; }).map(LW.esc);
     if (!teile.length) return;
@@ -1098,7 +1149,10 @@
     else {
       var p = blockElVon(window.getSelection().getRangeAt(0).startContainer);
       var vorl = (p && p.getAttribute('data-vorlage')) || LW.rahmenVorlage({ rolle: rEl.getAttribute('data-rolle'), id: rEl.getAttribute('data-rahmen') });
-      document.execCommand('insertHTML', false, teile.map(function (h) { return '<p class="lw-b" data-vorlage="' + LW.esc(vorl) + '">' + (h || '<br>') + '</p>'; }).join(''));
+      /* SONST-Q16 (Entscheid Auftraggeber): Nur der erste Absatz übernimmt die Vorlage der Stelle. Die übrigen bekommen deren Folgevorlage
+         (Überschriften → «standard», wie nach Enter, K-05b); ohne Folgevorlage (Liste, Zitat …) bleibt es die gleiche Vorlage. */
+      var folge = (LW.folgeVorlage && LW.folgeVorlage(LW.zustand.doc, vorl)) || vorl;
+      document.execCommand('insertHTML', false, teile.map(function (h, i) { return '<p class="lw-b" data-vorlage="' + LW.esc(i ? folge : vorl) + '">' + (h || '<br>') + '</p>'; }).join(''));
     }
     schmutzig[seitenId] = true;
     E.syncAusDom('Einfügen');   // ein einziger Rückgängig-Schritt, auch mit geteilten Absätzen
@@ -1141,7 +1195,7 @@
       if (ziel) { e.preventDefault(); E.springeZu(ziel); return; }
       if (a) LW.melde('link-klick', { href: a.getAttribute('href'), element: a });
     });
-    b.addEventListener('drop', function (e) { e.preventDefault(); });
+    b.addEventListener('drop', beiAblegen);
     b.addEventListener('dragover', function (e) { e.preventDefault(); });
     b.addEventListener('focusin', function (e) {
       var rEl = rahmenElVon(e.target);
