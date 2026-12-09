@@ -478,6 +478,7 @@
         var z = {}; Object.keys(basis).forEach(function (k) { z[k] = basis[k]; });
         z.html = LW.saeubern(zelle.innerHTML); z.cs = cs; z.rs = rs;
         zeilen[r][c] = z;
+        for (var k = 1; k < cs; k++) zeilen[r][c + k] = { weg: true };   // U2d: von links verbundene Zellen derselben Zeile (vorher Lücke, dann leere Zelle)
         for (var dr = 0; dr < rs; dr++) for (var dc = 0; dc < cs; dc++) {
           if (!dr && !dc) continue;
           belegt[r + dr] = belegt[r + dr] || []; belegt[r + dr][c + dc] = true;
@@ -1054,7 +1055,43 @@
     clearTimeout(tippTimer);
     tippTimer = setTimeout(function () { tippTimer = null; E.syncAusDom(); }, 400);
   }
-  function absaetzeAusHtml(html, stile) {
+  /* U2d (SONST-Q17): HTML-Tabelle aus der Zwischenablage (Excel, Web, Word …) -> Tabellenblock wie «Tabelle einfügen» (30-tabellen.js).
+     Rückgabe { block } oder { zeilen, spalten } ohne block, wenn sie kleiner als 2 × 2 oder grösser als die Grenze von 30-tabellen.js ist (dann bleibt es Text).
+     Gitter wie leseTabelle; die Breite ist die letzte Spalte, in der eine Zelle beginnt (colspan="99" macht keine 99 Spalten),
+     cs und rs reichen höchstens bis zum Rand. Zellinhalt immer durch LW.saeubern; kopfzeilen 1 nur, wenn die erste Zeile nur aus th besteht. */
+  function tabelleAusHtml(t, stile) {
+    var rows = t.rows, R = rows.length, belegt = [], start = [], W = 0, r, c;
+    for (r = 0; r < R; r++) belegt[r] = belegt[r] || [];
+    for (r = 0; r < R; r++) {
+      c = 0; start[r] = [];
+      Array.prototype.forEach.call(rows[r].cells, function (z) {
+        while (belegt[r][c]) c++;
+        var cs = Math.max(1, z.colSpan || 1), rs = z.rowSpan > 0 ? z.rowSpan : R - r;
+        rs = Math.min(rs, R - r); cs = Math.min(cs, 1000);
+        for (var k = 1; k < cs; k++) if (belegt[r][c + k]) { cs = k; break; }   // fehlerhaftes HTML: nie über eine Zelle aus einer oberen Zeile
+        start[r].push({ c: c, cs: cs, rs: rs, z: z });
+        for (var dr = 0; dr < rs; dr++) for (var dc = 0; dc < cs; dc++) belegt[r + dr][c + dc] = true;
+        W = Math.max(W, c + 1);
+        c += cs;
+      });
+    }
+    var grenze = LW.tabellen || {};
+    if (R < 2 || W < 2 || !(R <= grenze.maxZeilen && W <= grenze.maxSpalten)) return { zeilen: R, spalten: W };
+    var zeilen = [], sp = [];
+    for (c = 0; c < W; c++) sp.push(1);
+    for (r = 0; r < R; r++) { zeilen[r] = []; for (c = 0; c < W; c++) zeilen[r][c] = null; }
+    for (r = 0; r < R; r++) start[r].forEach(function (s) {
+      var cs = Math.min(s.cs, W - s.c), dr, dc;
+      zeilen[r][s.c] = { html: LW.saeubern(s.z.innerHTML, { stile: stile }), cs: cs, rs: s.rs };
+      for (dr = 0; dr < s.rs; dr++) for (dc = 0; dc < cs; dc++) if (dr || dc) zeilen[r + dr][s.c + dc] = { weg: true };
+    });
+    for (r = 0; r < R; r++) for (c = 0; c < W; c++) if (!zeilen[r][c]) zeilen[r][c] = { html: '', cs: 1, rs: 1 };
+    var erste = rows[0].cells, kopf = erste.length > 0 && Array.prototype.every.call(erste, function (z) { return z.tagName === 'TH'; });
+    return { block: { id: LW.neueId('b'), typ: 'tabelle', kopfzeilen: kopf ? 1 : 0, spalten: sp, zeilen: zeilen } };
+  }
+  /* tabellen: true = eine äusserste Tabelle, die tabelleAusHtml annimmt, kommt als Tabellenblock in die Liste (U2d); sonst Text wie bisher.
+     teile.zuGross: { zeilen, spalten } der ersten Tabelle, die nur wegen der Grenze Text blieb (für die Meldung). */
+  function absaetzeAusHtml(html, stile, tabellen) {
     var t = document.createElement('template'); t.innerHTML = html;
     var inert = t.content.ownerDocument;   // totes Dokument: dort lädt und läuft nichts (kein onerror, kein Bild)
     var teile = [], lauf = inert.createElement('div');
@@ -1075,6 +1112,11 @@
     (function geh(k) {
       Array.prototype.forEach.call(k.childNodes, function (c) {
         if (c.nodeType === 1 && /^(STYLE|SCRIPT|META|LINK|TITLE|HEAD)$/.test(c.tagName)) return;
+        if (tabellen && c.nodeType === 1 && c.tagName === 'TABLE' && !(c.parentElement && c.parentElement.closest('table'))) {
+          var tb = tabelleAusHtml(c, stile);
+          if (tb.block) { schliesse(); teile.push(tb.block); return; }
+          if (!teile.zuGross && tb.zeilen >= 2 && tb.spalten >= 2) teile.zuGross = tb;
+        }
         if (c.nodeType === 1 && c.tagName === 'TR' && !c.querySelector('table')) { schliesse(); zeile(c); schliesse(); }
         else if (c.nodeType === 1 && (BLOCKTAGS.test(c.tagName) || /^(TR|TABLE|TBODY|THEAD|TFOOT|UL|OL|SECTION|ARTICLE|BODY|HTML)$/.test(c.tagName))) {
           schliesse();
@@ -1174,28 +1216,54 @@
     var bilder = bildDateien(cd);
     if (bilder.length && !text.trim() && !(html && LW.textAus(LW.saeubern(html)).trim())) { fuegeBilderEin(bilder); return; }
     var wordHtml = /urn:schemas-microsoft-com:office:word|class=["']?Mso|mso-[a-z-]+:/i.test(html || '');   // Word (und Office) schreibt Stil nur an Stellen mit eigener Formatierung; bei anderen Quellen zählt nur, was dieses Werkzeug selbst kopiert hat (data-fmt)
-    var teile = html ? absaetzeAusHtml(html, wordHtml ? 'word' : 'eigene') : text.split(/\r?\n/).filter(function (z, i, a) { return z !== '' || a.length === 1; }).map(LW.esc);
+    /* U2d: Tabellen werden echte Tabellen, ausser die Schreibmarke steht in einer Tabellenzelle (Entscheid 1: dann Text in diese Zelle, wie bisher) */
+    var tabellen = !!html && /<table/i.test(html) && bearbeitbar() && !E.auswahl().inTabelle;
+    var teile = html ? absaetzeAusHtml(html, wordHtml ? 'word' : 'eigene', tabellen) : text.split(/\r?\n/).filter(function (z, i, a) { return z !== '' || a.length === 1; }).map(LW.esc);
     if (!teile.length) return;
+    var zuGross = teile.zuGross;
     var seitenId = rEl.parentNode.getAttribute('data-seite');
     E.syncAusDom();
     var a = E.auswahl(), inZelle = !!a.inTabelle, geteilt = false;
     if (!inZelle) {   // A13: Absätze über 20 000 Zeichen an Satzgrenzen in Stücke von höchstens ~5 000 teilen (in Zellen bleibt es ein Absatz)
       var neu = [];
-      teile.forEach(function (h) { var s = E._teileLangenAbsatz(h); if (s.length > 1) geteilt = true; neu = neu.concat(s); });
+      teile.forEach(function (h) { var s = typeof h === 'string' ? E._teileLangenAbsatz(h) : [h]; if (s.length > 1) geteilt = true; neu = neu.concat(s); });
       if (geteilt) teile = neu;
     }
-    if (teile.length === 1 || inZelle) document.execCommand('insertHTML', false, teile.join('<br>'));
-    else {
-      var p = blockElVon(window.getSelection().getRangeAt(0).startContainer);
-      var vorl = (p && p.getAttribute('data-vorlage')) || LW.rahmenVorlage({ rolle: rEl.getAttribute('data-rolle'), id: rEl.getAttribute('data-rahmen') });
-      /* SONST-Q16 (Entscheid Auftraggeber): Nur der erste Absatz übernimmt die Vorlage der Stelle. Die übrigen bekommen deren Folgevorlage
-         (Überschriften → «standard», wie nach Enter, K-05b); ohne Folgevorlage (Liste, Zitat …) bleibt es die gleiche Vorlage. */
-      var folge = (LW.folgeVorlage && LW.folgeVorlage(LW.zustand.doc, vorl)) || vorl;
-      document.execCommand('insertHTML', false, teile.map(function (h, i) { return '<p class="lw-b" data-vorlage="' + LW.esc(i ? folge : vorl) + '">' + (h || '<br>') + '</p>'; }).join(''));
+    var p0 = blockElVon(window.getSelection().getRangeAt(0).startContainer);
+    var vorl = (p0 && p0.getAttribute('data-vorlage')) || LW.rahmenVorlage({ rolle: rEl.getAttribute('data-rolle'), id: rEl.getAttribute('data-rahmen') });
+    /* SONST-Q16 (Entscheid Auftraggeber): Nur der erste Absatz übernimmt die Vorlage der Stelle. Die übrigen bekommen deren Folgevorlage
+       (Überschriften → «standard», wie nach Enter, K-05b); ohne Folgevorlage (Liste, Zitat …) bleibt es die gleiche Vorlage. */
+    var folge = (LW.folgeVorlage && LW.folgeVorlage(LW.zustand.doc, vorl)) || vorl;
+    /* U2d: Text vor der ersten Tabelle kommt wie bisher an die Schreibmarke; die Tabelle und alles danach stehen hinter dem Absatz mit der Schreibmarke */
+    var ti = -1;
+    teile.forEach(function (h, i) { if (ti < 0 && typeof h !== 'string') ti = i; });
+    var hinten = ti < 0 ? [] : teile.slice(ti);
+    if (ti >= 0) teile = teile.slice(0, ti);
+    if (teile.length === 1 || (inZelle && teile.length)) document.execCommand('insertHTML', false, teile.join('<br>'));
+    else if (teile.length) document.execCommand('insertHTML', false, teile.map(function (h, i) { return '<p class="lw-b" data-vorlage="' + LW.esc(i ? folge : vorl) + '">' + (h || '<br>') + '</p>'; }).join(''));
+    else if (hinten.length && !window.getSelection().getRangeAt(0).collapsed) document.execCommand('delete');   // Markierung wird ersetzt wie beim Text
+    if (hinten.length) {
+      var hier = blockElVon(window.getSelection().getRangeAt(0).startContainer), letzter = null, anfang = false;
+      if (hier && hier.parentNode !== rEl) hier = null;
+      hinten.forEach(function (h) {
+        var k = typeof h === 'string' ? el('p', { class: 'lw-b', data: { vorlage: folge } }) : zeichneTabelle(h);
+        if (typeof h === 'string') k.innerHTML = h || '<br>';
+        if (hier) hier.after(k); else rEl.appendChild(k);
+        hier = letzter = k;
+      });
+      if (letzter.tagName === 'TABLE') {   // Platz zum Weiterschreiben hinter der Tabelle, wie «Tabelle einfügen» (30-tabellen.js)
+        var weiter = letzter.nextElementSibling;
+        if (!weiter || weiter.tagName !== 'P') { weiter = el('p', { class: 'lw-b', data: { vorlage: LW.rahmenVorlage({ rolle: rEl.getAttribute('data-rolle'), id: rEl.getAttribute('data-rahmen') }) } }); weiter.innerHTML = '<br>'; letzter.after(weiter); }
+        letzter = weiter; anfang = true;
+      }
+      var rg = document.createRange(), sl = window.getSelection();
+      rg.selectNodeContents(letzter); rg.collapse(anfang);   // Schreibmarke im Absatz hinter der Tabelle, sonst am Ende des zuletzt eingefügten Absatzes
+      sl.removeAllRanges(); sl.addRange(rg);
     }
     schmutzig[seitenId] = true;
-    E.syncAusDom('Einfügen');   // ein einziger Rückgängig-Schritt, auch mit geteilten Absätzen
+    E.syncAusDom('Einfügen');   // ein einziger Rückgängig-Schritt, auch mit geteilten Absätzen und Tabellen
     if (geteilt) LW.ui.toast('Der eingefügte Text war sehr lang. Er steht jetzt in ' + teile.length + ' Absätzen, damit das Tippen flüssig bleibt. ⌘Z macht es rückgängig.', 'hinweis');
+    if (zuGross) LW.ui.toast('Die Tabelle hat ' + zuGross.zeilen + ' Zeilen und ' + zuGross.spalten + ' Spalten. Als Tabelle eingefügt werden höchstens ' + LW.tabellen.maxZeilen + ' Zeilen und ' + LW.tabellen.maxSpalten + ' Spalten. Sie steht jetzt als Text da, je Zeile ein Absatz.', 'hinweis');
   }
 
   /* ---------- Anschluss an den Kern ---------- */

@@ -773,7 +773,7 @@
   LW.an('doc-geladen', function () { merk = null; });
 
   /* position(): { blockId, zeile, spalte } der Schreibmarke in einer Tabelle oder null (für 13i-objektformate.js) */
-  LW.tabellen = { zahlAus: zahlAus, stile: STILE, ampel: AMPEL, stilVon: stilVon, zellStil: zellStil, varHex: varHex, position: position,
+  LW.tabellen = { maxZeilen: MAX_ZEILEN, maxSpalten: MAX_SPALTEN, zahlAus: zahlAus, stile: STILE, ampel: AMPEL, stilVon: stilVon, zellStil: zellStil, varHex: varHex, position: position,
     gitter: { zeileEin: gitterZeileEin, zeileWeg: gitterZeileWeg, spalteEin: gitterSpalteEin, spalteWeg: gitterSpalteWeg, modellSpalte: modellSpalte, anzeigeOrt: anzeigeOrt } };   // U2a: für den Node-Test
   LW.funktionEcht('W20', 'tabelle.werkzeug');
 })();
