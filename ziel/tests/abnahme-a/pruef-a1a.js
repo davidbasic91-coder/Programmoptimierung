@@ -391,6 +391,213 @@ async function a1a_6(browser, z) {
     '; Rahmen gegen Modell (' + geprueft + ' Rahmen): ' + modell.toFixed(2) + ' px; ' + aussenText };
 }
 
+/* ================= Zusatzbedingungen B1 bis B4 (Fokus-Sperre der Fortsetzungen) =================
+   Vereinbarte Variante: In Ruhe trägt jede .lw-fortsetzung aria-hidden="true" und contenteditable="false"; bei focusin auf ihren Rahmen fallen beide weg,
+   bevor die Schreibmarke gesetzt wird; Fokus in einem anderen Rahmen sperrt sie wieder. Bekannte Grenze: Solange der Fokus im Rahmen der Fortsetzung steht, kommt der Text 2× im Baum vor.
+   Die vier Zeilen verlangen am heutigen Stand (ohne Sperre) nichts Falsches; scharf werden sie erst am Bau. Aufruf einzeln über LW_NUR=A1a-B1 usw.
+   Alle Wartezeiten sind Zustandswarten (Modell, Fokus, !LW.fluss.beschaeftigt()). */
+const B_ZAEHLE = (marke) => { var n = 0; LW.dossier.jederBlockAlle(LW.zustand.doc, b => { if (typeof b.html === 'string') n += b.html.split(marke).length - 1; }); return n; };   // Vorkommen in allen Blöcken des Dokuments
+const B_RUHE = () => !LW.fluss.beschaeftigt();
+/* Zustand der Schreibmarke: wo (geteilt / fortsetzung / sonst), Block, gesperrte Vorfahren bis zum Rahmen */
+const B_MARKE = () => {
+  var s = getSelection(), n = s.rangeCount ? s.anchorNode : null, e = n && (n.nodeType === 3 ? n.parentElement : n);
+  if (!e || !e.closest) return { da: false };
+  var rahmen = e.closest('.lw-rahmen'), gesperrt = [], k = e;
+  while (k) { if (k.getAttribute && (k.getAttribute('aria-hidden') === 'true' || k.getAttribute('contenteditable') === 'false')) gesperrt.push(k.tagName + (k.className ? '.' + String(k.className).split(' ')[0] : '')); if (k === rahmen) break; k = k.parentElement; }
+  var b = e.closest('[data-block]'), z = 0;
+  if (b) { var r = document.createRange(); r.selectNodeContents(b); try { r.setEnd(n, s.anchorOffset); z = r.toString().length; } catch (x) { z = -1; } }
+  return { da: true, inSeiten: !!e.closest('#lw-seiten'), ort: e.closest('.lw-fortsetzung') ? 'fortsetzung' : e.closest('.lw-geteilt') ? 'geteilt' : 'sonst', block: b && b.getAttribute('data-block'), z: z,
+    gesperrt: gesperrt, beschreibbar: !!e.isContentEditable && gesperrt.length === 0, rahmenFokus: !!rahmen && document.activeElement === rahmen, rahmen: rahmen ? rahmen.getAttribute('data-rahmen') : null };
+};
+async function bBildlaufRuhig(t) {
+  await t.lw(() => { document.querySelector('#lw-seiten .lw-fortsetzung').closest('.lw-rahmen').scrollIntoView({ block: 'start', behavior: 'instant' }); var e = document.querySelector('#lw-seiten .lw-fortsetzung'); while (e && e.scrollHeight <= e.clientHeight) e = e.parentElement; if (e) e.scrollTop -= 200; });
+  await t.page.evaluate(() => new Promise(ok => { var l = null, n = 0, id = setInterval(function () { var r = document.querySelector('#lw-seiten .lw-fortsetzung').closest('.lw-rahmen').getBoundingClientRect().top; n = r === l ? n + 1 : 0; l = r; if (n >= 3) { clearInterval(id); ok(); } }, 100); }));
+}
+/* Mausklick in den sichtbaren Teil der ersten Fortsetzung (wie A1a-3 b); die Schreibmarke muss danach wirklich in der Fortsetzung stehen */
+async function bKlickFortsetzung(t) {
+  await bBildlaufRuhig(t);
+  const pos = await t.lw(() => { var f = document.querySelector('#lw-seiten .lw-fortsetzung'); if (!f) return null; var rr = f.closest('.lw-rahmen').getBoundingClientRect(); return { x: rr.left + 40, y: rr.top + 12 }; });
+  if (!pos) throw new Error('Lage nicht hergestellt: keine Fortsetzung.');
+  await t.page.mouse.click(pos.x, pos.y);
+  await t.warte(() => { var s = getSelection(), n = s.rangeCount && s.anchorNode, e = n && (n.nodeType === 3 ? n.parentElement : n); return !!(e && e.closest && e.closest('#lw-seiten .lw-fortsetzung')); }, null, 8000)
+    .catch(() => { throw new Error('Lage nicht hergestellt: Schreibmarke steht nach dem Mausklick nicht in der Fortsetzung.'); });
+}
+async function bRuhig(t) { await t.ruhe(); await t.warte(B_RUHE, null, 30000); }
+
+/* ================= A1a-B1 Enter in der Fortsetzung ================= */
+async function a1a_b1(browser, z) {
+  const t = await oeffne(browser, z.url);
+  try {
+    await probe(t, 'A1a-B1 Enter');
+    const vorher = await t.lw(() => Object.values(LW.zustand.doc.stories)[0].bloecke.length);
+    await bKlickFortsetzung(t);
+    await t.page.keyboard.press('Enter');
+    await t.warte(n => Object.values(LW.zustand.doc.stories)[0].bloecke.length > n, vorher, 10000)
+      .catch(() => { throw new Error('Enter in der Fortsetzung teilt den Absatz im Modell nicht (Blockzahl bleibt ' + vorher + ').'); });
+    await bRuhig(t);
+    const nach = await t.lw(() => {
+      var ps = Array.prototype.filter.call(document.querySelectorAll('#lw-seiten p.lw-b[data-block]'), p => !p.closest('.lw-master') && !p.classList.contains('lw-fortsetzung'));
+      var schlecht = ps.filter(function (p) { var k = p; while (k) { if (k.getAttribute('aria-hidden') === 'true' || k.getAttribute('contenteditable') === 'false') return true; if (k.classList && k.classList.contains('lw-rahmen')) break; k = k.parentElement; } return false; });
+      return { absaetze: ps.length, schlecht: schlecht.length, beispiel: schlecht[0] ? schlecht[0].tagName + '[data-block=' + schlecht[0].getAttribute('data-block') + '] aria-hidden=' + schlecht[0].getAttribute('aria-hidden') + ' contenteditable=' + schlecht[0].getAttribute('contenteditable') : '', fortsetzungen: document.querySelectorAll('#lw-seiten .lw-fortsetzung').length };
+    });
+    const marke = await t.lw(B_MARKE);
+    await t.page.keyboard.type('B1Z');
+    await t.warte(m => { var n = 0; LW.dossier.jederBlockAlle(LW.zustand.doc, b => { if (typeof b.html === 'string') n += b.html.split(m).length - 1; }); return n >= 1; }, 'B1Z', 8000).catch(() => { /* gemessen unten */ });
+    await bRuhig(t);
+    const n = await t.lw(B_ZAEHLE_SRC => new Function('return (' + B_ZAEHLE_SRC + ')')()('B1Z'), B_ZAEHLE.toString());
+    const marke2 = await t.lw(B_MARKE);
+    const ok = nach.schlecht === 0 && marke.da && marke.beschreibbar && n === 1 && t.jsFehler.length === 0;
+    return { ok, text: 'nach Enter in der Fortsetzung: ' + nach.absaetze + ' Absätze ausser Fortsetzungen, davon mit aria-hidden/contenteditable=false (selbst oder bis zum Rahmen) ' + nach.schlecht + (nach.beispiel ? ' (' + nach.beispiel + ')' : '') + ' (erwartet 0); Fortsetzungen danach ' + nach.fortsetzungen +
+      '; Schreibmarke nach Enter: ' + (marke.da ? marke.ort + ', beschreibbar ' + (marke.beschreibbar ? 'ja' : 'NEIN') + (marke.gesperrt.length ? ' (gesperrt: ' + marke.gesperrt.join(',') + ')' : '') : 'keine') + '; getipptes «B1Z» im Modell ' + n + ' × (erwartet 1), Schreibmarke danach ' + (marke2.da ? marke2.ort : 'keine') + '; ' + fehlerText(t) };
+  } finally { await t.ctx.close(); }
+}
+
+/* ================= A1a-B2 Links: unter aria-hidden nichts per Tab erreichbar ================= */
+async function a1a_b2(browser, z) {
+  const t = await oeffne(browser, z.url);
+  try {
+    await probe(t, 'A1a-B2 Links');
+    await t.lw(() => {
+      LW.aendern('A1a Link', function (d) {
+        LW.dossier.jederBlockAlle(d, function (b) { if (b.id === window.__a1aBlock) b.html = b.html.replace(' A1A-ENDE', ' <a href="https://example.org/a1a">A1A-LINK</a> A1A-ENDE'); });
+      });
+    });
+    await t.warte(() => { var f = document.querySelector('#lw-seiten .lw-fortsetzung a[href]'); return !!f; }, null, 30000)
+      .catch(() => { throw new Error('Lage nicht hergestellt: kein Link (a[href]) in einer Fortsetzung gezeichnet.'); });
+    await bRuhig(t);
+    await t.lw(() => { if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur(); getSelection().removeAllRanges(); });   // Ruhe: Fokus nirgends im Text
+    const m = await t.lw(() => {
+      var fokusRahmen = document.activeElement && document.activeElement.closest ? document.activeElement.closest('.lw-rahmen') : null;
+      var fort = Array.prototype.slice.call(document.querySelectorAll('#lw-seiten .lw-fortsetzung'));
+      var fortMitLink = fort.filter(f => f.querySelector('a[href]')).length;
+      var fortImFokusRahmen = fort.filter(f => fokusRahmen && f.closest('.lw-rahmen') === fokusRahmen).length;
+      var versteckte = Array.prototype.slice.call(document.querySelectorAll('#lw-seiten [aria-hidden="true"]'));
+      var tab = c => c.tabIndex >= 0 && c.getAttribute('tabindex') !== '-1' && !c.disabled;
+      var schlecht = [];
+      versteckte.forEach(function (v) {
+        [v].concat(Array.prototype.slice.call(v.querySelectorAll('*'))).forEach(function (c) {
+          if (tab(c) || c.isContentEditable) schlecht.push(c.tagName + (c.hasAttribute('href') ? '[href]' : '') + (c.isContentEditable ? ' contenteditable' : '') + (tab(c) ? ' tabIndex=' + c.tabIndex : '') + ' in ' + v.tagName + '.' + String(v.className).split(' ')[0]);
+        });
+      });
+      return { fort: fort.length, fortMitLink: fortMitLink, fortImFokusRahmen: fortImFokusRahmen, versteckte: versteckte.length, versteckteFort: versteckte.filter(v => v.classList.contains('lw-fortsetzung')).length, schlecht: schlecht.length, beispiel: schlecht[0] || '', fokus: document.activeElement ? document.activeElement.tagName : '-' };
+    });
+    if (!m.fortMitLink) throw new Error('Lage nicht hergestellt: kein Link in einer Fortsetzung.');
+    const ok = m.schlecht === 0 && m.fortImFokusRahmen === 0 && t.jsFehler.length === 0;
+    return { ok, text: 'Ruhe (Fokus auf ' + m.fokus + ', ' + m.fortImFokusRahmen + ' Fortsetzungen im Fokus-Rahmen, erwartet 0): ' + m.fort + ' Fortsetzungen, davon mit Link ' + m.fortMitLink + ', davon aria-hidden=true ' + m.versteckteFort + '; unter ' + m.versteckte + ' aria-hidden-Elementen in den Seiten per Tab erreichbare oder bearbeitbare Elemente: ' + m.schlecht + ' (erwartet 0)' + (m.beispiel ? ' (z. B. ' + m.beispiel + ')' : '') + '; ' + fehlerText(t) };
+  } finally { await t.ctx.close(); }
+}
+
+/* ================= A1a-B3 Tastaturweg über die Seitengrenze ================= */
+async function a1a_b3(browser, z) {
+  const t = await oeffne(browser, z.url);
+  try {
+    await probe(t, 'A1a-B3 Tastatur');
+    // Schreibmarke ans Ende des sichtbaren ersten Teils: Mausklick auf das letzte Zeichen, das noch im sichtbaren Teil (.lw-geteilt) liegt (Zeilenende der letzten sichtbaren Zeile)
+    const LETZTES = () => {   // Mittelpunkt des letzten Zeichens, das noch im sichtbaren Teil (.lw-geteilt) liegt
+      var g = document.querySelector('#lw-seiten .lw-geteilt'); if (!g) return null;
+      var gr = g.getBoundingClientRect(), w = document.createTreeWalker(g, NodeFilter.SHOW_TEXT), tn, letzt = null, aus = false;
+      while (!aus && (tn = w.nextNode())) {
+        for (var i = 0; i < tn.data.length; i++) {
+          var r = document.createRange(); r.setStart(tn, i); r.setEnd(tn, i + 1); var q = r.getClientRects()[0];
+          if (!q || !q.height || !q.width) continue;
+          if (q.bottom <= gr.bottom + 0.5) letzt = q; else { aus = true; break; }
+        }
+      }
+      return letzt ? { x: letzt.left + letzt.width / 2, y: (letzt.top + letzt.bottom) / 2 } : null;
+    };
+    const LETZTES_SRC = LETZTES.toString();
+    let start = await t.lw(s => new Function('return (' + s + ')')()(), LETZTES_SRC);
+    if (start && (start.y < 120 || start.y > 780)) {   // Rahmen höher als das Fenster: den scrollbaren Vorfahren so schieben, dass das Zeichen in der Fenstermitte liegt
+      await t.lw(dy => { var e = document.querySelector('#lw-seiten .lw-geteilt').closest('.lw-seite').parentElement; while (e && !(e.scrollHeight > e.clientHeight && /auto|scroll/.test(getComputedStyle(e).overflowY))) e = e.parentElement; if (e && e !== document.body && e !== document.documentElement) e.scrollTop += dy; else window.scrollBy(0, dy); }, start.y - 450);
+      await t.page.evaluate(() => new Promise(ok => { var l = null, n = 0, id = setInterval(function () { var r = document.querySelector('#lw-seiten .lw-geteilt').getBoundingClientRect().top; n = r === l ? n + 1 : 0; l = r; if (n >= 3) { clearInterval(id); ok(); } }, 100); }));   // Bildlauf ruhig
+      start = await t.lw(s => new Function('return (' + s + ')')()(), LETZTES_SRC);
+    }
+    if (!start) throw new Error('Lage nicht hergestellt: letztes sichtbares Zeichen des ersten Teils nicht gefunden.');
+    await t.page.mouse.click(start.x, start.y);
+    const stand = () => t.lw(B_MARKE);
+    if ((await stand()).ort !== 'geteilt') throw new Error('Lage nicht hergestellt: die Schreibmarke steht nach dem Setzen nicht im ersten Teil (' + JSON.stringify(await stand()) + ').');
+    const gehe = async (erste, weiter, ziel, max) => {   // Taste drücken, auf Änderung der Schreibmarke warten, bis sie im Ziel (geteilt/fortsetzung) steht
+      let m = await stand(), n = 0, tasten = [];
+      while (m.ort !== ziel && n < max) {
+        const taste = n === 0 ? erste : weiter, vor = JSON.stringify([m.ort, m.block, m.z]);
+        await t.page.keyboard.press(taste); tasten.push(taste.replace('Arrow', '')); n++;
+        await t.warte(v => { var s = getSelection(); if (!s.rangeCount) return true; var m = (function () { var n = s.anchorNode, e = n && (n.nodeType === 3 ? n.parentElement : n), b = e && e.closest && e.closest('[data-block]'), z = 0; if (b) { var r = document.createRange(); r.selectNodeContents(b); try { r.setEnd(n, s.anchorOffset); z = r.toString().length; } catch (x) { z = -1; } } return JSON.stringify([e && e.closest && e.closest('.lw-fortsetzung') ? 'fortsetzung' : e && e.closest && e.closest('.lw-geteilt') ? 'geteilt' : 'sonst', b && b.getAttribute('data-block'), z]); })(); return m !== v; }, vor, 5000).catch(() => { /* Schreibmarke bewegt sich nicht: wird unten sichtbar */ });
+        await t.page.evaluate(() => new Promise(ok => requestAnimationFrame(() => requestAnimationFrame(ok))));   // Bildfolge abwarten, damit die Auswahländerung verarbeitet ist
+        m = await stand();
+      }
+      return { m, n, tasten: tasten.join('') };
+    };
+    const geteiltScroll = () => t.lw(() => { var g = document.querySelector('#lw-seiten .lw-geteilt'); return g ? Math.round(g.scrollTop) : -1; });
+    const hin = await gehe('ArrowDown', 'ArrowRight', 'fortsetzung', 40);
+    let rueck = null, mod = null, kurz = '';
+    if (hin.m.ort === 'fortsetzung') {
+      await t.page.keyboard.type('B3HIN');
+      await t.warte(m => { var r = -1; LW.dossier.jederBlockAlle(LW.zustand.doc, b => { if (b.id === window.__a1aBlock && typeof b.html === 'string') r = b.html.split(m).length - 1; }); return r >= 1; }, 'B3HIN', 8000)
+        .catch(() => { throw new Error('Tippen nach dem Weg in die Fortsetzung kommt nicht im Modell an (B3HIN); Schreibmarke: ' + JSON.stringify(hin.m)); });
+      await bRuhig(t);
+      rueck = await gehe('ArrowUp', 'ArrowLeft', 'geteilt', 60);
+      if (rueck.m.ort === 'geteilt') {
+        await t.page.keyboard.type('B3ZURUECK');
+        await t.warte(m => { var r = -1; LW.dossier.jederBlockAlle(LW.zustand.doc, b => { if (b.id === window.__a1aBlock && typeof b.html === 'string') r = b.html.split(m).length - 1; }); return r >= 1; }, 'B3ZURUECK', 8000)
+          .catch(() => { throw new Error('Tippen nach dem Rückweg kommt nicht im Modell an (B3ZURUECK); Schreibmarke: ' + JSON.stringify(rueck.m)); });
+        await bRuhig(t);
+      }
+      mod = await t.lw(() => {
+        var r = null; LW.dossier.jederBlockAlle(LW.zustand.doc, b => { if (b.id === window.__a1aBlock) r = b.html; });
+        var alle = (m) => { var n = 0; LW.dossier.jederBlockAlle(LW.zustand.doc, b => { if (typeof b.html === 'string') n += b.html.split(m).length - 1; }); return n; };
+        return { hinB: r.split('B3HIN').length - 1, zurB: r.split('B3ZURUECK').length - 1, hinAlle: alle('B3HIN'), zurAlle: alle('B3ZURUECK'), iH: r.indexOf('B3HIN'), iZ: r.indexOf('B3ZURUECK') };
+      });
+    } else {
+      kurz = 'Schreibmarke blieb im ersten Teil (Block-Zeichen ' + hin.m.z + ', Bildlauf im Teil ' + (await geteiltScroll()) + ' px)';
+    }
+    // Fokus ohne Maus in den Rahmen der Fortsetzung: Fokus erst nach aussen, dann element.focus() am Rahmen der ersten Fortsetzung
+    await t.lw(() => { if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur(); getSelection().removeAllRanges(); });
+    // Gemessen wird im selben Skriptlauf unmittelbar nach focus(): focusin ist dann verarbeitet, spätere Auswahländerungen (die Schreibmarke kann vom Editor weitergeschoben werden) noch nicht.
+    const fo = await t.lw(() => {
+      var f = document.querySelector('#lw-seiten .lw-fortsetzung'); if (!f) return null;
+      var rEl = f.closest('.lw-rahmen'), id = rEl.getAttribute('data-rahmen'); rEl.focus({ preventScroll: true });
+      var fort = Array.prototype.slice.call(rEl.querySelectorAll(':scope > .lw-fortsetzung')), ae = document.activeElement;
+      return { rahmenFokus: ae === rEl, fort: fort.length, gesperrt: fort.filter(x => x.getAttribute('aria-hidden') === 'true' || x.getAttribute('contenteditable') === 'false' || !x.isContentEditable).length, id: id };
+    });
+    if (!fo) throw new Error('Lage nicht hergestellt: keine Fortsetzung für den Fokus-Test.');
+    await bRuhig(t);
+    const danach = await t.lw(id => { var ae = document.activeElement; return ae && ae.getAttribute && ae.getAttribute('data-rahmen') === id ? 'bleibt im Rahmen' : 'wandert weiter (Editor schiebt die Schreibmarke)'; }, fo.id);
+    const hinOk = hin.m.ort === 'fortsetzung', rueckOk = !!rueck && rueck.m.ort === 'geteilt';
+    const ok = hinOk && rueckOk && !!mod && mod.hinB === 1 && mod.zurB === 1 && mod.hinAlle === 1 && mod.zurAlle === 1 && mod.iH >= 0 && mod.iZ >= 0 && mod.iZ < mod.iH &&
+      fo.rahmenFokus && fo.fort > 0 && fo.gesperrt === 0 && t.jsFehler.length === 0;
+    const weg = (hinOk ? 'Weg hin ' + hin.n + ' Tasten (' + hin.tasten.slice(0, 12) + (hin.n > 12 ? '…' : '') + ') bis Fortsetzung' + (hin.m.gesperrt.length ? ' (Schreibmarke dort gesperrt: ' + hin.m.gesperrt.join(',') + ')' : '') : 'Weg hin: nach ' + hin.n + ' Tasten NICHT in der Fortsetzung (Ort «' + hin.m.ort + '»; ' + kurz + ')') +
+      (mod ? ', «B3HIN» ' + mod.hinB + ' × im Block (alle Blöcke ' + mod.hinAlle + ')' : '') +
+      (rueck ? '; Weg zurück ' + rueck.n + ' Tasten ' + (rueckOk ? 'bis erster Teil' : 'NICHT im ersten Teil angekommen (Ort «' + rueck.m.ort + '»)') : '; Weg zurück nicht versucht') +
+      (mod ? ', «B3ZURUECK» ' + mod.zurB + ' × im Block (alle Blöcke ' + mod.zurAlle + '); Reihenfolge ZURUECK vor HIN: ' + (mod.iZ >= 0 && mod.iH >= 0 ? (mod.iZ < mod.iH ? 'ja' : 'NEIN') + ' (Zeichen ' + mod.iZ + ' gegen ' + mod.iH + ')' : 'nicht bestimmbar') : '');
+    return { ok, text: weg + '; Fokus per element.focus() am Rahmen der Fortsetzung: Rahmen im Fokus ' + (fo.rahmenFokus ? 'ja' : 'NEIN') + ', unmittelbar danach gesperrte Fortsetzungen ' + fo.gesperrt + ' von ' + fo.fort + ' (erwartet 0; Tab-Weg nicht geprüft; später: Fokus ' + danach + '); ' + fehlerText(t) };
+  } finally { await t.ctx.close(); }
+}
+
+/* ================= A1a-B4 Neuzeichnen des Rahmens mit der Schreibmarke in der Fortsetzung ================= */
+async function a1a_b4(browser, z) {
+  const t = await oeffne(browser, z.url);
+  try {
+    await probe(t, 'A1a-B4 Neuzeichnen');
+    await bKlickFortsetzung(t);
+    await t.lw(() => { var s = getSelection(), n = s.anchorNode, e = n.nodeType === 3 ? n.parentElement : n; window.__b4Alt = e.closest('.lw-fortsetzung'); });
+    const vor = await t.lw(B_MARKE), blockId = await t.lw(() => window.__a1aBlock);
+    // So viel tippen, dass der Umbruch neu läuft (jede Änderung verteilt neu und zeichnet die Teile neu)
+    await t.page.keyboard.type('B4VOR ' + 'wort '.repeat(40));
+    await t.warte(m => { var r = -1; LW.dossier.jederBlockAlle(LW.zustand.doc, b => { if (b.id === window.__a1aBlock && typeof b.html === 'string') r = b.html.split(m).length - 1; }); return r >= 1; }, 'B4VOR', 10000)
+      .catch(() => { throw new Error('Tippen in der Fortsetzung kommt nicht im Modell an (B4VOR).'); });
+    await bRuhig(t);
+    const neuGezeichnet = await t.lw(() => !window.__b4Alt.isConnected).catch(() => null);
+    const nach = await t.lw(B_MARKE);
+    if (!nach.da) return { ok: false, text: 'nach dem Neuzeichnen (beschaeftigt() falsch; alte Fortsetzung ' + (neuGezeichnet ? 'ersetzt' : 'NICHT ersetzt') + ') keine Schreibmarke mehr im Dokument' + '; ' + fehlerText(t) };
+    await t.page.keyboard.type('B4ENDE');
+    await t.warte(m => { var r = -1; LW.dossier.jederBlockAlle(LW.zustand.doc, b => { if (b.id === window.__a1aBlock && typeof b.html === 'string') r = b.html.split(m).length - 1; }); return r >= 1; }, 'B4ENDE', 8000).catch(() => { /* gemessen unten */ });
+    await bRuhig(t);
+    const mod = await t.lw(() => { var r = null; LW.dossier.jederBlockAlle(LW.zustand.doc, b => { if (b.id === window.__a1aBlock) r = b.html; }); return { vor: r.split('B4VOR').length - 1, ende: r.split('B4ENDE').length - 1 }; });
+    const ok = nach.inSeiten && nach.block === blockId && nach.beschreibbar && mod.vor === 1 && mod.ende === 1 && t.jsFehler.length === 0;
+    return { ok, text: 'Schreibmarke vor dem Tippen: ' + vor.ort + '; nach dem Neuzeichnen (beschaeftigt() falsch, alte Fortsetzung ' + (neuGezeichnet === null ? '?' : neuGezeichnet ? 'ersetzt' : 'nicht ersetzt, Neuzeichnen nicht beobachtet') + '): ' + nach.ort + ', Block ' + (nach.block === blockId ? 'derselbe' : 'ANDERER (' + nach.block + ')') + ', beschreibbar ' + (nach.beschreibbar ? 'ja' : 'NEIN') + (nach.gesperrt.length ? ' (gesperrt: ' + nach.gesperrt.join(',') + ')' : '') + ', Rahmen im Fokus ' + (nach.rahmenFokus ? 'ja' : 'nein') + '; «B4VOR» ' + mod.vor + ' ×, danach getipptes «B4ENDE» ' + mod.ende + ' × im Modell (erwartet je 1); ' + fehlerText(t) };
+  } finally { await t.ctx.close(); }
+}
+
 /* ================= Lauf ================= */
 const KRITERIEN = [
   ['A1a-1', 'Überschrift 1 hat role=heading und aria-level=1, Standard keine role=heading', a1a_1],
@@ -398,7 +605,11 @@ const KRITERIEN = [
   ['A1a-3', 'Tippen und Schreibmarke im geteilten Absatz (auch Fortsetzung) wie vorher', a1a_3],
   ['A1a-4', 'Textrahmen mit aria-label, Seiten mit role=group und aria-label mit Seiten-/Folienzahl', a1a_4],
   ['A1a-5', 'ungültige Sprache setzt kein lang (de-CH), fr-CH setzt lang="fr-CH"', a1a_5],
-  ['A1a-6', 'Layout unverändert (Rechtecke der ersten 3 Seiten und Absätze höchstens 0,5 px)', a1a_6]
+  ['A1a-6', 'Layout unverändert (Rechtecke der ersten 3 Seiten und Absätze höchstens 0,5 px)', a1a_6],
+  ['A1a-B1', 'Enter in der Fortsetzung: kein Absatz ausser Fortsetzungen gesperrt, neuer Absatz beschreibbar', a1a_b1],
+  ['A1a-B2', 'Links: unter aria-hidden nichts per Tab erreichbar oder bearbeitbar (in Ruhe)', a1a_b2],
+  ['A1a-B3', 'Tastaturweg: Pfeiltasten über die Seitengrenze hin und zurück, Fokus ohne Maus hebt die Sperre auf', a1a_b3],
+  ['A1a-B4', 'Neuzeichnen: Schreibmarke bleibt beschreibbar im selben Block, Tippen kommt genau einmal an', a1a_b4]
 ];
 (async () => {
   const t0 = Date.now(), nur = (process.env.LW_NUR || '').split(',').map(x => x.trim()).filter(Boolean);
