@@ -273,10 +273,10 @@
     function rahmen(r) {
       if (!r || typeof r !== 'object' || gesehen.has(r)) return;
       gesehen.add(r); ref(r, 'medienId'); ref(r, 'posterId');   // posterId: Vorschaubild von Video und Audio (Etappe 5)
-      (Array.isArray(r.bloecke) ? r.bloecke : []).forEach(block);
+      LW.rahmenBloecke(r, doc).forEach(block);
     }
     (doc.seiten || []).forEach(function (s) { (s.rahmen || []).forEach(rahmen); if (s.aufnahme) ref(s.aufnahme, 'medienId'); });   // Sprachaufnahme je Folie (Etappe 5)
-    Object.keys(doc.stories || {}).forEach(function (k) { ((doc.stories[k] && doc.stories[k].bloecke) || []).forEach(block); });   // Text verketteter Rahmen (X-06c)
+    Object.keys(doc.stories || {}).forEach(function (k) { LW.rahmenBloecke(doc.stories[k], doc).forEach(block); });   // Text verketteter Rahmen (X-06c)
     if (doc.master) (doc.master.elemente || []).forEach(rahmen);
     Object.keys(doc.muster || {}).forEach(function (k) { ((doc.muster[k] && doc.muster[k].elemente) || []).forEach(rahmen); });   // weitere Muster (67b-muster.js)
     var lm = doc.lernpfad && doc.lernpfad.medien;   // Bilder und Symbole eines Lernpfad-Dossiers (59-lernpfad.js)
