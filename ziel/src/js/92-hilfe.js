@@ -549,59 +549,75 @@
     'hilfe.synonyme': 'Schlägt andere Wörter vor für das Wort, in dem die Schreibmarke steht.',
     'hilfe.uebersetzen': 'Übersetzt die markierten Absätze oder das ganze Dokument.'
   };
-  /* Feld «Auftrag an Claude», Auswahl «Vorlage …», Knopf «Senden …» (3 neue Bedienelemente). gemeinsam: Grund, der oben schon steht */
+  /* Feld «Auftrag an Claude», Auswahl «Vorlage …», Knopf «Senden …» (3 neue Bedienelemente) und der Abschnitt «Von Hand».
+     Der Reiter wird bei jedem Auswahlwechsel und jeder Änderung neu gezeichnet (17-panel.js). Diese Teile werden darum nur EINMAL gebaut
+     und beim Neuzeichnen wieder eingehängt: Text, Schreibmarke, Scrollstand und der offene Abschnitt bleiben, wie sie sind.
+     Bei jedem Zeichnen wird nur der Zustand nachgeführt (gesperrt, Grund). */
+  var auftragTeile = null, handTeile = null;
   function auftragGruppe(gemeinsam) {
-    var feld = el('textarea', { class: 'lw-eingabe lw-hilfe-p-feld', id: 'lw-hilfe-p-auftrag', rows: '4', 'data-hilfe': 'auftrag-feld',
-      placeholder: 'Zum Beispiel: Kürze jeden Absatz auf einen Satz.' });
-    feld.value = entwurf;
-    feld.addEventListener('input', function () { entwurf = feld.value; });
-    feld.addEventListener('keydown', function (e) {   // ⌘Enter oder Strg+Enter: wie «Senden …»
-      if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); e.stopPropagation(); sendeAuftrag(feld.value); }
-    });
-    var wahl = el('select', { class: 'lw-auswahl lw-hilfe-p-wahl', 'data-hilfe': 'vorlage', 'aria-label': 'Vorlage für den Auftrag' },
-      [el('option', { value: '', text: 'Vorlage …' })].concat((A.vorlagen || []).map(function (v) { return el('option', { value: v.id, text: v.name }); })));
-    wahl.addEventListener('change', function () {
-      var v = (A.vorlagen || []).filter(function (x) { return x.id === wahl.value; })[0];
-      wahl.value = '';
-      if (!v) return;
-      feld.value = v.text; entwurf = v.text;   // füllt nur das Feld; gesendet wird erst mit «Senden …»
-      feld.focus();
-    });
-    var g = grundAuftrag();
-    var knopf = ui.knopf('Senden …', 'haupt', function () { sendeAuftrag(feld.value); });   // gesperrt: sendeAuftrag meldet den Grund
-    knopf.classList.add('lw-hilfe-p-senden');
-    knopf.setAttribute('data-hilfe', 'auftrag-senden');
-    knopf.addEventListener('mousedown', function (e) { e.preventDefault(); });
-    var grundZeile = null;
-    if (g) {
-      knopf.setAttribute('aria-disabled', 'true');
-      if (gemeinsam === g) knopf.setAttribute('aria-describedby', 'lw-hilfe-p-grund');
-      else { grundZeile = el('span', { class: 'lw-hilfe-p-zu', id: 'lw-hilfe-p-auftrag-grund', 'data-hilfe': 'auftrag-grund', text: g }); knopf.setAttribute('aria-describedby', 'lw-hilfe-p-auftrag-grund'); }
+    if (!auftragTeile) {
+      var feld = el('textarea', { class: 'lw-eingabe lw-hilfe-p-feld', id: 'lw-hilfe-p-auftrag', rows: '4', 'data-hilfe': 'auftrag-feld',
+        placeholder: 'Zum Beispiel: Kürze jeden Absatz auf einen Satz.' });
+      feld.value = entwurf;
+      feld.addEventListener('input', function () { entwurf = feld.value; });
+      feld.addEventListener('keydown', function (e) {   // ⌘Enter oder Strg+Enter: wie «Senden …»
+        if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); e.stopPropagation(); sendeAuftrag(feld.value); }
+      });
+      var wahl = el('select', { class: 'lw-auswahl lw-hilfe-p-wahl', 'data-hilfe': 'vorlage', 'aria-label': 'Vorlage für den Auftrag' },
+        [el('option', { value: '', text: 'Vorlage …' })].concat((A.vorlagen || []).map(function (v) { return el('option', { value: v.id, text: v.name }); })));
+      wahl.addEventListener('change', function () {
+        var v = (A.vorlagen || []).filter(function (x) { return x.id === wahl.value; })[0];
+        wahl.value = '';
+        if (!v) return;
+        feld.value = v.text; entwurf = v.text;   // füllt nur das Feld; gesendet wird erst mit «Senden …»
+        feld.focus();
+      });
+      var knopf = ui.knopf('Senden …', 'haupt', function () { sendeAuftrag(feld.value); });   // gesperrt: sendeAuftrag meldet den Grund
+      knopf.classList.add('lw-hilfe-p-senden');
+      knopf.setAttribute('data-hilfe', 'auftrag-senden');
+      knopf.addEventListener('mousedown', function (e) { e.preventDefault(); });
+      var grundZeile = el('span', { class: 'lw-hilfe-p-zu', id: 'lw-hilfe-p-auftrag-grund', 'data-hilfe': 'auftrag-grund' });
+      var gruppe = el('div', { class: 'lw-kachel lw-hilfe-p-auftrag', role: 'group', 'aria-labelledby': 'lw-hilfe-p-auftrag-name' }, [
+        el('label', { class: 'lw-hilfe-p-kopf', id: 'lw-hilfe-p-auftrag-name', for: 'lw-hilfe-p-auftrag' }, [ui.sym('funken'), el('strong', { text: 'Auftrag an Claude' })]),
+        feld, wahl, knopf, grundZeile]);
+      auftragTeile = { gruppe: gruppe, knopf: knopf, grund: grundZeile };
     }
-    return el('div', { class: 'lw-kachel lw-hilfe-p-auftrag', role: 'group', 'aria-labelledby': 'lw-hilfe-p-auftrag-name' }, [
-      el('label', { class: 'lw-hilfe-p-kopf', id: 'lw-hilfe-p-auftrag-name', for: 'lw-hilfe-p-auftrag' }, [ui.sym('funken'), el('strong', { text: 'Auftrag an Claude' })]),
-      feld, wahl, knopf, grundZeile]);
+    var t = auftragTeile, g = grundAuftrag();
+    if (!g) { t.knopf.removeAttribute('aria-disabled'); t.knopf.removeAttribute('aria-describedby'); }
+    else {
+      t.knopf.setAttribute('aria-disabled', 'true');
+      t.knopf.setAttribute('aria-describedby', gemeinsam === g ? 'lw-hilfe-p-grund' : 'lw-hilfe-p-auftrag-grund');
+    }
+    t.grund.textContent = g && gemeinsam !== g ? g : '';
+    t.grund.hidden = !(g && gemeinsam !== g);
+    return t.gruppe;
   }
   /* UX-14 Teil 2: die Wege ohne Verbindung, zugeklappt (dieselben Befehle wie im Befehlsfeld ⌘K) */
   function vonHand() {
-    function knopf(id, text) {
-      var a = LW.befehlAktiv(id);
-      var b = ui.knopf(text, 'ghost', function () { LW.fuehreAus(id); });   // gesperrt: der Befehl meldet den Grund selbst
-      b.classList.add('lw-hilfe-p-hand-knopf');
-      b.setAttribute('data-befehl', id);
-      b.setAttribute('data-hilfe', 'hand');
-      if (a !== true) b.setAttribute('aria-disabled', 'true');
-      b.addEventListener('mousedown', function (e) { e.preventDefault(); });   // Auswahl im Text bleibt für den Kontext
-      return b;
+    if (!handTeile) {
+      var knoepfe = [];
+      var knopf = function (id, text) {
+        var b = ui.knopf(text, 'ghost', function () { LW.fuehreAus(id); });   // gesperrt: der Befehl meldet den Grund selbst
+        b.classList.add('lw-hilfe-p-hand-knopf');
+        b.setAttribute('data-befehl', id);
+        b.setAttribute('data-hilfe', 'hand');
+        b.addEventListener('mousedown', function (e) { e.preventDefault(); });   // Auswahl im Text bleibt für den Kontext
+        knoepfe.push(b);
+        return b;
+      };
+      var det = el('details', { class: 'lw-hilfe-details lw-hilfe-p-hand', 'data-hilfe': 'von-hand' }, [
+        el('summary', { text: 'Von Hand mit Claude arbeiten' }),
+        el('p', { class: 'lw-text-leise lw-hilfe-p-hinweis', text: 'Kopiere den Kontext, frag Claude in einem anderen Fenster und füge die Antwort hier ein. Das geht auch, wenn Claude hier nicht verfügbar ist.' }),
+        knopf('hilfe.kontext', 'Kontext für Claude kopieren'),
+        knopf('hilfe.vorschlaege', 'Antwort von Claude prüfen …')]);
+      det.open = handOffen;
+      det.addEventListener('toggle', function () { handOffen = det.open; });
+      handTeile = { det: det, knoepfe: knoepfe };
     }
-    var det = el('details', { class: 'lw-hilfe-details lw-hilfe-p-hand', 'data-hilfe': 'von-hand' }, [
-      el('summary', { text: 'Von Hand mit Claude arbeiten' }),
-      el('p', { class: 'lw-text-leise lw-hilfe-p-hinweis', text: 'Kopiere den Kontext, frag Claude in einem anderen Fenster und füge die Antwort hier ein. Das geht auch, wenn Claude hier nicht verfügbar ist.' }),
-      knopf('hilfe.kontext', 'Kontext für Claude kopieren'),
-      knopf('hilfe.vorschlaege', 'Antwort von Claude prüfen …')]);
-    det.open = handOffen;
-    det.addEventListener('toggle', function () { handOffen = det.open; });
-    return det;
+    handTeile.knoepfe.forEach(function (b) {
+      if (LW.befehlAktiv(b.getAttribute('data-befehl')) === true) b.removeAttribute('aria-disabled'); else b.setAttribute('aria-disabled', 'true');
+    });
+    return handTeile.det;
   }
   LW.hilfePanel = function (ziel) {
     var stand = KACHELN.map(function (k) { var a = LW.befehlAktiv(k.id); return a === true ? '' : (typeof a === 'string' ? a : 'Das geht gerade nicht.'); });
