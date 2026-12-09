@@ -9,7 +9,6 @@
      7  abgelehnte Umstellungsprüfung mit new Error('ROHTEXT') zeigt «ROHTEXT» nicht (SOLL-08, Teil)
      8  git grep «imKern» ziel/src = 0; 97-schutz.js um etwa 70 Zeilen kürzer; der Schutz wirkt gleich (BUG-14, Teil)
    Die Uhr-Prüfungen (1, 2) laufen in einem eigenen Browser-Kontext mit page.clock, damit die übrigen Prüfungen echte Zeit haben.
-   Charakterisierung (Stand main aad1c69): Was heute rot ist, steht als t.bekannt mit der Fund-Kennung.
    Aufruf (in ziel/tests): node browser/test-a1b.js */
 'use strict';
 const path = require('path'), fs = require('fs');
@@ -44,7 +43,7 @@ H.fuehreAus(async t => {
     t.pruefe('2: Meldung ohne Knopf (dauer 1500) ist nach 3,0 s weg (nicht verlängert)', !(await q.evaluate(MELDUNG_DA, 'A1B-OHNE-KNOPF')));
     await q.clock.runFor(17000);
     const da20 = await q.evaluate(MELDUNG_DA, 'A1B-MIT-KNOPF');
-    t.bekannt('SONST-Q32', '1: Meldung mit Knopf und dauer 1500 ist nach 20 s noch da (SONST-Q32)', da20);
+    t.pruefe('1: Meldung mit Knopf und dauer 1500 ist nach 20 s noch da (SONST-Q32)', da20);
     if (da20) {
       await q.locator('#lw-toasts button', { hasText: 'A1B-Aktion' }).click();
       const n = await q.evaluate(() => ({ auf: window.__a1b, da: Array.prototype.some.call(document.querySelectorAll('#lw-toasts .lw-toast'), x => x.textContent.indexOf('A1B-MIT-KNOPF') >= 0) }));
@@ -73,11 +72,11 @@ H.fuehreAus(async t => {
     };
   });
   t.pruefe('4: Kontrollen (feste Farbe #FFFF99 und #FF9, feste 7 pt melden; unauffälliger Absatz meldet nichts)', m.kHex && m.kHex3 && m.kKlein && m.kLeer === 0, m);
-  t.bekannt('BUG-13', '4: BUG-13 Vorlage mit farbe «@akzent» auf hellem Akzent meldet kontrast-text', m.akzent, m);
+  t.pruefe('4: BUG-13 Vorlage mit farbe «@akzent» auf hellem Akzent meldet kontrast-text', m.akzent, m);
   t.pruefe('4: BUG-13 Gegenprobe: «@akzent» auf dunklem Akzent meldet keinen Kontrast', !m.akzentDunkel, m);
-  t.bekannt('BUG-13', '4: BUG-13 abgeleitete Vorlage (basis, geerbte 7 pt) meldet schrift-klein', m.geerbt, m);
-  t.bekannt('BUG-13', '4: BUG-13 abgeleitete Vorlage mit geerbter heller Farbe meldet kontrast-text', m.geerbtFarbe, m);
-  t.bekannt('BUG-13', '4: BUG-13 Textmarker-Kontrast rechnet mit der aufgelösten Farbe («@akzent» gelb auf gelbem Marker)', m.marker, m);
+  t.pruefe('4: BUG-13 abgeleitete Vorlage (basis, geerbte 7 pt) meldet schrift-klein', m.geerbt, m);
+  t.pruefe('4: BUG-13 abgeleitete Vorlage mit geerbter heller Farbe meldet kontrast-text', m.geerbtFarbe, m);
+  t.pruefe('4: BUG-13 Textmarker-Kontrast rechnet mit der aufgelösten Farbe («@akzent» gelb auf gelbem Marker)', m.marker, m);
 
   /* ---------- 5: Funktionsverzeichnis ---------- */
   await t.lw(() => { LW.zeigeAnsicht('funktionen'); });
@@ -86,17 +85,17 @@ H.fuehreAus(async t => {
   const alle = await t.lw(LESEN);
   await p.selectOption('#ansicht-funktionen select[aria-label="Stand"]', 'gespielt');
   const gesp = await t.lw(LESEN);
-  t.bekannt('SOLL-06', '5: sichtbarer Text des Funktionsverzeichnisses (Filter «Alle» und «gespielt») ohne «noch gespielt»', !/noch gespielt/i.test(alle.text + gesp.text));
+  t.pruefe('5: sichtbarer Text des Funktionsverzeichnisses (Filter «Alle» und «gespielt») ohne «noch gespielt»', !/noch gespielt/i.test(alle.text + gesp.text));
   t.pruefe('5: sichtbarer Text ohne «Menuband»', !/Menuband/.test(alle.text + gesp.text));
   t.pruefe('5: Klasse lw-marke-stand--gespielt bleibt (Zeilen mit Marke im Filter «gespielt», Quelltext)', gesp.marken > 0 && gitGrep('lw-marke-stand--gespielt', 'ziel/src').length > 0, gesp.marken);
-  t.bekannt('SOLL-06', '5: «noch gespielt» kommt in 50-funktionen.js und 14-band.js nicht mehr vor', gitGrep('noch gespielt', 'ziel/src/js/50-funktionen.js').length + gitGrep('noch gespielt', 'ziel/src/js/14-band.js').length === 0);
+  t.pruefe('5: «noch gespielt» kommt in 50-funktionen.js und 14-band.js nicht mehr vor', gitGrep('noch gespielt', 'ziel/src/js/50-funktionen.js').length + gitGrep('noch gespielt', 'ziel/src/js/14-band.js').length === 0);
   const bandMarke = await t.lw(() => Array.prototype.map.call(document.querySelectorAll('#lw-band .lw-marke-stand'), x => x.textContent).filter(x => /gespielt/.test(x)).length);
   t.pruefe('5: versteckte Marke im Band ohne «gespielt» im Text', bandMarke === 0, bandMarke);
   await t.lw(() => { LW.zeigeAnsicht('bibliothek'); });
 
   /* ---------- 6: «Menuband» ---------- */
   const mb = gitGrep('Menuband', 'ziel/src');
-  t.bekannt('SOLL-08', '6: git grep «Menuband» ziel/src liefert 0 Treffer', mb.length === 0, mb);
+  t.pruefe('6: git grep «Menuband» ziel/src liefert 0 Treffer', mb.length === 0, mb);
   t.pruefe('6: Reiter «Tabellenlayout» und «Objekt» gibt es (Text in 17-panel.js stimmt)', gitGrep("name: 'Tabellenlayout'", 'ziel/src/js').length > 0 && gitGrep("name: 'Objekt'", 'ziel/src/js').length > 0);
 
   /* ---------- 7: Trockenlauf ohne Rohtext ---------- */
@@ -104,7 +103,7 @@ H.fuehreAus(async t => {
   await t.lw(() => { LW.__mp = LW.migrationPruefen; LW.migrationPruefen = function () { return Promise.reject(new Error('ROHTEXT')); }; LW.fuehreAus('ablage.migration-pruefen'); });
   await t.warte(() => !!document.querySelector('#lw-toasts .lw-toast--fehler'), null, 8000).catch(() => {});
   const roh = await t.lw(() => { LW.migrationPruefen = LW.__mp; const tx = Array.prototype.map.call(document.querySelectorAll('#lw-toasts .lw-toast, .lw-dialog'), x => x.textContent); return { fehler: document.querySelectorAll('#lw-toasts .lw-toast--fehler').length, roh: tx.some(x => x.includes('ROHTEXT')), tx }; });
-  t.bekannt('SOLL-08', '7: abgelehnte Umstellungsprüfung zeigt eine Fehlermeldung ohne «ROHTEXT»', roh.fehler > 0 && !roh.roh, roh);
+  t.pruefe('7: abgelehnte Umstellungsprüfung zeigt eine Fehlermeldung ohne «ROHTEXT»', roh.fehler > 0 && !roh.roh, roh);
   await t.lw(() => { Array.prototype.forEach.call(document.querySelectorAll('#lw-toasts .lw-toast'), x => x.lwWeg ? x.lwWeg(true) : x.remove()); });
 
   /* ---------- 3: F6 erreicht die Meldung, Esc schliesst ---------- */
@@ -115,8 +114,8 @@ H.fuehreAus(async t => {
   const IM_TOAST = () => { const a = document.activeElement, l = document.getElementById('lw-toasts'); return !!(a && l && l.contains(a)); };
   let erreicht = 0;
   for (let i = 1; i <= 12 && !erreicht; i++) { await p.keyboard.press('F6'); if (await t.lw(IM_TOAST)) erreicht = i; }
-  t.bekannt('SONST-Q32', '3: wiederholtes F6 erreicht den Knopf in #lw-toasts', erreicht > 0, erreicht);
-  t.bekannt('SONST-Q32', '3: F6 nennt #lw-toasts als Bereich', await t.lw(() => LW.bereichssprung.bereiche().includes('lw-toasts')));
+  t.pruefe('3: wiederholtes F6 erreicht den Knopf in #lw-toasts', erreicht > 0, erreicht);
+  t.pruefe('3: F6 nennt #lw-toasts als Bereich', await t.lw(() => LW.bereichssprung.bereiche().includes('lw-toasts')));
   if (erreicht) {
     await t.lw(() => { window.__vor = null; });
     await p.keyboard.press('Escape');
@@ -132,9 +131,9 @@ H.fuehreAus(async t => {
 
   /* ---------- 8: toter Block in 97-schutz.js, Schutz wirkt gleich ---------- */
   const ik = gitGrep('imKern', 'ziel/src');
-  t.bekannt('BUG-14', '8: git grep «imKern» ziel/src liefert 0 Treffer', ik.length === 0, ik);
+  t.pruefe('8: git grep «imKern» ziel/src liefert 0 Treffer', ik.length === 0, ik);
   const zeilen = fs.readFileSync(path.join(H.ZIEL, 'src', 'js', '97-schutz.js'), 'utf8').split('\n').length - 1;
-  t.bekannt('BUG-14', '8: 97-schutz.js ist um etwa 70 Zeilen kürzer (50 bis 90)', ZEILEN_VORHER - zeilen >= 50 && ZEILEN_VORHER - zeilen <= 90, zeilen);
+  t.pruefe('8: 97-schutz.js ist um etwa 70 Zeilen kürzer (50 bis 90)', ZEILEN_VORHER - zeilen >= 50 && ZEILEN_VORHER - zeilen <= 90, zeilen);
   await t.lw(() => LW.aendern('Inhalt', d => { d.titel = 'A1b Schutz'; }));
   t.pruefe('8: Schutz «alles» lässt sich setzen', await t.lw(() => LW.schutz.setzen('alles')) === true);
   await t.warte(() => LW.schutz.stand() && !document.querySelector('#lw-seiten [contenteditable="true"]'), null, 8000).catch(() => {});
