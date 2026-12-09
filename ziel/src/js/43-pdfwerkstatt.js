@@ -173,7 +173,7 @@
     k('Zusammenfügen …', 'plus', zusammenMenue);
     k('Alle wählen', 'haken', function () { var a = []; for (var i = 1; i <= d.info.seiten; i++) a.push(i); setzeAuswahl(a, Z.seite); });
     k(T.insDokument, 'seite-plus', insDokumentDialog, 'Öffne zuerst eine PDF-Datei.');   // U1b (UX-02): hinter «Alle wählen», damit zusammenMenue seinen Knopf (8.) weiter findet
-    if (d)elLeiste.appendChild(ui.knopf(T.alsPdf, 'haupt', function () { herunterladen(d); }, 'download'));
+    if (d) elLeiste.appendChild(ui.knopf(T.alsPdf, 'haupt', function () { herunterladen(d); }, 'download'));
   }
   function tun(was, arg) {
     var d = aktiv(); if (!d) return;
