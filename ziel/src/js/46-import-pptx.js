@@ -476,37 +476,40 @@
   };
 
   /* ---------- Befehl: Datei wählen ---------- */
+  /* U1c: eine Datei übernehmen (Rumpf des früheren change-Handlers). Aufruf aus dem Wähler unten und aus LW.importDatei (16-rahmen.js). */
+  function nimmDatei(f) {
+    if (!f) return;
+    if (laeuft) { ui.toast('Eine Datei wird gerade übernommen. Bitte einen Moment warten.', 'hinweis'); return; }
+    var fort = null;
+    var meldung = function (e) {
+      console.error('LW PowerPoint-Import', e);
+      if (e && e.klar && e.message) {
+        var t = e.message + ' Es wurde nichts verändert.';
+        if (fort) fort.fertig(t, 'fehler'); else ui.toast(t, 'fehler');
+        return;
+      }
+      var was = 'Die Datei konnte nicht übernommen werden, es wurde nichts verändert';
+      if (fort) fort.fehler(was, e);
+      else if (ui.fehler) ui.fehler(was, e);
+      else ui.toast(was + '. Versuche es noch einmal.', 'fehler');
+    };
+    if (f.size > MAX_BYTES) { meldung(klar('Die Datei ist zu gross (über 40 MB).')); return; }
+    laeuft = true;
+    fort = ui.fortschritt ? ui.fortschritt('«' + f.name + '» wird gelesen …') : null;
+    if (!fort) ui.toast('«' + f.name + '» wird gelesen …', 'hinweis');
+    f.arrayBuffer().then(function (ab) { return P.ausBytes(new Uint8Array(ab), f.name); }).then(function (r) {
+      return LW.oeffne(r.docId).then(function (d) {
+        var t = d ? 'PowerPoint-Datei übernommen: ' + f.name : '«' + f.name + '» liegt in der Bibliothek. Öffnen ging nicht, siehe Meldung.';   // M7
+        if (fort) fort.fertig(t, d ? 'ok' : 'hinweis'); else if (!d) ui.toast(t, 'hinweis');
+        if (d) P.zeigeBericht(r.bericht);
+      });
+    }).catch(meldung).then(function () { laeuft = false; });
+  }
+  P.nimmDatei = nimmDatei;
   function dateiWaehlen() {
     if (laeuft) { ui.toast('Eine Datei wird gerade übernommen. Bitte einen Moment warten.', 'hinweis'); return; }
     var eingabe = el('input', { type: 'file', accept: '.pptx,.ppt,application/vnd.openxmlformats-officedocument.presentationml.presentation' });
-    eingabe.addEventListener('change', function () {
-      var f = eingabe.files && eingabe.files[0];
-      if (!f) return;
-      var fort = null;
-      var meldung = function (e) {
-        console.error('LW PowerPoint-Import', e);
-        if (e && e.klar && e.message) {
-          var t = e.message + ' Es wurde nichts verändert.';
-          if (fort) fort.fertig(t, 'fehler'); else ui.toast(t, 'fehler');
-          return;
-        }
-        var was = 'Die Datei konnte nicht übernommen werden, es wurde nichts verändert';
-        if (fort) fort.fehler(was, e);
-        else if (ui.fehler) ui.fehler(was, e);
-        else ui.toast(was + '. Versuche es noch einmal.', 'fehler');
-      };
-      if (f.size > MAX_BYTES) { meldung(klar('Die Datei ist zu gross (über 40 MB).')); return; }
-      laeuft = true;
-      fort = ui.fortschritt ? ui.fortschritt('«' + f.name + '» wird gelesen …') : null;
-      if (!fort) ui.toast('«' + f.name + '» wird gelesen …', 'hinweis');
-      f.arrayBuffer().then(function (ab) { return P.ausBytes(new Uint8Array(ab), f.name); }).then(function (r) {
-        return LW.oeffne(r.docId).then(function (d) {
-          var t = d ? 'PowerPoint-Datei übernommen: ' + f.name : '«' + f.name + '» liegt in der Bibliothek. Öffnen ging nicht, siehe Meldung.';   // M7
-          if (fort) fort.fertig(t, d ? 'ok' : 'hinweis'); else if (!d) ui.toast(t, 'hinweis');
-          if (d) P.zeigeBericht(r.bericht);
-        });
-      }).catch(meldung).then(function () { laeuft = false; });
-    });
+    eingabe.addEventListener('change', function () { nimmDatei(eingabe.files && eingabe.files[0]); });
     eingabe.click();
   }
   LW.befehl('import.pptx', { titel: 'PowerPoint-Datei übernehmen', ausfuehren: function () { dateiWaehlen(); return true; } });

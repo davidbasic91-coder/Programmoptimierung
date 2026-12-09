@@ -13,13 +13,16 @@
   var BP = LW.bibliothekPlus = {};
   var OHNE = '__ohne__', MAXLEN = 60, TAG = 86400000;
   var GRUPPEN = ['nichts', 'lernsituation', 'klasse', 'art'];
+  /* BUG-18 (U1c): Arten der Ablage für Gruppe «Art», Art-Filter und Papierkorb. Was keine dieser Arten hat, kommt in der Gruppe «Weitere». */
+  var ARTEN = [['dokument', 'Dokumente', 'Dokument'], ['praesentation', 'Präsentationen', 'Präsentation'], ['htmldossier', 'Dossiers im Original', 'Dossier im Original']];
+  function artName(art) { var a = ARTEN.filter(function (x) { return x[0] === art; })[0]; return a ? a[2] : 'Dokument'; }
   var suche = '', zeigeKorb = false;
   LW.an('doc-geladen', function () { zeigeKorb = false; }); /* Wer ein Dokument öffnet und zur Bibliothek zurückgeht, sieht die Bibliothek, nicht den Papierkorb. */
   var filter = { art: 'alle', klasse: '', ls: '', woche: false };
   (function () {
     var g = A.gemerkt('bib-filter', null);
     if (g && typeof g === 'object') {
-      if (g.art === 'dokument' || g.art === 'praesentation') filter.art = g.art;
+      if (ARTEN.some(function (a) { return a[0] === g.art; })) filter.art = g.art;
       if (typeof g.klasse === 'string') filter.klasse = g.klasse;
       if (typeof g.ls === 'string') filter.ls = g.ls;
       filter.woche = g.woche === true;
@@ -206,7 +209,9 @@
   }
   function gruppiere(liste) {
     if (gruppe === 'art') {
-      return [['dokument', 'Dokumente'], ['praesentation', 'Präsentationen']].map(function (a) { return { titel: a[1], liste: liste.filter(function (e) { return e.art === a[0]; }) }; })
+      var bekannt = ARTEN.map(function (a) { return a[0]; });
+      return ARTEN.map(function (a) { return { titel: a[1], liste: liste.filter(function (e) { return e.art === a[0]; }) }; })
+        .concat([{ titel: 'Weitere', liste: liste.filter(function (e) { return bekannt.indexOf(e.art) < 0; }) }])
         .filter(function (g) { return g.liste.length; });
     }
     var schl = gruppe, ohne = schl === 'klasse' ? 'Ohne Klasse' : 'Ohne Lernsituation', map = {}, namen = [], leer = [];
@@ -267,7 +272,7 @@
     korb.slice().sort(function (a, b) { return a.korb < b.korb ? 1 : -1; }).forEach(function (e) {
       ul.appendChild(el('li', { class: 'lw-bib-korbzeile', data: { dok: e.id } }, [
         el('span', { class: 'lw-bib-korbname' }, [el('b', { text: e.titel }),
-          el('span', { class: 'lw-text-leise', text: (e.art === 'praesentation' ? 'Präsentation' : 'Dokument') + ' · gelöscht am ' + LW.datum(e.korb) })]),
+          el('span', { class: 'lw-text-leise', text: artName(e.art) + ' · gelöscht am ' + LW.datum(e.korb) })]),
         el('span', { class: 'lw-bib-korbaktion' }, [
           ui.knopf('Zurückholen', 'ghost', function () { zurueckholen(e); }),
           ui.knopf('Endgültig löschen', 'ghost', function () { endgueltig(e); })])]));
@@ -296,7 +301,7 @@
     woche.addEventListener('click', function () { filter.woche = !filter.woche; woche.setAttribute('aria-pressed', filter.woche ? 'true' : 'false'); merkeFilter(); fuelle(); });
     function aend(schl) { return function (w) { filter[schl] = w; merkeFilter(); fuelle(); }; }
     var leiste = el('div', { class: 'lw-bib-filter', role: 'group', 'aria-label': 'Filtern und gruppieren' }, [
-      auswahl('bib-f-art', 'Art', [option('alle', 'Alle'), option('dokument', 'Dokumente'), option('praesentation', 'Präsentationen')], filter.art, aend('art')),
+      auswahl('bib-f-art', 'Art', [option('alle', 'Alle')].concat(ARTEN.map(function (a) { return option(a[0], a[1]); })), filter.art, aend('art')),
       auswahl('bib-f-klasse', 'Klasse', [option('', 'Alle')].concat(klassen.map(function (k) { return option(k, k); })), filter.klasse, aend('klasse')),
       auswahl('bib-f-ls', 'Lernsituation', [option('', 'Alle'), option(OHNE, 'Ohne Lernsituation')].concat(lss.map(function (k) { return option(k, k); })), filter.ls, aend('ls')),
       woche, zurueck,

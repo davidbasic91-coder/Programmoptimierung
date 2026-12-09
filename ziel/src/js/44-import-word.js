@@ -1564,33 +1564,35 @@
     ui.dialog({ titel: 'Word-Datei übernommen', breite: 560, inhalt: el('div', { class: 'lw-feldgruppe lw-wi-bericht', data: { datei: name } }, teile),
       knoepfe: [{ text: 'Schliessen', art: 'ghost' }] });
   }
+  /* U1c: eine Datei übernehmen (Rumpf des früheren change-Handlers). Aufruf aus dem Wähler unten und aus LW.importDatei (16-rahmen.js). */
+  function nimmDatei(f) {
+    if (!f) return;
+    if (f.size > MAX_BYTES) { ui.toast('Die Datei ist zu gross (über 40 MB). Es wurde nichts verändert.', 'fehler'); return; }
+    var lauf = function () {
+      var fort = ui.fortschritt ? ui.fortschritt('Word-Datei wird gelesen …') : null;
+      if (!fort) ui.toast('Word-Datei wird gelesen …', 'hinweis');
+      return f.arrayBuffer().then(function (ab) { return W.ausBytes(new Uint8Array(ab), f.name); }).then(function (r) {
+        if (fort) fort.fertig('Word-Datei übernommen: ' + f.name, 'ok');
+        zeigeBericht(r.bericht, f.name);
+      }).catch(function (e) {
+        console.error('LW Word-Import', e);
+        if (e && e.klar && e.message) {
+          var t = e.message + ' Es wurde nichts verändert.';
+          if (fort) fort.fertig(t, 'fehler'); else ui.toast(t, 'fehler');
+          return;
+        }
+        var was = 'Die Datei konnte nicht gelesen werden, es wurde nichts verändert';
+        if (fort) fort.fehler(was, e);
+        else if (ui.fehler) ui.fehler(was, e);
+        else ui.toast(was + '. Versuche es noch einmal.', 'fehler');
+      });
+    };
+    if (LW.einmal) LW.einmal('import.docx', 'Das Übernehmen der Word-Datei', lauf); else lauf();
+  }
+  W.nimmDatei = nimmDatei;
   function waehle() {
     var eingabe = el('input', { type: 'file', accept: '.docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document' });
-    eingabe.addEventListener('change', function () {
-      var f = eingabe.files && eingabe.files[0];
-      if (!f) return;
-      if (f.size > MAX_BYTES) { ui.toast('Die Datei ist zu gross (über 40 MB). Es wurde nichts verändert.', 'fehler'); return; }
-      var lauf = function () {
-        var fort = ui.fortschritt ? ui.fortschritt('Word-Datei wird gelesen …') : null;
-        if (!fort) ui.toast('Word-Datei wird gelesen …', 'hinweis');
-        return f.arrayBuffer().then(function (ab) { return W.ausBytes(new Uint8Array(ab), f.name); }).then(function (r) {
-          if (fort) fort.fertig('Word-Datei übernommen: ' + f.name, 'ok');
-          zeigeBericht(r.bericht, f.name);
-        }).catch(function (e) {
-          console.error('LW Word-Import', e);
-          if (e && e.klar && e.message) {
-            var t = e.message + ' Es wurde nichts verändert.';
-            if (fort) fort.fertig(t, 'fehler'); else ui.toast(t, 'fehler');
-            return;
-          }
-          var was = 'Die Datei konnte nicht gelesen werden, es wurde nichts verändert';
-          if (fort) fort.fehler(was, e);
-          else if (ui.fehler) ui.fehler(was, e);
-          else ui.toast(was + '. Versuche es noch einmal.', 'fehler');
-        });
-      };
-      if (LW.einmal) LW.einmal('import.docx', 'Das Übernehmen der Word-Datei', lauf); else lauf();
-    });
+    eingabe.addEventListener('change', function () { nimmDatei(eingabe.files && eingabe.files[0]); });
     eingabe.click();
     return true;
   }

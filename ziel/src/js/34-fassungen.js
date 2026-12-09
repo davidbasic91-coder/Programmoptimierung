@@ -397,32 +397,34 @@
     });
   }
   LW.projektMedienAblegen = medienAblegen;
+  /* U1c: eine Projektdatei übernehmen (Rumpf des früheren change-Handlers). Aufruf aus projektLaden und aus LW.importDatei (16-rahmen.js, als LW.projektNimmDatei). */
+  function nimmDatei(f, dialog) {
+    if (!f) return;
+    /* Eine verschlüsselte Datei ist um einen Drittel grösser als ihr Inhalt (Base64). */
+    if (f.size > LW.projektGrenze.geschuetzt) { ui.toast('Die Datei ist zu gross. Eine Projektdatei darf höchstens ' + mbText(LW.projektGrenze.geschuetzt) + ' MB haben, ohne Kennwort höchstens ' + mbText(LW.projektGrenze.klar) + ' MB. Es wurde nichts verändert.', 'fehler'); return; }
+    f.text().then(function (text) {
+      if (!geschuetzt(text)) {
+        if (f.size > LW.projektGrenze.klar) throw satzFehler('Die Datei ist zu gross: Ohne Kennwort darf eine Projektdatei höchstens ' + mbText(LW.projektGrenze.klar) + ' MB haben.');
+        return text;
+      }
+      if (!subtle()) throw satzFehler('Diese Projektdatei ist verschlüsselt. ' + SATZ_OHNE_KRYPTO.replace('Verschlüsseln', 'Entschlüsseln'));
+      return frageKennwort(text);
+    }).then(function (text) {
+      if (text == null) { ui.toast('Abgebrochen. Es wurde nichts verändert.', 'hinweis'); return null; }
+      var doc = pruefeProjekt(text), bericht = {};
+      return medienAblegen(doc, bericht).then(function () { return A.speichern(doc); }).then(function () { return LW.oeffne(doc.id); }).then(function (r) {
+        if (r) {
+          ui.toast('Projektdatei übernommen. Sie liegt als neues Dokument «' + doc.titel + '» vor.', 'ok'); if (dialog) dialog.schliessen();
+          var n = bericht.fehlend ? bericht.fehlend.length : 0;
+          if (n) ui.toast(n === 1 ? '1 Bild oder Medium fehlt: Es war weder in der Datei noch in der Ablage.' : n + ' Bilder oder Medien fehlen: Sie waren weder in der Datei noch in der Ablage.', 'hinweis');
+        }
+      });
+    }).catch(function (e) { if (e && e.satz) ui.toast(e.message + ' Es wurde nichts verändert.', 'fehler'); else fehler('Die Projektdatei liess sich nicht übernehmen. Es wurde nichts verändert', e); });
+  }
+  LW.projektNimmDatei = function (f) { nimmDatei(f, null); };
   function projektLaden(dialog) {
     var eingabe = el('input', { type: 'file', accept: '.json,.lernwerk.json,application/json' });
-    eingabe.addEventListener('change', function () {
-      var f = eingabe.files && eingabe.files[0];
-      if (!f) return;
-      /* Eine verschlüsselte Datei ist um einen Drittel grösser als ihr Inhalt (Base64). */
-      if (f.size > LW.projektGrenze.geschuetzt) { ui.toast('Die Datei ist zu gross. Eine Projektdatei darf höchstens ' + mbText(LW.projektGrenze.geschuetzt) + ' MB haben, ohne Kennwort höchstens ' + mbText(LW.projektGrenze.klar) + ' MB. Es wurde nichts verändert.', 'fehler'); return; }
-      f.text().then(function (text) {
-        if (!geschuetzt(text)) {
-          if (f.size > LW.projektGrenze.klar) throw satzFehler('Die Datei ist zu gross: Ohne Kennwort darf eine Projektdatei höchstens ' + mbText(LW.projektGrenze.klar) + ' MB haben.');
-          return text;
-        }
-        if (!subtle()) throw satzFehler('Diese Projektdatei ist verschlüsselt. ' + SATZ_OHNE_KRYPTO.replace('Verschlüsseln', 'Entschlüsseln'));
-        return frageKennwort(text);
-      }).then(function (text) {
-        if (text == null) { ui.toast('Abgebrochen. Es wurde nichts verändert.', 'hinweis'); return null; }
-        var doc = pruefeProjekt(text), bericht = {};
-        return medienAblegen(doc, bericht).then(function () { return A.speichern(doc); }).then(function () { return LW.oeffne(doc.id); }).then(function (r) {
-          if (r) {
-            ui.toast('Projektdatei übernommen. Sie liegt als neues Dokument «' + doc.titel + '» vor.', 'ok'); if (dialog) dialog.schliessen();
-            var n = bericht.fehlend ? bericht.fehlend.length : 0;
-            if (n) ui.toast(n === 1 ? '1 Bild oder Medium fehlt: Es war weder in der Datei noch in der Ablage.' : n + ' Bilder oder Medien fehlen: Sie waren weder in der Datei noch in der Ablage.', 'hinweis');
-          }
-        });
-      }).catch(function (e) { if (e && e.satz) ui.toast(e.message + ' Es wurde nichts verändert.', 'fehler'); else fehler('Die Projektdatei liess sich nicht übernehmen. Es wurde nichts verändert', e); });
-    });
+    eingabe.addEventListener('change', function () { nimmDatei(eingabe.files && eingabe.files[0], dialog); });
     eingabe.click();
   }
   LW.befehl('projekt.laden', { titel: 'Projektdatei übernehmen', ausfuehren: function () { projektLaden(null); return true; } });

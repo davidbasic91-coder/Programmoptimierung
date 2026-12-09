@@ -201,15 +201,14 @@
     }
     if (a === 'bibliothek') { var neuK = ui.knopf('Neues Dokument', 'ghost', function () { LW.fuehreAus('dokument.neu'); }, 'plus'); neuK.id = 'lw-neu-kopf'; akt.appendChild(neuK); }
     if (a === 'bibliothek') {
+      /* U1c (UX-02b, IDEE-03): ein Knopf ohne Menü; die Art erkennt LW.importDatei an der Endung. Die vier Einzelbefehle bleiben über ⌘K. */
       var ueb = ui.knopf('Datei übernehmen', 'ghost', function () {
-        var r = ueb.getBoundingClientRect(), m = [];
-        if (LW.befehle['import.docx']) m.push({ text: 'Word-Datei (.docx)', aktion: function () { LW.fuehreAus('import.docx'); } });
-        if (LW.befehle['import.pptx']) m.push({ text: 'PowerPoint-Datei (.pptx)', aktion: function () { LW.fuehreAus('import.pptx'); } });
-        if (LW.befehle['import.html']) m.push({ text: 'HTML-Dossier (.html)', aktion: function () { LW.fuehreAus('import.html'); } });
-        if (LW.befehle['projekt.laden']) m.push({ text: 'Projektdatei des Lernwerkzeugs', aktion: function () { LW.fuehreAus('projekt.laden'); } });
-        ui.menu(r.left, r.bottom + 4, m);
+        var eingabe = el('input', { type: 'file', accept: IMPORT_ENDUNGEN, multiple: 'multiple' });
+        eingabe.addEventListener('change', function () { LW.importDatei(eingabe.files, { ausWaehler: true }); });
+        eingabe.click();
       }, 'upload');
       ueb.id = 'lw-uebernehmen';
+      ueb.setAttribute('data-tipp', 'Word, PowerPoint, HTML, PDF oder Projektdatei. Du kannst Dateien auch auf die Bibliothek ziehen.');
       akt.appendChild(ueb);
       if (LW.befehle['pdfwerkstatt.zeigen']) { var pw = ui.knopf('PDF-Werkstatt', 'ghost', function () { LW.fuehreAus('pdfwerkstatt.zeigen'); }, 'pdf'); pw.id = 'lw-pdfwerkstatt-kopf'; akt.appendChild(pw); }
     }
@@ -348,15 +347,15 @@
     var name = el('input', { class: 'lw-eingabe', type: 'text', value: '', placeholder: 'z. B. Arbeitsblatt Hygiene', id: 'lw-neu-titel' });
     var art = 'dokument';
     var seg = el('div', { class: 'lw-segment', role: 'group', 'aria-label': 'Art' });
+    /* UX-11 (U1c): «Lernpfad-Dossier» ist hier weg; ein Dossier kommt über «Datei übernehmen» oder durch Ziehen auf die Bibliothek. */
     var arten = [['dokument', 'Dokument (A4)'], ['praesentation', 'Präsentation (16:9)']];
-    if (LW.befehle['import.html']) arten.push(['lernpfad', 'Lernpfad-Dossier']);
     arten.forEach(function (x) {
       var b = el('button', { type: 'button', text: x[1], 'aria-pressed': x[0] === art ? 'true' : 'false', data: { art: x[0] } });
       b.addEventListener('click', function () { art = x[0]; Array.prototype.forEach.call(seg.children, function (k) { k.setAttribute('aria-pressed', k === b ? 'true' : 'false'); }); });
       seg.appendChild(b);
     });
     /* Runde 3: Zeile «Vorlage» (Vorgabe «Ohne Vorlage» wie bisher). Die Liste zeigt nur Vorlagen, die zur gewählten Art passen. */
-    var VP = LW.vorlagenpakete, paketId = '', vorlageZeile = null, titelFeld = null, lpHinweis = null;
+    var VP = LW.vorlagenpakete, paketId = '', vorlageZeile = null, titelFeld = null;
     var vorlageSel = el('select', { class: 'lw-auswahl', id: 'lw-neu-vorlage', 'aria-label': 'Vorlage' });
     function fuelleVorlagen() {
       vorlageSel.textContent = '';
@@ -373,13 +372,6 @@
         gz[h].appendChild(o);
       });
       gruppen.forEach(function (g) { if (gz[g[0]]) vorlageSel.appendChild(gz[g[0]]); });
-      /* Lernpfad-Dossier (B11): kein leeres Dossier; das Design kommt aus der HTML-Datei. Vorlage und Titel ausgeblendet, Hinweis, Knopf «Datei wählen …» */
-      var lp = art === 'lernpfad';
-      if (vorlageZeile) vorlageZeile.hidden = lp;
-      if (titelFeld) titelFeld.hidden = lp;
-      if (lpHinweis) lpHinweis.hidden = !lp;
-      var ak = document.querySelector('.lw-dialog [data-knopf="anlegen"]');
-      if (ak) ak.textContent = lp ? 'Datei wählen …' : 'Anlegen';
     }
     vorlageSel.addEventListener('change', function () { paketId = vorlageSel.value; });
     Array.prototype.forEach.call(seg.children, function (k) { k.addEventListener('click', fuelleVorlagen); });
@@ -390,13 +382,52 @@
     vorlageZeile = el('div', { class: 'lw-feld' }, [el('label', { for: 'lw-neu-vorlage', text: 'Vorlage' }), el('div', { class: 'lw-neu-vorlage-reihe', style: { display: 'flex', gap: '8px', alignItems: 'center' } }, [vorlageSel, mitBild])]);
     fuelleVorlagen();
     titelFeld = el('label', { class: 'lw-feld' }, [el('span', { text: 'Titel' }), name]);
-    lpHinweis = el('p', { class: 'lw-text-leise', id: 'lw-neu-lp-hinweis', text: 'Wähle die HTML-Datei deines Dossiers. Sie bringt das Design mit.' }); lpHinweis.hidden = true;
     ui.dialog({ titel: 'Neues Dokument', breite: 520,
-      inhalt: el('div', { class: 'lw-feldgruppe' }, [titelFeld, el('div', { class: 'lw-feld' }, [el('span', { text: 'Art' }), seg]), vorlageZeile, lpHinweis]),
+      inhalt: el('div', { class: 'lw-feldgruppe' }, [titelFeld, el('div', { class: 'lw-feld' }, [el('span', { text: 'Art' }), seg]), vorlageZeile]),
       knoepfe: [{ text: 'Abbrechen', art: 'ghost' }, { text: 'Anlegen', art: 'haupt', id: 'anlegen', aktion: function () {
-        if (art === 'lernpfad') { LW.fuehreAus('import.html'); return; }
         LW.neu(name.value.trim() || 'Ohne Titel', art, paketId || null); } }] });
   } });
+
+  /* ---------- U1c: ein Eingang für alle Dateien (Knopf «Datei übernehmen», Ziehen auf die Bibliothek) ----------
+     LW.importDatei(datei oder Liste, opt): erkennt die Art an der Endung und startet den Weg des Importmoduls (nimmDatei).
+     Mehrere Dateien gehen nur, wenn alle PDFs sind (PDF-Werkstatt, auch bei offenem Fenster). opt.ausWaehler: Hinweis für den Dateiwähler. */
+  var IMPORT_ENDUNGEN = '.docx,.pptx,.ppt,.html,.htm,.pdf,.json,.lernwerk.json';
+  function importArt(name) {
+    var n = String(name || '').toLowerCase();
+    return /\.docx$/.test(n) ? 'docx' : /\.pptx?$/.test(n) ? 'pptx' : /\.html?$/.test(n) ? 'html' : /\.pdf$/.test(n) ? 'pdf' : /\.json$/.test(n) ? 'projekt' : null;
+  }
+  function importWeg(art) {
+    var W = LW.pdfwerkstatt;
+    if (art === 'docx') return LW.wordImport && LW.wordImport.nimmDatei;
+    if (art === 'pptx') return LW.pptxImport && LW.pptxImport.nimmDatei;
+    if (art === 'html') return LW.importHtml && LW.importHtml.nimmDatei;
+    if (art === 'projekt') return LW.projektNimmDatei;
+    if (art === 'pdf') return W && W.oeffne ? function (f) { W.oeffne([f]); } : null;
+    return null;
+  }
+  LW.importDatei = function (dateien, opt) {
+    var liste = !dateien ? [] : typeof dateien.length === 'number' ? Array.prototype.slice.call(dateien) : [dateien];
+    if (!liste.length) return false;
+    if (liste.length > 1) {
+      var W = LW.pdfwerkstatt;
+      if (W && W.oeffne && liste.every(function (f) { return importArt(f.name) === 'pdf'; })) { W.oeffne(liste); return true; }
+      ui.toast((opt && opt.ausWaehler ? 'Wähl die Dateien einzeln.' : 'Zieh die Dateien einzeln.') + ' Zusammen gehen nur mehrere PDFs, sie kommen in die PDF-Werkstatt. Es wurde nichts verändert.', 'hinweis');
+      return false;
+    }
+    var weg = importWeg(importArt(liste[0].name));
+    if (!weg) { ui.toast('Das kann das Werkzeug nicht übernehmen. Möglich sind Word, PowerPoint, HTML, PDF und Projektdateien.', 'hinweis'); return false; }
+    weg(liste[0]);
+    return true;
+  };
+  /* Ziehen auf das Bibliothek-Fenster: nur Dateien (dataTransfer.types mit «Files»), Hervorhebung wie 32-seitenleiste.css (ist-ziel) */
+  function hatDateien(e) { var t = e.dataTransfer && e.dataTransfer.types; return !!t && Array.prototype.indexOf.call(t, 'Files') >= 0; }
+  function bibliothekZiehZiel(ziel) {
+    ['dragenter', 'dragover'].forEach(function (n) {
+      ziel.addEventListener(n, function (e) { if (!hatDateien(e)) return; e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; ziel.classList.add('ist-ziel'); });
+    });
+    ziel.addEventListener('dragleave', function (e) { if (!e.relatedTarget || !ziel.contains(e.relatedTarget)) ziel.classList.remove('ist-ziel'); });
+    ziel.addEventListener('drop', function (e) { ziel.classList.remove('ist-ziel'); if (!hatDateien(e)) return; e.preventDefault(); LW.importDatei(e.dataTransfer.files); });
+  }
 
   /* ---------- Bibliothek ---------- */
   var bibSuche = '';
@@ -640,7 +671,7 @@
         ui.dialog({ titel: 'Wo wird gespeichert?', breite: 480, inhalt: el('div', {}, [
           el('p', { text: A.art === 'konto' ? 'Deine Dokumente liegen in deinem Claude-Konto. Sie sind privat und bleiben über Neuladen und andere Geräte hinweg erhalten.'
             : A.art === 'datei' ? 'Deine Dokumente liegen als Dateien auf diesem Computer.'
-            : 'Die Ablage in deinem Claude-Konto ist hier nicht erreichbar. Deine Dokumente liegen nur im Speicher dieses Browsers. Das ist ein Notbehelf: Sichere wichtige Arbeit zusätzlich als Projektdatei (Reiter «Export», «Sichern und Fassungen»).' }),
+            : 'Die Ablage in deinem Claude-Konto ist hier nicht erreichbar. Deine Dokumente liegen nur im Speicher dieses Browsers. Das ist ein Notbehelf: Sichere wichtige Arbeit zusätzlich als Projektdatei (im offenen Dokument Knopf «Exportieren», dann «Projektdatei speichern»).' }),
           el('p', { text: 'Gespeichert wird automatisch 1,5 Sekunden nach der letzten Änderung. Etwa alle 10 Minuten Arbeit entsteht eine frühere Fassung.' })]) });
       } }
     ], schalter));
@@ -705,6 +736,7 @@
     LW.melde('start');
     LW.zeigeAnsicht('bibliothek');
     var ziel = document.getElementById('ansicht-bibliothek');
+    bibliothekZiehZiel(ziel);
     ziel.appendChild(el('div', { class: 'lw-leer' }, el('p', { text: 'Die Ablage wird geöffnet …' })));
     A.bereit.then(function () { LW.bereit = true; zeichneOrt(); return zeichneBibliothek(); }).then(function () { LW.melde('bereit'); });
   }
