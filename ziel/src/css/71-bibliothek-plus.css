@@ -22,3 +22,5 @@
 .lw-bib-korbname{display:flex;flex-direction:column;gap:1px;min-width:0;overflow-wrap:anywhere}
 .lw-bib-korbname .lw-text-leise{font-size:max(var(--fs-klein),var(--fs-mini,12px));line-height:var(--lh-klein)}
 .lw-bib-korbaktion{display:flex;gap:var(--a2)}
+/* U1c: Dateien auf die Bibliothek ziehen; Hervorhebung während des Ziehens (Muster ist-ziel wie 32-seitenleiste.css, Umriss wie 43-pdfwerkstatt.css) */
+#ansicht-bibliothek.ist-ziel{outline:2px dashed var(--fokus);outline-offset:-6px;border-radius:var(--r-karte);background-color:var(--auswahl)}
