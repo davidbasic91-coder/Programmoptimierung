@@ -94,7 +94,7 @@
   /* ---------- Liste der Schlüssel (nur Konto-Fall): aus dem Index abgeleitet, weil kv keine Liste kennt ---------- */
   /* Gefunden werden: index; je Dokument d-<id>, d-<id>-g<gen>-t<i>, fl-<id>, f-<id>-<fid>-t<i>; mi; je Medium m-<mid>, m-<mid>-t<i>.
      NICHT über den Index auffindbar (darum nur auf Wunsch, mit Namen):
-       - Sammlungen 'sm-<name>' und 'sm-<name>-tN' (opt.sammlungen = ['name', …]; Namen sind [a-z]{1,24}, in der Datenbank nicht aufzählbar)
+       - Sammlungen 'sm-<name>' und 'sm-<name>-g<gen>-tN' (altes Format ohne 'gen': 'sm-<name>-tN') (opt.sammlungen = ['name', …]; Namen sind [a-z]{1,24}, in der Datenbank nicht aufzählbar)
        - Einstellungen 'w-<schluessel>' (opt.werte = ['schluessel', …])
        - Videos in der Datei-Ablage des Artefakts (m-<mid> mit «ablage»): der Kopf wird kopiert, die Videodaten selbst nicht (liegen in 'assets').
        - alte Generationen eines Dokuments nach abgebrochenem Speichern und Fassungen, die in keiner Liste mehr stehen: Reste, gewollt nicht kopiert.
@@ -138,7 +138,7 @@
     }).then(function () {
       return folge(opt.sammlungen || [], function (name) {
         if (!/^[a-z]{1,24}$/.test(String(name))) return;
-        return lies('sm-' + name).then(function (kopf) { if (kopf) { fuege('sm-' + name); teileVon('sm-' + name, kopf.teile); } });
+        return lies('sm-' + name).then(function (kopf) { if (kopf) { fuege('sm-' + name); teileVon(kopf.gen ? 'sm-' + name + '-g' + kopf.gen : 'sm-' + name, kopf.teile); } });
       });
     }).then(function () {
       return folge(opt.werte || [], function (w) {

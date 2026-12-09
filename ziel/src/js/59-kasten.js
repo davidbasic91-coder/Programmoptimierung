@@ -129,15 +129,21 @@
   });
 
   /* ---------- Lösung nie in Lernenden-Ausgaben (Umhüllung der Fassungsfilter aus 07-dossier.js) ---------- */
+  /* K1 (NEU-01): Blöcke in Stories UND in den Rahmen (eine Kopie trägt die Blöcke verketteter Rahmen zusätzlich als eigenes Feld) */
+  function beiBloecken(doc, fn) {
+    if (!doc || !doc.seiten) return;
+    LW.dossier.jederBlockAlle(doc, fn);
+    LW.dossier.jederBlock(doc, fn);
+  }
   function ohneLoesung(doc) {
     var n = 0;
-    ((doc && doc.seiten) || []).forEach(function (s) { (s.rahmen || []).forEach(function (r) { (r.bloecke || []).forEach(function (b) {
-      if (b && b.typ === 'kasten' && 'loesung' in b) { delete b.loesung; n += 1; }
-    }); }); });
+    beiBloecken(doc, function (b) { if (b && b.typ === 'kasten' && 'loesung' in b) { delete b.loesung; n += 1; } });
     return n;
   }
   function hatLoesung(doc) {
-    return ((doc && doc.seiten) || []).some(function (s) { return (s.rahmen || []).some(function (r) { return (r.bloecke || []).some(function (b) { return b && b.typ === 'kasten' && b.loesung; }); }); });
+    var ja = false;
+    beiBloecken(doc, function (b) { if (b && b.typ === 'kasten' && b.loesung) ja = true; });
+    return ja;
   }
   var F = LW.fassung;
   if (F && F.filtere && F.fuerExport) {
@@ -152,7 +158,7 @@
     F.hat = function (doc) { return hat0.apply(this, arguments) || hatLoesung(doc); };
     F.fuerExport = function (doc) {
       var k = export0.apply(this, arguments);
-      if (F.wahl() !== 'lehr' && hatLoesung(k)) { if (k === doc) k = kopie(doc); ohneLoesung(k); }
+      if (F.wahl() !== 'lehr' && hatLoesung(k)) { if (k === doc) k = LW.kopieDokument(doc); ohneLoesung(k); }
       return k;
     };
   }

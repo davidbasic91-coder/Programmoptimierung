@@ -499,6 +499,7 @@
     if (!rahmen || !rahmen.objektformat) return rahmen;
     var w = LW.wirksamWerte(doc, rahmen, 'objekt'), c = Object.assign({}, rahmen), nur = {};
     delete c.objektformat;
+    if (rahmen.story) c.bloecke = LW.rahmenBloecke(rahmen, doc);   // K1 (BUG-01): Object.assign kopiert die Ansicht «bloecke» eines verketteten Rahmens nicht
     Object.keys(w.formatWerte).forEach(function (n) { if (!(n in w.eigene)) nur[n] = w.formatWerte[n]; });
     if (Object.keys(nur).length) LW.objektEigeneSetzen(c, nur);
     return c;

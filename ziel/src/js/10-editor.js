@@ -107,8 +107,9 @@
       return r;
     }
     if (bearbeitbar) { r.setAttribute('contenteditable', 'true'); r.setAttribute('spellcheck', 'false'); r.setAttribute('role', 'textbox'); r.setAttribute('aria-multiline', 'true'); }
-    var eintraege = rahmen.bloecke.map(function (b) { return { liste: b.typ === 'absatz' ? b.liste : null }; });
-    rahmen.bloecke.forEach(function (b, i) { r.appendChild(zeichneBlock(b, eintraege, i, kontext)); });
+    var bloecke = LW.rahmenBloecke(rahmen, kontext.doc);   // K1 (BUG-01): auch bei Kopien eines verketteten Rahmens ohne Feld «bloecke» kein Absturz
+    var eintraege = bloecke.map(function (b) { return { liste: b.typ === 'absatz' ? b.liste : null }; });
+    bloecke.forEach(function (b, i) { r.appendChild(zeichneBlock(b, eintraege, i, kontext)); });
     setzeLeer(r, rahmen);
     if (rahmen.stil) E.stilAnwenden(r, rahmen, kontext.doc);
     return r;

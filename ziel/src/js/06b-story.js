@@ -311,12 +311,20 @@
   /* Probelauf auf dem offenen Dokument: verbinden, den Fluss von selbst verteilen und neue Seiten anlegen lassen (wie beim echten Verbinden),
      warten bis Seitenzahl und Übersatz ruhen, zählen, zurücknehmen. Antwortet mit { vorher, nachher, uebersatz } oder null (nichts geändert). */
   var probeLaeuft = false, flussFertig = 0;
+  S.probeLaeuft = function () { return probeLaeuft; };   // K1 (BUG-06): 16-rahmen.js speichert währenddessen nicht von selbst
+  var PROBE_TITEL = 'Hauptrahmen verbinden (Probe)';
   LW.an('fluss-fertig', function () { flussFertig++; });   // 10d-fluss.js meldet jede fertige Verteilung
   function probeVerbinden(voll) {
     return new Promise(function (ok) {
       var doc = LW.zustand.doc, vorher = doc.seiten.length, F = LW.fluss, letzte = '', ruhig = 0, t0 = Date.now(), z0 = flussFertig;
-      if (LW.aendern('Hauptrahmen verbinden (Probe)', function (d) { S.hauptstoryBilden(d, { voll: voll }); }) === false) { ok(null); return; }
-      function ende(erg) { LW.rueckgaengig(); if (LW.verlaufVorVerwerfen) LW.verlaufVorVerwerfen(); ok(erg); }   // Probe nicht als «Wiederholen» stehen lassen (00-kern.js, M2)
+      if (LW.aendern(PROBE_TITEL, function (d) { S.hauptstoryBilden(d, { voll: voll }); }) === false) { ok(null); return; }
+      /* K1 (BUG-06): Zurücknehmen nur, wenn der oberste Schritt noch die Probe ist. Hat die Person währenddessen etwas geändert, läge sonst IHRE Eingabe
+         obenauf und ginge verloren, die Probe bliebe stehen. Dann bleibt alles, wie es ist (kein stilles Löschen), und die Person erfährt es (Antwort { gestoert: true }). */
+      function ende(erg) {
+        var v = LW.verlaufListe(), oben = v.stand ? v.schritte[v.stand - 1] : null;
+        if (!oben || oben.titel !== PROBE_TITEL) { ok({ gestoert: true }); return; }
+        LW.rueckgaengig(); if (LW.verlaufVorVerwerfen) LW.verlaufVorVerwerfen(); ok(erg);   // Probe nicht als «Wiederholen» stehen lassen (00-kern.js, M2)
+      }
       (function tick() {
         var d2 = LW.zustand.doc;
         if (d2 !== doc) { ok(null); return; }   // inzwischen anderes Dokument: nichts mehr anfassen
@@ -340,6 +348,7 @@
     probeVerbinden(voll).then(function (p) {
       probeLaeuft = false;
       if (!p) return;
+      if (p.gestoert) { LW.ui.toast('Du hast das Dokument während der Vorschau geändert. Die Hauptrahmen sind jetzt schon verbunden, deine Änderung bleibt erhalten. Mit ⌘Z nimmst du beides schrittweise zurück.', 'hinweis', { dauer: 15000 }); return; }
       var zeilen = 'Seiten vorher ' + p.vorher + ', nachher ' + p.nachher + '. ' +
         (n ? (n === 1 ? 'Eine zu volle Seite fliesst' : n + ' zu volle Seiten fliessen') + ' auf die nächste Seite weiter. ' : 'Keine Seite ist zu voll; jede Seite beginnt wie bisher. ') +
         (p.uebersatz ? p.uebersatz + ' Absätze passen noch nicht in den Textstrom (Übersatz). ' : '') +
@@ -360,14 +369,14 @@
   /* Tiefe Kopie, in der jeder Rahmen seine sichtbaren Blöcke als echtes Feld trägt (Stories bleiben erhalten).
      Für alles, was ein Dokument per JSON kopiert und danach rahmen.bloecke liest (Exporte, Vorschau Lernende):
      JSON.stringify übergeht die Ansicht (nicht aufzählbar), eine reine JSON-Kopie hätte bei verketteten Rahmen leere Rahmen. */
-  S.kopie = function (doc) {
-    var k = JSON.parse(JSON.stringify(doc));
-    if (!hatStories(doc)) return k;
+  S.anteileEintragen = function (doc, k) {
+    if (!hatStories(doc) || !doc.seiten) return k;
     doc.seiten.forEach(function (s, si) { (s.rahmen || []).forEach(function (r, ri) {
       if (S.ist(doc, r)) k.seiten[si].rahmen[ri].bloecke = JSON.parse(JSON.stringify(S.anteil(doc, r)));
     }); });
     return k;
   };
+  S.kopie = function (doc) { return LW.kopieDokument(doc); };   // K1: gleiche Kopie wie LW.kopieDokument (00-kern.js)
   /* Rückweg «als Modell 2»: Kopie ohne Stories. Jeder verkettete Rahmen bekommt seinen sichtbaren Anteil als eigene Blöcke,
      der Übersatz kommt in den letzten Rahmen der Kette (so zeigt ihn die Ansicht schon). Text einer Story ohne Rahmen
      kommt auf die erste Seite in einen neuen Rahmen, damit nichts verloren geht. Das Original bleibt unverändert. */
