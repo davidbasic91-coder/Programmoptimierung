@@ -80,3 +80,22 @@ Summe: Sonnet 3 Einsätze (594 536 Tokens), Haiku 0, Opus 0. Summe A bisher: Son
 **Nachprüfung durch A:** alle drei Skripte selbst gegen `main` laufen lassen (K1 fünf von fünf rot, K2 drei von drei rot, U1a drei von vier rot, wie erwartet). `pruef-u1a.js` zusätzlich gegen den Stand von PR #22: vier von vier grün. Die Skripte hat A nicht Zeile für Zeile gelesen. Die Kontrolle des K1-Agenten gegen eine «reparierte» Kopie hat A nicht wiederholt.
 
 **Schreibrechte:** nur im Auftrag begrenzt, nicht technisch erzwungen. `git status` zeigte nach jedem Lauf nur die drei beauftragten Dateien (gemessen).
+
+## Kosten und Kontrolle Etappe 4, Abnahme-Skripte F1 bis S1, Entwurf Runde 2, Ersatz-Verifikation K1
+
+| Auftrag | Modell | Tokens des Subagenten | Werkzeugaufrufe | Dauer |
+|---|---|---|---|---|
+| Abnahme-Skript F1 | Sonnet | 217 822 | 47 | 18 min 3 s |
+| Abnahme-Skript F2 | Sonnet | 224 396 | 27 | 7 min 30 s |
+| Abnahme-Skript F3 | Sonnet | 287 182 | 56 | 11 min 53 s |
+| Abnahme-Skript S1 | Sonnet | 232 022 | 42 | 9 min 27 s |
+| Entwurf `SPEC-runde-2-entwurf.md` | Sonnet | 442 941 | 80 | 15 min 17 s |
+| Ersatz-Verifikation K1 (PR #23) | Opus | 198 227 | 51 | 7 min 35 s |
+
+Summe: Sonnet 5 Einsätze (1 404 363 Tokens), Opus 1 (198 227). Summe A bisher: Sonnet 17 Einsätze (7 333 782 Tokens), Haiku 1 (157 103), Opus 1 (198 227).
+
+**Begründung Opus:** K1 ist das Paket mit den kritischen Funden (Absturz, Datenverlust), und die Verifikation ersetzte Orchestrator B.
+
+**Nachprüfung durch A:** alle vier Skripte selbst gegen `main` laufen lassen (gemessen): F1 zwei von drei Punkten rot, F2 sieben von sieben rot, F3 elf von elf rot, S1 sechs von sieben rot. Die grünen Punkte (F1 Punkt 3, S1-1a) sind laut Agenten heute schon erfüllt, das hat A nicht nachgeprüft. Die Skripte hat A nicht Zeile für Zeile gelesen. F3-2d kann erst grün werden, wenn der Handzettel ohne Schriften-Ordner läuft (F2, BUG-16). Den Entwurf für Runde 2 hat A erst im Fragenteil gelesen.
+
+**Korrekturen an eigenen Skripten nach Einsatz:** `pruef-k1.js` K1-2 bekam eine Gegenprobe (Lösung muss in «lehr» stehen, Kastenart mit Lösungsfeld). `pruef-k2.js` K2-3 erkennt jetzt eine Rückfrage als Dialog.
