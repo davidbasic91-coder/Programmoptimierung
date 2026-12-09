@@ -261,17 +261,31 @@
     doc.seiten.push(LW.neueSeite(doc, art === 'praesentation' ? 'titel' : 'text'));
     return doc;
   };
-  /* Alle Medien-IDs, die ein Dokument braucht (Bilder in Blöcken und Rahmen) */
+  /* Gemeinsamer Durchlauf über jeden Medienverweis eines Dokuments (K2, SONST-Q03 / BUG-05): fn(objekt, feld) wird je Verweis einmal gerufen,
+     objekt[feld] ist die Medien-ID. Gelesen wird damit in LW.medienIds, umgeschrieben (neue IDs) beim Übernehmen einer Projektdatei (34-fassungen.js).
+     Erfasst: Rahmen (medienId, posterId) und ihre Blöcke auf Seiten, im Folienmaster und in den Mustern, die Blöcke der Stories (verkettete Rahmen),
+     die Sprachaufnahme je Folie und die Bilder eines Lernpfad-Dossiers (doc.lernpfad.medien: Name -> ID). Jedes Objekt zählt nur einmal. */
+  LW.medienDurchlauf = function (doc, fn) {
+    if (!doc || typeof fn !== 'function') return;
+    var gesehen = new Set();
+    function ref(o, feld) { if (o && typeof o[feld] === 'string' && o[feld]) fn(o, feld); }
+    function block(b) { if (b && typeof b === 'object' && !gesehen.has(b)) { gesehen.add(b); ref(b, 'medienId'); } }
+    function rahmen(r) {
+      if (!r || typeof r !== 'object' || gesehen.has(r)) return;
+      gesehen.add(r); ref(r, 'medienId'); ref(r, 'posterId');   // posterId: Vorschaubild von Video und Audio (Etappe 5)
+      LW.rahmenBloecke(r, doc).forEach(block);
+    }
+    (doc.seiten || []).forEach(function (s) { (s.rahmen || []).forEach(rahmen); if (s.aufnahme) ref(s.aufnahme, 'medienId'); });   // Sprachaufnahme je Folie (Etappe 5)
+    Object.keys(doc.stories || {}).forEach(function (k) { LW.rahmenBloecke(doc.stories[k], doc).forEach(block); });   // Text verketteter Rahmen (X-06c)
+    if (doc.master) (doc.master.elemente || []).forEach(rahmen);
+    Object.keys(doc.muster || {}).forEach(function (k) { ((doc.muster[k] && doc.muster[k].elemente) || []).forEach(rahmen); });   // weitere Muster (67b-muster.js)
+    var lm = doc.lernpfad && doc.lernpfad.medien;   // Bilder und Symbole eines Lernpfad-Dossiers (59-lernpfad.js)
+    if (lm && typeof lm === 'object') Object.keys(lm).forEach(function (n) { ref(lm, n); });
+  };
+  /* Alle Medien-IDs, die ein Dokument braucht (Bilder in Blöcken und Rahmen, Muster, Stories, Lernpfad) */
   LW.medienIds = function (doc) {
     var ids = {};
-    function rahmen(r) {
-      if (r.medienId) ids[r.medienId] = 1;
-      if (r.posterId) ids[r.posterId] = 1;   // Vorschaubild von Video und Audio (Etappe 5)
-      (r.bloecke || []).forEach(function (b) { if (b && b.medienId) ids[b.medienId] = 1; });
-    }
-    (doc.seiten || []).forEach(function (s) { (s.rahmen || []).forEach(rahmen); if (s.aufnahme && s.aufnahme.medienId) ids[s.aufnahme.medienId] = 1; });   // Sprachaufnahme je Folie (Etappe 5)
-    if (doc.master) (doc.master.elemente || []).forEach(rahmen);
-    if (doc.lernpfad && doc.lernpfad.medien) Object.keys(doc.lernpfad.medien).forEach(function (n) { ids[doc.lernpfad.medien[n]] = 1; });   // Bilder und Symbole eines Lernpfad-Dossiers (59-lernpfad.js)
+    LW.medienDurchlauf(doc, function (o, f) { ids[o[f]] = 1; });
     return Object.keys(ids);
   };
   /* Animationen einer kopierten Seite auf die neuen IDs umhängen (Etappe 5, AUFBAU §17). rahmenKarte / blockKarte: { alteId: neueId }.
