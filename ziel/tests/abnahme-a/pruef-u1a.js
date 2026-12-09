@@ -10,7 +10,7 @@
 // Voraussetzung: Playwright ist vorhanden (require('playwright')), wie bei tippen-gross.js. Nichts wird installiert.
 //
 // Geprüft wird mit einem kleinen Lernpfad-HTML, das das Skript selbst als Text erzeugt (2 Seiten, Daumenregister und Fussleiste,
-// keine fremde Datei). Der Weg ist der echte der Oberfläche: Bibliothek, «Datei übernehmen», «HTML-Dossier (.html)», Dateiwähler.
+// keine fremde Datei). Der Weg ist der echte der Oberfläche: Bibliothek, «Datei übernehmen», Dateiwähler (seit U1c ohne Menü).
 //   Punkt 1  Kein Zwischendialog; das Dokument ist im Zustand «Frei gestalten».
 //   Punkt 2  Nach der Übernahme gibt es den Knopf «Anders übernehmen …» (Wortlaut tolerant: mit/ohne Auslassungspunkte, Gross-/Kleinschreibung);
 //            ein Klick bietet die drei übrigen Modi an (Knöpfe oder Menüeinträge mit «Bearbeitbar», «Original», «Baustein»).
@@ -39,7 +39,7 @@
 // «Anders übernehmen …» NICHT: Punkt 3 bleibt ROT, solange dieser Weg fehlt.
 //
 // NICHT AUTOMATISIERT (manuell, mit dem echten Dossier des Auftraggebers; das liegt nicht im Repo und wird hier nicht benutzt):
-//   M1  Ein echtes Lernpfad-Dossier (mehrere Seiten, Bilder) über «Datei übernehmen» → HTML-Dossier wählen: öffnet es ohne Dialog, wirkt die Seite wie «Frei gestalten»?
+//   M1  Ein echtes Lernpfad-Dossier (mehrere Seiten, Bilder) über «Datei übernehmen» → Datei wählen: öffnet es ohne Dialog, wirkt die Seite wie «Frei gestalten»?
 //   M2  Toast: bleibt «Anders übernehmen …» lange genug stehen, um ihn zu lesen und zu bedienen (Maus darüber, Tastatur: Tab, Enter, Escape)? Wirkt er zugänglich
 //       (sichtbarer Fokus, Screenreader-Name)? Dieses Skript prüft nur Vorhandensein und Wirkung, nicht die Dauer.
 //   M3  Nach «Anders übernehmen …»: ist klar, was mit dem zuerst übernommenen freien Dokument geschieht (bleibt es in der Bibliothek, wird es ersetzt)? Das Skript
@@ -130,9 +130,9 @@ async function main() {
     return { ctx, page };
   }
   async function uebergib(page) {
-    await page.getByRole('button', { name: /Datei übernehmen/ }).first().click({ timeout: 10000 });
+    // Seit U1c öffnet «Datei übernehmen» direkt den Dateiwähler (das Menü mit vier Einträgen ist entfallen, SPEC Runde 2, U1c).
     const wahl = page.waitForEvent('filechooser', { timeout: 10000 });
-    await page.getByRole('menuitem', { name: /HTML-Dossier/ }).first().click({ timeout: 10000 });
+    await page.getByRole('button', { name: /Datei übernehmen/ }).first().click({ timeout: 10000 });
     const fc = await wahl;
     await fc.setFiles({ name: DATEI, mimeType: 'text/html', buffer: Buffer.from(HTML, 'utf8') });
   }
