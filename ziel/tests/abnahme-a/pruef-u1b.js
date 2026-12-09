@@ -7,8 +7,8 @@
 // Umgebung: LW_ZEIGEN=1 (Browser sichtbar), LW_CHROMIUM=pfad, LW_KEIN_BAU=1, LW_NUR=U1b-3 (nur dieses Kriterium; mehrere mit Komma).
 //   LW_OHNE_ORDNER=1 sperrt lib/ und schriften/ in ALLEN Kriterien (wie hilfen.js). U1b-5 sperrt lib/ immer selbst.
 // Nichts wird installiert oder im Repo verändert. Jedes Kriterium läuft in einem eigenen Browser-Kontext (leerer localStorage, leere Bibliothek).
-// Auf Zustände wird mit waitForFunction gewartet. Ein fester Zeitgeber steht nur an einer Stelle: Bei den Kriterien «es entsteht KEIN Dokument» (U1b-6)
-// wird nach der Meldung 600 ms in der Seite gewartet, damit ein spät angelegtes Dokument nicht übersehen wird (Gegenstand ist ein Nicht-Ereignis).
+// Auf Zustände wird mit waitForFunction gewartet. Feste Zeitgeber stehen nur bei Nicht-Ereignissen: U1b-6 (600 ms nach der Meldung, damit ein spät angelegtes
+// Dokument nicht übersehen wird) und U1b-5 (500 ms nach dem Klick auf das gesperrte «Seite als Bild»).
 //
 // Die Prüfzeilen (SPEC-Reihenfolge) und wie jede gemessen wird. Alle Zeilen tragen den Fund UX-02:
 //  U1b-1  Ein neuer Knopf       PDF «Probe.pdf» (2 Seiten, Seite 1 «Alpha», Seite 2 «Beta») per LW.pdfwerkstatt.oeffne([File]) geöffnet, Reiter «Eigenschaften», Seite 1 gewählt.
@@ -28,9 +28,12 @@
 //                               im Bau eingebettet sein kann (BUG-17) und das Sperren allein dann nichts ändert. Lage verlangt Dokumentart «ersatz» (sonst «Lage nicht
 //                               hergestellt»). Grün = «Seite als Bild» hat aria-disabled="true" (am Element oder dem nächsten Vorfahren mit diesem Attribut) UND einen Grund
 //                               (title, aria-description, aria-describedby-Ziel oder Dialogtext mit «pdf.js»/«Seitenzeichner»/«Seitenbild»); «Text» erzeugt ein Dokument
-//                               (+1, enthält «Alpha»); 0 pageerror.
+//                               (+1, enthält «Alpha»); 0 pageerror. Der Grund zählt nur am Eintrag (title, aria-description, aria-describedby), in dessen eigener Zeile oder als eigener
+//                               Hinweissatz im Dialog (kein Treffer irgendwo im Dialogtext). Zusätzlich: Ein (erzwungener) Klick auf das gesperrte «Seite als Bild» löst nichts aus
+//                               (kein Dokument, Dialog bleibt, Zustand des Eintrags gleich; dafür 500 ms feste Wartezeit in der Seite, Gegenstand ist ein Nicht-Ereignis).
 //  U1b-6  Seite ohne Text       PDF «Leer.pdf» mit einer leeren Seite. Knopf, «Text», «Übernehmen». Grün = Meldung (Toast) mit «keinen Text» («Auf dieser Seite gibt es keinen
 //                               Text …») UND die Zahl der Dokumente bleibt gleich (nach 600 ms nochmals geprüft).
+//  U1b-JS Zusatzzeile am Schluss (zählt für den Exit-Code): 0 pageerror über alle Kriterien des Laufs (gesammelt in SEITENFEHLER, mit den ersten drei Texten).
 //  U1b-7  Datei bei offenem Fenster  Werkstatt mit «Probe.pdf» offen, dann LW.pdfwerkstatt.oeffne([File «Zwei.pdf»]). Grün = die Liste (LW.pdfwerkstatt.zustand().dateien) hat
 //                               danach 2 statt 1 Einträge und «Zwei.pdf» ist darin.
 //
@@ -100,13 +103,15 @@ async function ziel() {
 }
 
 /* ---------- Seite öffnen (eigener Browser-Kontext je Kriterium) ---------- */
+/* Alle Seitenfehler (pageerror) über den ganzen Lauf, aus allen Browser-Kontexten; Auswertung in der Zeile «U1b-JS» am Schluss. */
+const SEITENFEHLER = [];
 const BEKANNT_404 = /\/schriften\/.+\.(woff2|ttf|otf)$/;
 async function oeffne(browser, url, opt) {
   opt = opt || {};
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, acceptDownloads: true });
   const page = await ctx.newPage();
   const t = { page, ctx, url, jsFehler: [], konsole: [], anfragen: [], gesperrt: [] };
-  page.on('pageerror', e => t.jsFehler.push(String(e.stack || e.message).slice(0, 500)));
+  page.on('pageerror', e => { const x = String(e.stack || e.message).slice(0, 500); t.jsFehler.push(x); SEITENFEHLER.push(x); });
   page.on('console', m => { if (m.type() === 'error') t.konsole.push(m.text().slice(0, 500)); });
   page.on('response', r => { if (r.status() >= 400) t.anfragen.push(r.status() + ' ' + new URL(r.url()).pathname); });
   const sperre = (opt.sperre || []).concat(process.env.LW_OHNE_ORDNER === '1' ? [/\/(lib|schriften)\//] : []);
@@ -298,21 +303,49 @@ async function u1b_5(browser, ziel) {
     const d = await dialogOeffnen(t); if (d.fehlt) return { ok: false, text: d.fehlt };
     const w = await wahlElement(d.dialog, 'Seite als Bild');
     if (!w) return { ok: false, text: 'Wahl «Seite als Bild» im Dialog nicht gefunden' };
-    const g = await w.evaluate(e => {
+    const tw = await wahlElement(d.dialog, 'Text');
+    if (!tw) return { ok: false, text: 'Wahl «Text» im Dialog nicht gefunden' };
+    /* Grund eng gelesen (SPEC Ziel 6: «gesperrt, mit Grund in einem Satz»): Er zählt nur, wenn er am gesperrten Eintrag selbst hängt (title, aria-description,
+       aria-describedby-Ziel) oder in dessen eigener Zeile steht (grösster Vorfahre, der den Eintrag, aber nicht die Wahl «Text» enthält) oder als eigener Hinweis-Satz
+       im Dialog steht (Element ohne Knopf, ohne beide Wahlen, dessen Text pdf.js/Seitenzeichner/Seitenbild nennt oder die Sperre mit «nicht»/«ohne»/«kein» begründet).
+       Ein blosser Treffer irgendwo im Dialogtext zählt nicht. Mindestlänge 10 Zeichen (ein Satz, nicht ein Wort). */
+    const g = await w.evaluate((e, tx) => {
+      const norm = s => (s || '').replace(/\s+/g, ' ').trim();
       const a = e.closest('[aria-disabled]'), dis = !!e.disabled || e.hasAttribute('disabled');
       const dlg = e.closest('[role=dialog]'), ref = e.getAttribute('aria-describedby');
       const refText = ref ? ref.split(/\s+/).map(i => (document.getElementById(i) || {}).textContent || '').join(' ') : '';
-      const gruende = [e.getAttribute('title'), e.getAttribute('aria-description'), refText, a && a.getAttribute('title')].filter(Boolean).join(' ');
-      return { ariaDisabled: a ? a.getAttribute('aria-disabled') : null, disabled: dis, grund: gruende, dialogHatHinweis: /pdf\.js|Seitenzeichner|Seitenbild/i.test(dlg ? dlg.textContent : '') };
-    });
-    const gesperrt = g.ariaDisabled === 'true', hatGrund = !!g.grund.trim() || g.dialogHatHinweis;
+      const eigen = norm(e.textContent);
+      let zeile = e; while (zeile.parentElement && zeile.parentElement !== dlg && !zeile.parentElement.contains(tx)) zeile = zeile.parentElement;
+      const zeilenText = norm(zeile.textContent).replace(eigen, '').trim();
+      const attr = norm([e.getAttribute('title'), e.getAttribute('aria-description'), refText, a && a.getAttribute('title')].filter(Boolean).join(' '));
+      let hinweis = '';
+      if (dlg) Array.prototype.forEach.call(dlg.querySelectorAll('*'), x => {
+        if (hinweis || x.contains(e) || x.contains(tx) || e.contains(x) || x.querySelector('button, [role=radio], [role=option], input') || x.matches('button, label')) return;
+        const tt = norm(x.textContent);
+        if (tt.length >= 10 && /pdf\.js|Seitenzeichner|Seitenbild|\b(nicht|ohne|kein|keine)\b/i.test(tt)) hinweis = tt;
+      });
+      const grund = [attr, zeilenText, hinweis].filter(x => x.length >= 10)[0] || '';
+      const stand = () => [e.checked, e.getAttribute('aria-checked'), e.getAttribute('aria-pressed'), e.getAttribute('aria-selected'), e.className].join('|');
+      return { ariaDisabled: a ? a.getAttribute('aria-disabled') : null, disabled: dis, grund, stand: stand() };
+    }, await tw.elementHandle());
+    const gesperrt = g.ariaDisabled === 'true', hatGrund = g.grund.length >= 10;
+    /* Klick auf das gesperrte «Seite als Bild» (erzwungen, sonst verweigert Playwright den Klick auf ein gesperrtes Element) darf nichts auslösen:
+       kein neues Dokument, Dialog bleibt stehen, Zustand des Eintrags unverändert. Nicht-Ereignis: 500 ms in der Seite warten. */
+    await w.click({ force: true, timeout: 3000 }).catch(() => {});
+    await t.lw(() => new Promise(r => setTimeout(r, 500)));
+    const nachKlick = await ids(t);
+    const dialogNoch = await d.dialog.isVisible().catch(() => false);
+    const standNach = dialogNoch ? await w.evaluate(e => [e.checked, e.getAttribute('aria-checked'), e.getAttribute('aria-pressed'), e.getAttribute('aria-selected'), e.className].join('|')).catch(() => '?') : '?';
+    const klickNichts = nachKlick.length === vorher.length && dialogNoch && standNach === g.stand;
+    if (!dialogNoch) return { ok: false, text: 'Art ' + art + '; Klick auf das gesperrte «Seite als Bild» schloss den Dialog (Dokumente ' + vorher.length + ' -> ' + nachKlick.length + ')' };
     const u = await uebernehmen(d.dialog, 'Text'); if (u.fehlt) return { ok: false, text: u.fehlt };
     const da = await warteNeues(t, vorher);
     const { nach, neu } = await neueId(t, vorher);
     const info = neu.length === 1 ? await dokInfo(t, neu[0]) : null;
     const hatA = !!(info && /Alpha/.test(info.text));
-    return { ok: gesperrt && hatGrund && da && nach.length === vorher.length + 1 && hatA && t.jsFehler.length === 0,
-      text: 'Art ' + art + '; «Seite als Bild» aria-disabled=' + g.ariaDisabled + (g.disabled ? ' (disabled-Attribut gesetzt)' : '') + ', Grund «' + g.grund.replace(/\s+/g, ' ').slice(0, 80) + '» (Dialogtext mit Hinweis: ' + g.dialogHatHinweis + '); «Text»: Dokumente ' + vorher.length + ' -> ' + nach.length +
+    return { ok: gesperrt && hatGrund && klickNichts && da && nach.length === vorher.length + 1 && hatA && t.jsFehler.length === 0,
+      text: 'Art ' + art + '; «Seite als Bild» aria-disabled=' + g.ariaDisabled + (g.disabled ? ' (disabled-Attribut gesetzt)' : '') + ', Grund am Eintrag/in seiner Zeile/als Hinweis «' + g.grund.slice(0, 80) + '»; Klick auf den gesperrten Eintrag löst nichts aus: ' + klickNichts +
+        ' (Dokumente ' + vorher.length + ' -> ' + nachKlick.length + ', Dialog offen ' + dialogNoch + ', Zustand gleich ' + (standNach === g.stand) + '); «Text»: Dokumente ' + vorher.length + ' -> ' + nach.length +
         ', enthält Alpha ' + hatA + '; pageerror ' + t.jsFehler.length };
   } finally { await t.ctx.close(); }
 }
@@ -372,6 +405,10 @@ const KRITERIEN = [
     console.log((r.ok ? 'ok   ' : 'ROT  ') + id + ' ' + fund + ' ' + titel + ' | ' + r.text);
   }
   await browser.close(); z.close();
-  console.log(rot ? 'NICHT BESTANDEN: ' + rot + ' von ' + liste.length + ' ROT' : 'BESTANDEN: alle ' + liste.length + ' Prüfzeilen grün');
+  /* Zeile «JS»: kein pageerror über den ganzen Lauf (Massstab 3). Fehler, die das Skript absichtlich provoziert, gibt es hier nicht (U1b-5 sperrt lib/ mit 404, das ist kein pageerror). */
+  const jsOk = SEITENFEHLER.length === 0;
+  if (!jsOk) rot++;
+  console.log((jsOk ? 'ok   ' : 'ROT  ') + 'U1b-JS Massstab 3: 0 pageerror über den ganzen Lauf | ' + SEITENFEHLER.length + ' pageerror' + (SEITENFEHLER.length ? ': «' + SEITENFEHLER.slice(0, 3).map(x => x.split('\n')[0]).join('» / «') + '»' : ''));
+  console.log(rot ? 'NICHT BESTANDEN: ' + rot + ' von ' + (liste.length + 1) + ' ROT' : 'BESTANDEN: alle ' + (liste.length + 1) + ' Prüfzeilen grün');
   process.exit(rot ? 1 : 0);
 })();

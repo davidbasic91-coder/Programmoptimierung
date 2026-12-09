@@ -9,7 +9,8 @@
 // Umgebung: LW_ZEIGEN=1 (Browser sichtbar), LW_CHROMIUM=pfad, LW_KEIN_BAU=1, LW_NUR=U2c-3 (nur dieses Kriterium; mehrere mit Komma),
 //   LW_BASIS_LEISTEN=46,124,28 (Höhe von #lw-kopf, #lw-band, #lw-status vor dem Paket; Vorgabe siehe BASIS_LEISTEN).
 // Nichts wird installiert oder im Repo verändert. Jedes Kriterium läuft in einem eigenen Browser-Kontext (leerer localStorage, leere Bibliothek).
-// Auf Zustände wird mit waitForFunction gewartet; feste Wartezeiten gibt es nicht.
+// Auf Zustände wird mit waitForFunction gewartet. Feste Zeiten gibt es nur in U2c-8: Dort wird die Höhe der Leisten alle 100 ms abgetastet, bis sie dreimal
+// hintereinander gleich ist (höchstens 40 Takte); einen Zustand, auf den sich warten liesse, gibt es für «Band hat fertig gezeichnet» nicht.
 //
 // Die Prüfzeilen (SPEC-Reihenfolge) und wie jede gemessen wird:
 //  U2c-1  SOLL-07  Neues Dokument, Reiter «Formatvorlagen» geöffnet. Grün = in #lw-panel-inhalt gibt es eine Überschrift «Zeichenvorlagen» und dahinter (bis zur
@@ -26,6 +27,7 @@
 //  U2c-7  SOLL-05  Klickfläche >= 24 x 24 px an den 10 Elementen aus Schritt 5 (.lw-bo-teil-pfeil, .lw-bo-groesse-pfeil, .lw-bo-zahl-btn, .lw-sz-pfeil, .lw-st-regler,
 //                  .lw-bereiche-teiler, .lw-fluss-plus, .lw-lpd-griff, .lw-lineal-einzug, .lw-zs-griff).
 //  U2c-8  (Ziel 6) Höhe von #lw-kopf, #lw-band, #lw-status gegenüber der Messung vor dem Paket (BASIS_LEISTEN) um höchstens 2 px verändert.
+//  U2c-JS Zusatzzeile am Schluss (zählt für den Exit-Code): 0 pageerror über alle Kriterien des Laufs, mit den ersten drei Fehlertexten.
 //  U2c-9  SOLL-04  «git grep "font-size:(8|9|10|11)px" ziel/src/css» zeigt keine der Stellen aus Schritt 4 mehr (Prüfung im Quelltext des geprüften Programms).
 //
 // ANNAHMEN (die SPEC legt die künftige Oberfläche nicht fest; nach dem Bau anpassen, falls anders):
@@ -106,12 +108,14 @@ async function ziel() {
   return { url: 'http://127.0.0.1:' + s.address().port + '/' + name, close() { s.close(); }, bau: bau + ' (' + fs.statSync(path.join(wurzel, name)).size + ' Bytes)' };
 }
 
+/* Alle Seitenfehler (pageerror) über den ganzen Lauf, aus allen Browser-Kontexten; Auswertung in der Zeile «U2c-JS» am Schluss. */
+const SEITENFEHLER = [];
 /* ---------- Seite öffnen (eigener Browser-Kontext je Kriterium) ---------- */
 async function oeffne(browser, url) {
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, acceptDownloads: true });
   const page = await ctx.newPage();
   const t = { page, ctx, url, jsFehler: [] };
-  page.on('pageerror', e => t.jsFehler.push(String(e.stack || e.message).slice(0, 400)));
+  page.on('pageerror', e => { const x = String(e.stack || e.message).slice(0, 400); t.jsFehler.push(x); SEITENFEHLER.push(x); });
   t.lw = (fn, arg) => page.evaluate(fn, arg);
   t.warte = (fn, arg, ms) => page.waitForFunction(fn, arg, { timeout: ms || 25000, polling: 50 });
   await page.goto(url, { waitUntil: 'load' });
@@ -175,7 +179,7 @@ async function klickeZv(t, name) {
   let e = null;
   for (let v = 0; v < 6; v++) {
     e = await ziel1(t, name);
-    if (!e.ok) { await t.page.waitForTimeout(150); continue; }
+    if (!e.ok) { await t.page.waitForFunction(new Function('n', 'return (' + FINDE_ZV.toString() + ')(n).ok === true'), name, { timeout: 1500, polling: 50 }).catch(() => {}); continue; }
     try { await t.page.click('[data-u2c-ziel]', { timeout: 1500 }); return e; } catch (x) { e = { fehlt: 'Klick auf «' + name + '» gescheitert: ' + String(x.message).split('\n')[0].slice(0, 100) }; }
   }
   return e;
@@ -391,17 +395,26 @@ async function u2c_9() {
   if (!QUELLORT) return { ok: false, text: LAGE + 'kein Quelltext-Ordner zum geprüften Programm gefunden (URL oder index.html ausserhalb von …/ziel/neu); nicht geprüft' + ' (nicht gemessen)' };
   const css = path.join(QUELLORT, 'ziel', 'src', 'css');
   const STELLEN = ['.lw-bo-zahl-btn', '#lw-lineal-v', '.lw-ueb-marke', '.lw-ani-marke', '.lw-aufnahme-marke'];
-  const re1 = /font-size:(8|9|10|11)px/, re2 = /font:[^;}]*?\b(8|9|10|11)px\b/;
+  // Leerzeichen um den Doppelpunkt erlaubt; «18px» und «0.9px» zählen nicht (Zahl nicht von Ziffer oder Punkt eingeleitet)
+  const re1 = /font-size\s*:\s*(?<![\d.])(8|9|10|11)px\b/, re2 = /(?<![-\w])font\s*:[^;}]*?(?<![\d.])(8|9|10|11)px\b/;
   const treffer = [], buchstaeblich = [];
   fs.readdirSync(css).filter(f => /\.css$/.test(f)).sort().forEach(f => {
-    fs.readFileSync(path.join(css, f), 'utf8').split('\n').forEach((z, i) => {
-      const hit1 = re1.test(z), hit2 = re2.test(z);
-      if (hit1) buchstaeblich.push(f + ':' + (i + 1));
-      if (!hit1 && !hit2) return;
-      // nur Regeln, deren Selektor (Text vor der ersten «{») eine der Stellen aus Schritt 4 nennt
-      const sel = z.split('{')[0];
-      STELLEN.forEach(s => { if (sel.indexOf(s) >= 0 && treffer.indexOf(f + ':' + (i + 1) + ' ' + s) < 0) treffer.push(f + ':' + (i + 1) + ' ' + s + (hit1 ? '' : ' (Kurzschrift font:)')); });
-    });
+    // Kommentare durch Leerzeichen ersetzen (Zeilenumbrüche bleiben, damit die Zeilennummern stimmen), dann Regeln «Selektor { Deklarationen }» über beliebig viele Zeilen lesen
+    const text = fs.readFileSync(path.join(css, f), 'utf8').replace(/\/\*[\s\S]*?\*\//g, c => c.replace(/[^\n]/g, ' '));
+    const zeile = off => text.slice(0, off).split('\n').length;
+    const regel = /([^{}]+)\{([^{}]*)\}/g;
+    let m;
+    while ((m = regel.exec(text))) {
+      const sel = m[1], deklar = m[2], start = m.index + sel.search(/\S/);
+      const hit1 = re1.test(deklar), hit2 = re2.test(deklar);
+      if (hit1) buchstaeblich.push(f + ':' + zeile(start));
+      if (!hit1 && !hit2) continue;
+      // nur Regeln, deren Selektorliste (auch über mehrere Zeilen, durch Komma getrennt) eine der Stellen aus Schritt 4 nennt (ganzer Klassen-/ID-Name)
+      STELLEN.forEach(st => {
+        const such = new RegExp(st.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?![\\w-])');
+        if (sel.split(',').some(x => such.test(x)) && treffer.indexOf(f + ':' + zeile(start) + ' ' + st) < 0) treffer.push(f + ':' + zeile(start) + ' ' + st + (hit1 ? '' : ' (Kurzschrift font:)'));
+      });
+    }
   });
   return { ok: treffer.length === 0, text: (treffer.length ? 'noch klein gesetzt: ' + treffer.join(', ') : 'keine der 5 Stellen aus Schritt 4 mehr unter 12 px')
     + '; zum Vergleich: buchstäblicher Treffer «font-size:(8|9|10|11)px» in ' + buchstaeblich.length + ' Zeilen von ziel/src/css; Quelle ' + css };
@@ -440,6 +453,10 @@ const KRITERIEN = [
     console.log((r.ok ? 'ok   ' : 'ROT  ') + id + ' ' + fund + ' ' + titel + ' | ' + r.text);
   }
   await browser.close(); z.close();
-  console.log(rot ? 'NICHT BESTANDEN: ' + rot + ' von ' + liste.length + ' ROT' + (fehler ? ' (davon ' + fehler + ' mit abgebrochener Prüfung)' : '') : 'BESTANDEN: alle ' + liste.length + ' Prüfzeilen grün');
+  /* Zeile «JS»: kein pageerror über den ganzen Lauf (Massstab 3). Absichtlich provozierte Fehler gibt es in diesem Skript nicht. */
+  const jsOk = SEITENFEHLER.length === 0;
+  if (!jsOk) rot++;
+  console.log((jsOk ? 'ok   ' : 'ROT  ') + 'U2c-JS Massstab 3: 0 pageerror über den ganzen Lauf | ' + SEITENFEHLER.length + ' pageerror' + (SEITENFEHLER.length ? ': «' + SEITENFEHLER.slice(0, 3).map(x => x.split('\n')[0]).join('» / «') + '»' : ''));
+  console.log(rot ? 'NICHT BESTANDEN: ' + rot + ' von ' + (liste.length + 1) + ' ROT' + (fehler ? ' (davon ' + fehler + ' mit abgebrochener Prüfung)' : '') : 'BESTANDEN: alle ' + (liste.length + 1) + ' Prüfzeilen grün');
   process.exit(rot ? 1 : 0);
 })();

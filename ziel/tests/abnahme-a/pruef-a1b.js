@@ -7,7 +7,11 @@
 //   mit Pfad:       prüft genau diese index.html (der Ordner daneben wird ausgeliefert). Die Quelltext-Kriterien (A1b-6, A1b-8, Teile von A1b-5)
 //                   suchen im Checkout dieses Programms (…/ziel/neu/index.html -> zwei Ordner höher, Funktion GREP_ORT), nicht im Repo dieses Skripts.
 //   mit URL:        prüft das Programm unter dieser Adresse (die Quelltext-Kriterien greifen dann auf das Repo dieses Skripts zu).
-// Umgebung: LW_ZEIGEN=1 (Browser sichtbar), LW_CHROMIUM=pfad (eigener Chromium), LW_KEIN_BAU=1 (nicht neu bauen).
+// Umgebung: LW_ZEIGEN=1 (Browser sichtbar), LW_CHROMIUM=pfad (eigener Chromium), LW_KEIN_BAU=1 (nicht neu bauen),
+//   LW_BASIS_SCHUTZ_ZEILEN=<Zahl> (Zeilen von 97-schutz.js vor dem Paket, Vorgabe 527, gilt nur für main 6cde001; A1b-8).
+// ACHTUNG: Der Ausgangswert 527 (A1b-8) gilt für main 6cde001. Nach dem Merge von P1 (ändert 97-schutz.js) ist er NEU ZU BESTIMMEN
+//   (Befehl: wc -l ziel/src/js/97-schutz.js auf dem Stand nach P1, vor dem Paket A1b) und per LW_BASIS_SCHUTZ_ZEILEN zu übergeben;
+//   sonst misst «kürzer um 50 bis 90» gegen einen falschen Ausgang.
 // Voraussetzung: Playwright ist vorhanden (wie bei den anderen Prüfskripten dieses Ordners). Nichts wird installiert. Auf Zustände wird gewartet
 // (waitForFunction), nie mit fester Wartezeit; die Zeit der Meldungen (A1b-1, A1b-2) wird mit page.clock vorgestellt.
 //
@@ -26,6 +30,7 @@
 //         (b) abgeleitete Vorlage «y» (basis «z», eigene groesse fehlt; «z» hat groesse 7): erwartet Befund 'schrift-klein'.
 //         Kontrollen (sonst Exit 2): dieselben Vorlagen mit festen Werten (farbe '#FFFF99' bzw. eigene groesse 7) liefern die Befunde auch heute; ein Absatz mit
 //         dunkler Farbe und Grösse 12 liefert keinen. Damit wird nur die Auflösung (@akzent, Basis) gemessen.
+//  A1b-JS Zusatzzeile am Schluss (zählt für den Exit-Code): 0 pageerror über alle Kriterien des Laufs, mit den ersten drei Fehlertexten.
 //  A1b-5  SOLL-06 (Teil). Ansicht «Funktionsverzeichnis» (LW.zeige('funktionen')); sichtbarer Text = innerText von #ansicht-funktionen plus die Texte der Auswahlfelder,
 //         einmal mit Filter «Alle» und einmal mit Filter «gespielt» (damit Zeilen mit der Marke erscheinen). Grün = kein «noch gespielt», und die CSS-Klasse
 //         lw-marke-stand--gespielt kommt im Quelltext (ziel/src) weiter vor. Zusätzlich im Quelltext: «noch gespielt» in 50-funktionen.js und 14-band.js = 0 Treffer
@@ -110,6 +115,8 @@ async function ziel() {
   return { url: 'http://127.0.0.1:' + s.address().port + '/' + name, close() { s.close(); }, bau: bau + ' (' + fs.statSync(path.join(wurzel, name)).size + ' Bytes)' };
 }
 
+/* Alle Seitenfehler (pageerror) über den ganzen Lauf, aus allen Browser-Kontexten; Auswertung in der Zeile «A1b-JS» am Schluss. */
+const SEITENFEHLER = [];
 /* ---------- Seite öffnen (eigener Browser-Kontext je Prüfung) ---------- */
 const BEKANNT_404 = /Failed to load resource: the server responded with a status of 404/;   // Schriften, Run-Book «nur zwei 404 für Schriften»
 async function oeffne(browser, url, opt) {
@@ -117,7 +124,7 @@ async function oeffne(browser, url, opt) {
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
   const page = await ctx.newPage();
   const t = { page, ctx, url, jsFehler: [], konsole: [] };
-  page.on('pageerror', e => t.jsFehler.push(String(e.stack || e.message).slice(0, 400)));
+  page.on('pageerror', e => { const x = String(e.stack || e.message).slice(0, 400); t.jsFehler.push(x); SEITENFEHLER.push(x); });
   page.on('console', m => { if (m.type() === 'error' && !BEKANNT_404.test(m.text())) t.konsole.push(m.text().slice(0, 400)); });
   if (opt.uhr) await page.clock.install();   // vorgestellte Uhr: Zeit läuft erst mit clock.runFor weiter (ausser sie läuft natürlich mit, das ist hier egal)
   t.lw = (fn, arg) => page.evaluate(fn, arg);
@@ -278,7 +285,7 @@ async function a1b_7(browser, z) {
     if (!(await t.lw(() => !!(LW.befehle && LW.befehle['ablage.migration-pruefen']) || typeof LW.migrationPruefen === 'function'))) throw new Error('Lage nicht hergestellt: Befehl/Funktion der Umstellungsprüfung fehlt.');
     await t.lw(() => { LW.migrationPruefen = function () { return Promise.reject(new Error('ROHTEXT')); }; LW.fuehreAus('ablage.migration-pruefen'); });
     // erst kommt der Hinweis «werden geprüft», danach die Fehlermeldung
-    await t.warte(() => Array.prototype.some.call(document.querySelectorAll('#lw-toasts .lw-toast, .lw-dialog'), x => x.textContent.indexOf('Dokumente werden geprüft') < 0 && /lw-toast--fehler/.test(x.className + ' ') || x.getAttribute('role') === 'alert'), null, 8000).catch(() => { /* Messwert: keine Fehlermeldung */ });
+    await t.warte(() => Array.prototype.some.call(document.querySelectorAll('#lw-toasts .lw-toast, .lw-dialog'), x => x.textContent.indexOf('Dokumente werden geprüft') < 0 && (/lw-toast--fehler/.test(x.className + ' ') || x.getAttribute('role') === 'alert')), null, 8000).catch(() => { /* Messwert: keine Fehlermeldung */ });
     const m = await t.lw(() => {
       var tex = Array.prototype.map.call(document.querySelectorAll('#lw-toasts .lw-toast, .lw-dialog'), x => x.textContent);
       var fehler = Array.prototype.filter.call(document.querySelectorAll('#lw-toasts .lw-toast--fehler, #lw-toasts [role="alert"]'), x => true).length;
@@ -291,7 +298,12 @@ async function a1b_7(browser, z) {
 }
 
 /* ================= A1b-8 toter Block in 97-schutz.js entfernt, Schutz wirkt weiter ================= */
-const AUSGANG_ZEILEN = 527;   // ANNAHME: Zeilen von 97-schutz.js vor dem Paket (gelesen am Stand main 6cde001)
+const AUSGANG_ZEILEN = (() => {   // ANNAHME: Zeilen von 97-schutz.js vor dem Paket (Vorgabe 527, gelesen am Stand main 6cde001); überschreibbar mit LW_BASIS_SCHUTZ_ZEILEN
+  const e = process.env.LW_BASIS_SCHUTZ_ZEILEN;
+  if (e === undefined || e === '') return 527;
+  if (!/^\d+$/.test(e) || Number(e) < 100) { console.log('ABBRUCH: Prüfung selbst gescheitert: LW_BASIS_SCHUTZ_ZEILEN muss eine ganze Zahl ab 100 sein, ist «' + e + '»'); process.exit(2); }
+  return Number(e);
+})();
 const SATZ_RUECK = 'Das Dokument ist geschützt. Rückgängig geht erst wieder, wenn du den Schutz aufhebst.';
 async function a1b_8(browser, z) {
   const imKern = gitGrep('imKern', 'ziel/src');
@@ -354,7 +366,12 @@ const KRITERIEN = [
     try { if (browser) await browser.close(); } catch (e) { /* schon zu */ }
     try { if (z) z.close(); } catch (e) { /* schon zu */ }
   }
+  /* Zeile «JS»: kein pageerror über den ganzen Lauf (Massstab 3). A1b-7 lässt die Umstellungsprüfung absichtlich mit «ROHTEXT» ablehnen; das ist ein abgelehntes Versprechen,
+     das das Programm abfangen muss, kein Seitenfehler: Erscheint dort ein pageerror, ist das ein Fund und wird nicht ausgenommen. */
+  const jsOk = SEITENFEHLER.length === 0;
+  if (!jsOk) rot++;
+  console.log((jsOk ? 'ok   ' : 'ROT  ') + 'A1b-JS Massstab 3: 0 pageerror über den ganzen Lauf | ' + SEITENFEHLER.length + ' pageerror' + (SEITENFEHLER.length ? ': «' + SEITENFEHLER.slice(0, 3).map(x => x.split('\n')[0]).join('» / «') + '»' : ''));
   const code = fehler ? 2 : rot ? 1 : 0;
-  console.log((code === 0 ? 'BESTANDEN: alle ' + KRITERIEN.length + ' Prüfungen grün' : code === 1 ? 'NICHT BESTANDEN: ' + rot + ' von ' + KRITERIEN.length + ' Prüfungen ROT' : 'PRÜFUNG GESCHEITERT: ' + fehler + ' technische(r) Fehler' + (rot ? ', ' + rot + ' ROT' : '')) + ' | Laufzeit ' + ((Date.now() - t0) / 1000).toFixed(1) + ' s');
+  console.log((code === 0 ? 'BESTANDEN: alle ' + (KRITERIEN.length + 1) + ' Prüfungen grün' : code === 1 ? 'NICHT BESTANDEN: ' + rot + ' von ' + (KRITERIEN.length + 1) + ' Prüfungen ROT' : 'PRÜFUNG GESCHEITERT: ' + fehler + ' technische(r) Fehler' + (rot ? ', ' + rot + ' ROT' : '')) + ' | Laufzeit ' + ((Date.now() - t0) / 1000).toFixed(1) + ' s');
   process.exit(code);
 })();

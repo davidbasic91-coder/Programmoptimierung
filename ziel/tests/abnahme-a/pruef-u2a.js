@@ -35,6 +35,8 @@
 //         Zeile oben (5), Zeile löschen (4), Spalte rechts (4 Spalten), Spalte links (5), Spalte löschen (4) ergibt je die erwartete Form, jede Zeile
 //         so lang wie spalten, keine cs/rs > 1, Spalte 1 sortiert a, b, c. Das ist der Teil «verhalten sich wie vorher», soweit er messbar ist.
 //
+//  U2a-JS Zusatzzeile am Schluss (zählt für den Exit-Code): 0 pageerror über alle Zeilen des Laufs (auch Zusatzzeilen), mit den ersten drei Fehlertexten.
+//
 // Zusatzzeilen (zählen NICHT für den Exit-Code, kein Ja/Nein-Kriterium der SPEC; nur Messwert):
 //  Z-4    Ziel 4 «keine neuen Befehle Zellen verbinden/trennen»: Zahl der Befehle tabelle.* (Stand main, gelesen: 16) und kein Befehl mit verbind/trenn/
 //         zusammenf/merge in ID oder Titel unter tabelle.* oder zelle*. Dazu die Zahl der Knöpfe in #lw-band bei Schreibmarke in der Tabelle (zum Vergleich mit main).
@@ -104,12 +106,14 @@ async function ziel() {
   return { url: 'http://127.0.0.1:' + s.address().port + '/' + name, close() { s.close(); }, bau: bau + ' (' + fs.statSync(path.join(wurzel, name)).size + ' Bytes)' };
 }
 
+/* Alle Seitenfehler (pageerror) über den ganzen Lauf, aus allen Browser-Kontexten; Auswertung in der Zeile «U2a-JS» am Schluss. */
+const SEITENFEHLER = [];
 /* ---------- Seite öffnen (eigener Browser-Kontext je Prüfzeile) ---------- */
 async function oeffne(browser, url) {
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, acceptDownloads: true });
   const page = await ctx.newPage();
   const t = { page, ctx, url, jsFehler: [] };
-  page.on('pageerror', e => t.jsFehler.push(String(e.stack || e.message).slice(0, 300)));
+  page.on('pageerror', e => { const x = String(e.stack || e.message).slice(0, 300); t.jsFehler.push(x); SEITENFEHLER.push(x); });
   t.lw = (fn, arg) => page.evaluate(fn, arg);
   t.warte = (fn, arg, ms) => page.waitForFunction(fn, arg, { timeout: ms || 20000, polling: 50 });
   await page.goto(url, { waitUntil: 'load' });
@@ -459,6 +463,9 @@ const ZUSATZ = [
     browser = await playwright().chromium.launch({ headless: process.env.LW_ZEIGEN !== '1', executablePath: process.env.LW_CHROMIUM || undefined });
     for (const [nr, fund, name, fn] of KRITERIEN) await lauf(nr, fund, name, fn, true);
     for (const [nr, fund, name, fn] of ZUSATZ) if (!nur.length || nur.indexOf(nr) >= 0) await lauf(nr, fund, name, fn, false);
+    /* Zeile «JS» (zählt für den Exit-Code): kein pageerror über den ganzen Lauf, Zusatzzeilen eingeschlossen. Absichtlich provozierte Fehler gibt es in diesem Skript nicht. */
+    if (!nur.length || nur.indexOf('U2a-JS') >= 0) await lauf('U2a-JS', 'Massstab 3:', '0 pageerror über den ganzen Lauf', async () => ({ ok: SEITENFEHLER.length === 0,
+      text: SEITENFEHLER.length + ' pageerror' + (SEITENFEHLER.length ? ': «' + SEITENFEHLER.slice(0, 3).map(x => x.split('\n')[0]).join('» / «') + '»' : '') }), true);
   } catch (e) {
     fehler++; console.log('FEHLER Prüfung konnte nicht starten: ' + String(e && e.stack || e).slice(0, 600));
   } finally {

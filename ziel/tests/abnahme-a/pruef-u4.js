@@ -11,7 +11,7 @@
 // Umgebung: LW_ZEIGEN=1 (Browser sichtbar), LW_CHROMIUM=pfad (eigener Chromium), LW_KEIN_BAU=1 (nicht neu bauen),
 //   LW_NUR=U4-3,U4-5 (nur diese Zeilen; Teile der Kennung genügen).
 // Nichts wird installiert oder im Repo verändert. Es wird nie mit festem waitForTimeout gewartet, ausser dort, wo das AUSBLEIBEN eines Ereignisses
-// gemessen wird (U4-9, kurze Frist, im Code vermerkt).
+// gemessen wird (U4-9, kurze Frist, im Code vermerkt). Rückgängig (U4-3, U4-7) geht mit ControlOrMeta+z (⌘Z auf dem Mac, Ctrl+Z sonst).
 //
 // ---------- Die Claude-Attrappe (gelesen in 90-hilfe-adapter.js, Stand main) ----------
 // Im Browser ohne die Laufzeit des Artefakts fehlt `window.claude`. Der Adapter fragt `LW.faehigkeit('sample')` (00-kern.js:734), das ruft
@@ -59,8 +59,9 @@
 //  U4-10 SOLL-01           Text über 12 000 Zeichen. Grün = «zu lang»-Meldung statt Sende-Dialog, Zähler 0. Gemessen werden zwei Lesarten: (A) Auftrag mit
 //        12 500 Zeichen im Feld, (B) Dokument mit einem Absatz von 12 500 Zeichen und kurzem Auftrag. Zeile grün, wenn mindestens eine Lesart «zu lang» meldet
 //        (die SPEC sagt nicht, welcher Text gemeint ist). Zusatz (zählt nicht): der alte Weg «Grammatik prüfen» mit demselben langen Dokument.
+//  U4-JS Massstab 3        Zusatzzeile am Schluss (zählt für den Exit-Code): 0 pageerror über alle Zeilen des Laufs, mit den ersten drei Fehlertexten.
 //  U4-11 IDEE-02           `tests/privat/test-kontext-claude.js` (im Baum der geprüften index.html, sonst im Baum dieses Skripts) läuft mit Exit 0
-//        UND deckt Kasten-Felder ab (Heuristik: die Testdatei erzeugt einen Block mit typ 'kasten' und wertet ihn aus). Kein Browser.
+//        UND deckt Kasten-Felder ab (Heuristik: die Testdatei erzeugt, ohne Kommentare gelesen, einen Block mit typ 'kasten' oder ruft LW.kasten.neu( auf). Kein Browser.
 //
 // ---------- Annahmen zu Namen (die Oberfläche gibt es auf main noch nicht; gelesen: SPEC, nicht gesehen) ----------
 //  - Reiter: rechte Leiste, Reiter «Claude-Hilfen», geöffnet mit dem Befehl `hilfe.fenster`; Kacheln `[data-hilfe="kachel"]`, Schalter `#lw-hilfe-p-schalter` (gelesen auf main).
@@ -238,13 +239,15 @@ const HILFSMITTEL = () => {
   U.dialogText = function () { return Array.prototype.map.call(document.querySelectorAll('[role="dialog"]'), function (x) { return x.innerText.replace(/\s+/g, ' ').trim(); }).join(' || '); };
 };
 
+/* Alle Seitenfehler (pageerror) über den ganzen Lauf, aus allen Browser-Kontexten; Auswertung in der Zeile «U4-JS» am Schluss. */
+const SEITENFEHLER = [];
 /* ---------- Seite öffnen (eigener Browser-Kontext je Prüfung) ---------- */
 async function oeffne(browser, url, opt) {
   opt = opt || {};
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
   const page = await ctx.newPage();
   const t = { page, ctx, url, jsFehler: [] };
-  page.on('pageerror', e => t.jsFehler.push(String(e.stack || e.message).slice(0, 300)));
+  page.on('pageerror', e => { const x = String(e.stack || e.message).slice(0, 300); t.jsFehler.push(x); SEITENFEHLER.push(x); });
   t.lw = (fn, arg) => page.evaluate(fn, arg);
   t.warte = (fn, arg, ms) => page.waitForFunction(fn, arg, { timeout: ms || 25000, polling: 50 });
   if (opt.claude !== false) await page.addInitScript(ATTRAPPE);
@@ -349,7 +352,7 @@ async function schliesseDialoge(t) {
 }
 async function rueckgaengig(t) {
   await t.lw(() => { var a = document.activeElement; if (a && a !== document.body && a.blur) a.blur(); });
-  await t.page.keyboard.press('Control+z');
+  await t.page.keyboard.press('ControlOrMeta+z');   // ⌘Z auf dem Mac, Ctrl+Z sonst (ControlOrMeta kennt Playwright seit 1.45; installiert ist 1.63)
 }
 /* Kontext über den Befehl hilfe.kontext holen (Zwischenablage-Attrappe oder Rückfall-Textfeld) */
 async function holeKontext(t) {
@@ -460,7 +463,7 @@ async function u4_3(browser, z) {
     const zurueck = (await block(t, ids[0])) || {};
     const hergestellt = zurueck.html === 'Das ist der erste Absatz.';
     const ok = erg === 'aenderungen' && einVorschlag && klicks === 1 && geaendert && hergestellt;
-    return { ok, text: 'Ergebnis nach Senden: ' + erg + '; Dialogtitel «' + titel + '»; Übernehmen-Klicks ' + klicks + '; Absatz nach Übernehmen «' + kurz(nach.html, 50) + '» (geändert: ' + (geaendert ? 'ja' : 'nein') + '); nach 1 × Strg+Z «' + kurz(zurueck.html, 50) + '» (hergestellt: ' + (hergestellt ? 'ja' : 'nein') + ')' };
+    return { ok, text: 'Ergebnis nach Senden: ' + erg + '; Dialogtitel «' + titel + '»; Übernehmen-Klicks ' + klicks + '; Absatz nach Übernehmen «' + kurz(nach.html, 50) + '» (geändert: ' + (geaendert ? 'ja' : 'nein') + '); nach 1 × ⌘Z (Strg+Z) «' + kurz(zurueck.html, 50) + '» (hergestellt: ' + (hergestellt ? 'ja' : 'nein') + ')' };
   } finally { await t.ctx.close(); }
 }
 
@@ -580,7 +583,7 @@ async function u4_7(browser, z) {
     const zus = za.uebernommen ? (zb.html.indexOf('<img') < 0 && zdom.img === 0 && zdom.xss !== 2 ? 'Absatz: maskiert' : 'Absatz: NICHT maskiert') : 'Absatz: nicht übernommen';
     const ok = abd && undoOk && masken.gemessen && masken.ok;
     return { ok, text: 'ABC→ABD: ' + (a.uebernommen ? 'übernommen mit Kennung «' + a.kennung + '» (Versuch ' + a.versuche + ' von ' + kand.length + ')' : 'NICHT übernommen (' + a.versuche + ' Kennungen probiert: ' + kand.slice(0, 4).join(', ') + ' …)') + ', block.text ' + JSON.stringify(nach && nach.text) +
-      '; nach 1 × Strg+Z ' + JSON.stringify(zurueck && zurueck.text) + '; Einschleusen: ' + (masken.gemessen ? (masken.uebernommen ? 'text ' + JSON.stringify(kurz(masken.text, 50)) + ', img-Elemente ' + masken.img + ', onerror ausgelöst ' + (masken.xss ? 'JA' : 'nein') : 'nicht übernommen') : 'NICHT GEMESSEN (Ausgangslage fehlt)') + '; Zusatz (zählt nicht): ' + zus };
+      '; nach 1 × ⌘Z (Strg+Z) ' + JSON.stringify(zurueck && zurueck.text) + '; Einschleusen: ' + (masken.gemessen ? (masken.uebernommen ? 'text ' + JSON.stringify(kurz(masken.text, 50)) + ', img-Elemente ' + masken.img + ', onerror ausgelöst ' + (masken.xss ? 'JA' : 'nein') : 'nicht übernommen') : 'NICHT GEMESSEN (Ausgangslage fehlt)') + '; Zusatz (zählt nicht): ' + zus };
   } finally { await t.ctx.close(); }
 }
 
@@ -721,6 +724,8 @@ async function u4_10(browser, z) {
     } finally { await t.ctx.close(); }
   }
   const gutA = a.gemessen && a.zuLang && !a.sendeDialog && a.n === 0, gutB = b.gemessen && b.zuLang && !b.sendeDialog && b.n === 0;
+  // Die SPEC verlangt nur «Text über 12 000 Zeichen: wie vorher die Meldung zu lang (H.MAX_ZEICHEN)» und sagt nicht, welcher Text gemeint ist; darum genügt eine Lesart.
+  // H.MAX_ZEICHEN prüft in H.senden das Feld def.text (gelesen, 90-hilfe-adapter.js:128). Beide Lesarten stehen im Messwert.
   const ok = gutA || gutB;
   const beschr = (x, n) => x.gemessen ? 'Meldung «zu lang» ' + (x.zuLang ? 'ja' : 'NEIN') + ', Sende-Dialog ' + (x.sendeDialog ? 'JA' : 'nein') + ', Zähler ' + x.n + (x.meldung ? ' («' + x.meldung + '»)' : '') : 'NICHT GEMESSEN (' + x.grund + ')';
   return { ok, text: 'A (Auftrag ' + (a.laenge || 12500) + ' Zeichen im Feld): ' + beschr(a) + '; B (Dokument 12 500 Zeichen, kurzer Auftrag): ' + beschr(b) + '; Zusatz (zählt nicht), alter Weg Grammatik mit demselben Dokument: ' + (alt.zuLang ? '«zu lang» ja' : 'keine «zu lang»-Meldung (Meldungen: ' + kurz(alt.toasts.join(' / ') || alt.dialog, 70) + ')') + ' (Zähler ' + alt.n + ')' };
@@ -734,11 +739,14 @@ async function u4_11(browser, z) {
   try { aus = execFileSync(process.execPath, [test], { cwd: z.baum, encoding: 'utf8', timeout: 90000, stdio: ['ignore', 'pipe', 'pipe'] }); }
   catch (e) { exit = typeof e.status === 'number' ? e.status : 1; aus = String(e.stdout || '') + String(e.stderr || ''); }
   const quelle = fs.readFileSync(test, 'utf8');
-  const kastenTreffer = (quelle.match(/typ:\s*['"]kasten['"]/g) || []).length;
+  // Kommentare zählen nicht: /* … */ und // … (nicht nach «:», damit «http://» in Zeichenketten bleibt) werden vor dem Zählen entfernt.
+  // Als Kasten gilt ein Literal mit typ: 'kasten' (auch "typ": "kasten") oder ein Aufruf LW.kasten.neu(.
+  const ohneKomm = quelle.replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/(^|[^:])\/\/[^\n]*/g, '$1');
+  const kastenTreffer = (ohneKomm.match(/['"]?typ['"]?\s*:\s*['"]kasten['"]|\bLW\s*\.\s*kasten\s*\.\s*neu\s*\(/g) || []).length;
   const kastenWorte = (quelle.match(/kasten/gi) || []).length;
   const letzte = aus.trim().split('\n').pop();
   const ok = exit === 0 && kastenTreffer > 0;
-  return { ok, text: 'Exit ' + exit + ' («' + kurz(letzte, 80) + '»); Testdatei ' + path.relative(z.baum, test) + ' erzeugt Blöcke mit typ \'kasten\': ' + kastenTreffer + 'x (Wort «Kasten» insgesamt ' + kastenWorte + 'x); Heuristik: Kasten-Felder gelten als abgedeckt, wenn mindestens ein Kasten-Block gebaut wird' };
+  return { ok, text: 'Exit ' + exit + ' («' + kurz(letzte, 80) + '»); Testdatei ' + path.relative(z.baum, test) + ' erzeugt Kasten-Blöcke (typ \'kasten\' oder LW.kasten.neu(, ohne Kommentare): ' + kastenTreffer + 'x (Wort «Kasten» insgesamt ' + kastenWorte + 'x); Heuristik: Kasten-Felder gelten als abgedeckt, wenn mindestens ein Kasten-Block gebaut wird' };
 }
 
 /* ================= Lauf ================= */
@@ -780,7 +788,11 @@ const KRITERIEN = [
     try { if (browser) await browser.close(); } catch (e) { /* schon zu */ }
     try { if (z) z.close(); } catch (e) { /* schon zu */ }
   }
-  const n = liste.length;
+  /* Zeile «JS»: kein pageerror über den ganzen Lauf (Massstab 3). Absichtlich provozierte Fehler gibt es in diesem Skript nicht. */
+  const jsOk = SEITENFEHLER.length === 0;
+  if (!jsOk) rot++;
+  console.log((jsOk ? 'ok   ' : 'ROT  ') + 'U4-JS Massstab 3: 0 pageerror über den ganzen Lauf | ' + SEITENFEHLER.length + ' pageerror' + (SEITENFEHLER.length ? ': «' + SEITENFEHLER.slice(0, 3).map(x => x.split('\n')[0]).join('» / «') + '»' : ''));
+  const n = liste.length + 1;
   console.log((rot === 0 ? 'BESTANDEN: alle ' + n + ' Prüfzeilen grün' : 'NICHT BESTANDEN: ' + rot + ' von ' + n + ' ROT' + (lageFehler ? ' (davon ' + lageFehler + ' mit «Lage nicht hergestellt»/Fehler, nicht als grün gezählt)' : '')) + ' | Laufzeit ' + ((Date.now() - t0) / 1000).toFixed(1) + ' s');
   process.exit(rot ? 1 : 0);
 })();
