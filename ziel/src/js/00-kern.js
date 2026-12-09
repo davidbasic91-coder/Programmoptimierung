@@ -399,15 +399,29 @@
   };
 
   /* ---------- Dokument-Zugriff ---------- */
+  /* P1 (PERF-07): Merkzettel id -> Stelle in doc.seiten statt bei jedem Aufruf über alle Seiten zu laufen. Jeder Treffer wird geprüft
+     (an der gemerkten Stelle steht eine Seite mit dieser id); sonst wird der Zettel einmal neu gelesen. Kein Abmelden nötig. */
+  var seitenOrt = { seiten: null, karte: null };
+  function seitenIndex(d, id) {
+    var o = seitenOrt, i;
+    if (o.seiten === d.seiten) { i = o.karte[id]; if (i !== undefined && d.seiten[i] && d.seiten[i].id === id) return i; }
+    var k = Object.create(null);
+    for (i = 0; i < d.seiten.length; i++) if (d.seiten[i] && !(d.seiten[i].id in k)) k[d.seiten[i].id] = i;
+    seitenOrt = { seiten: d.seiten, karte: k };
+    i = k[id];
+    if (i !== undefined && d.seiten[i].id === id) return i;
+    if (i === undefined && typeof id === 'string') return -1;
+    for (i = 0; i < d.seiten.length; i++) if (d.seiten[i].id === id) return i;   // Kennung kein Text (z. B. Zahl): genau wie bisher vergleichen
+    return -1;
+  }
   LW.seite = function (id) {
     var d = LW.zustand.doc; if (!d) return null;
-    for (var i = 0; i < d.seiten.length; i++) if (d.seiten[i].id === id) return d.seiten[i];
-    return null;
+    var i = seitenIndex(d, id);
+    return i < 0 ? null : d.seiten[i];
   };
   LW.seitenNr = function (id) {
     var d = LW.zustand.doc; if (!d) return -1;
-    for (var i = 0; i < d.seiten.length; i++) if (d.seiten[i].id === id) return i;
-    return -1;
+    return seitenIndex(d, id);
   };
   /* A3 (Vorschau): Merkzettel id -> Fundort. Früher lief jeder Aufruf über alle Seiten und Rahmen; bei Flussrahmen rechnet jeder Zugriff
      auf rahmen.bloecke den Anteil neu (06b-story.js), dadurch wuchs ein Aufruf quadratisch mit der Seitenzahl (gemessen 21 ms bei 150 Seiten).
