@@ -14,9 +14,13 @@
 //         alle 3 Medien sind wieder da (SONST-Q03, BUG-05). Gemessen so: Datei im Dokument A speichern; in einem NEUEN Browser-Kontext
 //         (leerer localStorage, leerer Cache) über «Projektdatei übernehmen» laden; je Medium muss das im geladenen Dokument eingetragene
 //         Medium in der Ablage liegen und dieselben Bilddaten haben wie das Original. Die neue ID ist Folge, nicht Messgrösse.
-//   K2-2  «Original 1:1» (art 'htmldossier', seiten: []) als Projektdatei speichern und wieder öffnen (TEST-13). Gemessen: Das Dokument
-//         erscheint nach dem Laden als htmldossier mit dem Text des Originals und ist im Rahmen sichtbar.
-//         Zusatzhinweis (nicht bewertet): Enthält die Datei ein <script>, bleibt es nach dem Laden stehen? (SPEC: d.html wird bereinigt)
+//   K2-2  «Original 1:1» (art 'htmldossier', seiten: []) als Projektdatei speichern und wieder öffnen (TEST-13). Gemessen in zwei Teilen:
+//         (a) Speichern über den Befehl «Projektdatei speichern» bei geöffnetem Dossier (das Dossier steht im Rahmen, LW.zustand.doc bleibt leer;
+//         der Befehl braucht heute ein offenes Dokument und meldet «Öffne zuerst ein Dokument.»), danach Laden dieser Datei in einem neuen
+//         Browser-Kontext; (b) Laden einer von Hand gebauten Projektdatei mit dem htmldossier-Dokument (zeigt, ob das LADEN die Art kann).
+//         Grün nur, wenn (a) eine Datei erzeugt UND sie sich öffnen lässt (Text des Originals im Rahmen sichtbar). Entscheidet der Entwickler,
+//         das Speichern zu sperren statt zu erlauben (SPEC/Priorisierung Frage 5), bleibt das Kriterium rot: dann von Hand beurteilen.
+//         Zusatzhinweis (nicht bewertet): Bleibt ein <script> aus einer fremden Datei nach dem Laden stehen? (SPEC: d.html wird bereinigt)
 //   K2-3  Projektdatei > 40 MB: beim Speichern kommt eine für die Nutzerin sichtbare Warnung (Toast, Dialog, Hinweis), statt still eine
 //         Datei zu erzeugen, die das Programm selbst nicht mehr lesen darf (Lesegrenze 40 MB; 54 MB verschlüsselt). Gemessen: Testmedium
 //         wird zur Laufzeit erzeugt (Standard 45 MB Base64, kein Repo-Inhalt). Rot, wenn nach dem Speichern weder eine Meldung mit
@@ -217,36 +221,45 @@ function beobachter() {
       + '<section class="page"><h1>' + MARKE + '</h1><p>Seite eins</p></section><section class="page"><p>Seite zwei</p></section>'
       + '<script>window.__k2skript=1</script></body></html>';
     const A = await neueSeite('K2-2/A');
-    await A.page.evaluate(h => { LW.htmlDossier.ausText(h, 'k2-original.html'); }, html);
-    await warte(A.page, () => LW.zustand.doc && LW.zustand.doc.art === 'htmldossier' && LW.zustand.ansicht === 'editor', null, 30000);
-    await warte(A.page, () => !!document.querySelector('iframe'), null, 30000);
-    const datei = await speichern(A.page, 30000);
-    if (!datei) return { ok: false, wert: 'Speichern erzeugte keine Datei; Meldungen: ' + JSON.stringify((await meldungen(A.page)).slice(-3)) };
-    const roh = JSON.parse(fs.readFileSync(datei.pfad, 'utf8'));
+    const id = await A.page.evaluate(h => LW.htmlDossier.ausText(h, 'k2-original.html').then(r => r.doc.id), html);
+    await warte(A.page, () => !!document.querySelector('iframe.lw-hd-rahmen'), null, 30000);   // das Dossier ist im Rahmen offen
+    /* 1. der Weg der Nutzerin: Befehl «Projektdatei speichern» bei geöffnetem Dossier */
+    const datei = await speichern(A.page, 15000);
+    const speichernMeldung = datei ? '' : (await meldungen(A.page)).slice(-1)[0] || 'keine Meldung';
+    /* 2. Vergleichsdatei: das gespeicherte Dossier von Hand in das Dateiformat gesteckt (beweist, ob das LADEN die Art kann, auch wenn das Speichern fehlt) */
+    const handText = await A.page.evaluate(async i => JSON.stringify({ format: 'lernwerkzeug', v: LW.MODELL_V >= 2 ? 2 : LW.MODELL_V, doc: await LW.ablage.laden(i), medien: {} }), id);
+    const handPfad = path.join(tmp, 'k2-hand.lernwerk.json'); fs.writeFileSync(handPfad, handText);
     await A.ctx.close();
 
-    const B = await neueSeite('K2-2/B');
-    await laden(B.page, datei.pfad);
-    const m = await meldungen(B.page);
-    const geladen = await B.page.evaluate(() => { const d = LW.zustand.doc; return d ? { art: d.art, seiten: (d.seiten || []).length, html: String(d.html || '') } : null; });
-    let sichtbar = false;
-    if (geladen && geladen.art === 'htmldossier') {
-      sichtbar = await warte(B.page, mk => { const f = document.querySelector('iframe'); try { return !!(f && f.contentDocument && f.contentDocument.body && f.contentDocument.body.textContent.indexOf(mk) >= 0); } catch (e) { return false; } }, MARKE, 15000).then(() => true, () => false);
+    async function oeffneUndMisse(pfad, name) {
+      const B = await neueSeite(name);
+      await laden(B.page, pfad);   // wartet auf geöffnetes Dokument oder Meldung
+      const m = await meldungen(B.page);
+      const g = await B.page.evaluate(() => { const d = LW.zustand.doc; const f = document.querySelector('iframe.lw-hd-rahmen'); return { doc: d ? { art: d.art, seiten: (d.seiten || []).length, html: String(d.html || '') } : null, rahmen: !!f }; });
+      let sichtbar = false;
+      if (g.rahmen) sichtbar = await warte(B.page, mk => { const f = document.querySelector('iframe.lw-hd-rahmen'); try { return !!(f && f.contentDocument && f.contentDocument.body && f.contentDocument.body.textContent.indexOf(mk) >= 0); } catch (e) { return false; } }, MARKE, 15000).then(() => true, () => false);
+      /* Das Dossier gilt als offen, wenn es im Rahmen steht (die Ansicht des Originals setzt LW.zustand.doc nicht) oder als htmldossier geöffnet ist */
+      const offen = !!(sichtbar || (g.doc && g.doc.art === 'htmldossier'));
+      const inhaltOk = !!(sichtbar || (g.doc && g.doc.html.indexOf(MARKE) >= 0));
+      await B.ctx.close();
+      return { ok: offen && inhaltOk, text: offen ? 'geöffnet, Text im Rahmen sichtbar=' + sichtbar : 'nicht geöffnet, Meldung: ' + JSON.stringify(m.slice(-1)) };
     }
-    const ok = !!(geladen && geladen.art === 'htmldossier' && geladen.html.indexOf(MARKE) >= 0 && sichtbar);
-    /* Zusatzhinweis, nicht bewertet: bleibt ein <script> aus einer fremden Datei stehen? (Die Datei oben trägt eines im doc.html, falls das Speichern nicht bereinigt.) */
+    const mitHand = await oeffneUndMisse(handPfad, 'K2-2/B-hand');
+    const mitDatei = datei ? await oeffneUndMisse(datei.pfad, 'K2-2/B') : null;
+    /* Zusatzhinweis, nicht bewertet: bleibt ein <script> aus einer fremden Datei stehen? */
     let hinweis = '';
-    if (ok) {
+    if (mitHand.ok) {
+      const roh = JSON.parse(handText);
       roh.doc.html = String(roh.doc.html || '').replace('</body>', '<script>window.__fremd=1</script><img src="x" onerror="window.__fremd=1"></body>');
       const fremd = path.join(tmp, 'k2-fremd.lernwerk.json'); fs.writeFileSync(fremd, JSON.stringify(roh));
       const C = await neueSeite('K2-2/C');
       await laden(C.page, fremd);
-      const h = await C.page.evaluate(() => { const d = LW.zustand.doc; return d ? String(d.html || '') : null; });
+      const h = await C.page.evaluate(i => LW.ablage.liste().then(l => l[0] ? LW.ablage.laden(l[0].id) : null).then(d => d ? String(d.html || '') : null));
       hinweis = h == null ? 'Datei mit fremdem Skript wurde abgelehnt' : (/<script[^>]*>[^<]*__fremd|onerror=/i.test(h) ? 'Skript/onerror aus fremder Datei BLEIBT im Dokument (nicht bewertet)' : 'Skript/onerror aus fremder Datei wird beim Laden entfernt');
       await C.ctx.close();
     }
-    await B.ctx.close();
-    return { ok, wert: 'gespeichert als art=' + roh.doc.art + ', seiten=' + JSON.stringify(roh.doc.seiten) + ' (' + (datei.bytes / 1024).toFixed(1) + ' kB); nach Laden: ' + (geladen ? 'art=' + geladen.art + ', Marke im html=' + (geladen.html.indexOf(MARKE) >= 0) + ', im Rahmen sichtbar=' + sichtbar : 'kein Dokument geöffnet, Meldung: ' + JSON.stringify(m.slice(-2))) + (hinweis ? ' | Hinweis: ' + hinweis : '') };
+    const ok = !!(datei && mitDatei && mitDatei.ok);
+    return { ok, wert: 'Speichern über Befehl «Projektdatei speichern»: ' + (datei ? 'Datei ' + (datei.bytes / 1024).toFixed(1) + ' kB' : 'KEINE Datei, Meldung «' + speichernMeldung.slice(0, 160) + '»') + '; Laden der eigenen Datei: ' + (mitDatei ? mitDatei.text : 'entfällt') + '; Laden einer von Hand gebauten htmldossier-Projektdatei: ' + mitHand.text + (hinweis ? ' | Hinweis: ' + hinweis : '') };
   });
 
   // ------------------------------------------------------------------ K2-3
