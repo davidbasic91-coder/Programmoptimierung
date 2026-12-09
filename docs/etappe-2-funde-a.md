@@ -14,6 +14,7 @@ Die IDs `SEC-`, `TEST-` und `PERF-` sind eindeutig. `IDEE-` und `SONST-` sind je
 ## 1. Kurzfassung
 
 - **58 Funde:** 15 Sicherheit, 24 Testlücken, 19 Performance. Von A an mindestens einer Stelle nachgeprüft: 22. Bei keinem nachgeprüften Fund war das Code-Zitat falsch. Bei einem stimmt die Schwere nicht (PERF-08).
+- **Nachträge (Stand 9.12.2026):** 2 Performance-Funde aus Messungen von A (PERF-20, PERF-21, beide «hoch», Abschnitte 2.1 und 2.2) und 34 Sicherheitsfunde aus dem zweiten Durchgang (Abschnitt 4a: 7 «mittel», 27 «niedrig», keiner «hoch» oder «kritisch»). Zusammen 94 Funde. Von den 34 hat A bei 15 mindestens ein Code-Zitat gelesen, alle stimmten.
 - **Sicherheit:** kein Fund «kritisch» oder «hoch». Drei «mittel»: weites Recht `full-access` ohne Trennung und ohne CSP (SEC-01), Bibliotheken ohne Prüfsummen (SEC-02), Lernpfad-Rohblöcke mit Sperrliste statt Abschottung (SEC-03).
 - **Testlücken:** Im Auszug gibt es keine Tests, im privaten Repo aber 163 Testdateien (TEST-02). Speichern/Laden, Rückgängig, Import und Export sind im Auszug ungesichert (TEST-06 bis TEST-10). Der Massstab der Baseline war zu schwach (TEST-04), der Auftraggeber hat ihn erweitert.
 - **Performance:** Die Baseline lief im Ruhemodus (TEST-05, gemessen). Mit voller Bewegung fällt die Bildrate im Container auf rund ein Viertel. Ursache ist gemessen der bewegte Hintergrund unter Flächen mit Unschärfe-Filter (PERF-01, PERF-02). Ob das auf dem Mac des Auftraggebers stört, ist **nicht gemessen**. Alles, was mit der Dokumentgrösse wächst (PERF-06, 07, 09, 10, 11), ist nur gelesen, weil kein grosses Dokument vorliegt.
@@ -172,7 +173,7 @@ Die 44 gegen `ziel/src` grünen Tests (536 KB, alle aus `material-bau/werkzeug/`
 
 Grund: Der erste Prüfer #4 hatte 96 der 153 JS-Dateien nie geöffnet. Vier Sonnet-Prüfer haben diese 96 Dateien in vier Paketen vollständig gelesen (strikt lesend, nichts ausgeführt). Rohberichte: `docs/etappe-2-rohberichte/a-04b-sicherheit-paket1-sonnet.md` bis `-paket4-sonnet.md`. Alles in dieser Tabelle ist Befund der Subagenten, ausser wo «A» steht.
 
-Gesamtbild der Pakete 1, 2 und 4: **keine ausnutzbare XSS-Stelle** in den gelesenen Dateien, kein Fund «kritisch» oder «hoch». Neu ist eine Fehlerklasse, die #4 verneint hatte: Schlüssel aus dem Dokument auf gewöhnlichen Objekten (`__proto__`, `constructor`).
+Gesamtbild aller vier Pakete: **keine ausnutzbare XSS-Stelle** in den gelesenen Dateien, kein Fund «kritisch» oder «hoch». Neu ist eine Fehlerklasse, die #4 verneint hatte: Schlüssel aus dem Dokument auf gewöhnlichen Objekten (`__proto__`, `constructor`).
 
 | ID | Paket | Ort | Schwere | Kurz | Nachprüfung durch A |
 |---|---|---|---|---|---|
@@ -202,12 +203,20 @@ Gesamtbild der Pakete 1, 2 und 4: **keine ausnutzbare XSS-Stelle** in den gelese
 | SEC-87 | 4 | `76-handzettel.js:339-397` | niedrig | Handzettel ohne Fassungswahl, kann Lösungen enthalten | nicht nachgeprüft |
 | SEC-88 | 4 | `78-schwebe.js:208`, `:405-411` | niedrig | Schwebefenster verliert den Modus «Lernende» | nicht nachgeprüft |
 | SEC-89 | 4 | `73-animationen.js:28`, `81-stilsuche.js:205` | niedrig | Ids in Selektoren (Ergänzung zu SEC-06) | nicht nachgeprüft |
+| SEC-61 | 3 | `52-fussnoten.js:126`, `67b-musteransicht.js:22,49,137`, `67b-muster.js:124,145`, `68-designs.js:93` | niedrig | Schlüssel aus dem Dokument (`__proto__`) schreiben auf `Object.prototype` (Fussnote, Musterseite, Designfarben). Kein Weg zu Code-Ausführung gefunden | `52-fussnoten.js:126` und `68-designs.js:93` gelesen, stimmen. Nicht ausgeführt |
+| SEC-62 | 3 | `59-lernpfad.js:182` | mittel | Id des Hauptrahmens einer Lernpfad-Seite kommt ungeprüft aus der Projektdatei. Sie kann `lw-dialoge` und `lw-toasts` verdecken: Dialoge und Meldungen landen in der Seite und sind nicht bedienbar (Wirkung vermutet) | Zitat, `02-ui.js:94,304`, `34-fassungen.js:266` und die Reihenfolge im Gerüst (`20-geruest.html:113,154,156`) gelesen, stimmt. Nicht ausgeführt |
+| SEC-63 | 3 | `59-lp-export.js:340`, `59-lernpfad.js:180`, `62-formen.js:501`, `58-werkzeugleiste.js:424-427` | niedrig | Nachschlagetabellen mit Namen aus dem Dokument: Word-/PowerPoint-Export bricht ab oder ein Block verschwindet still | `59-lp-export.js:340` gelesen, stimmt |
+| SEC-64 | 3 | `59-lp-export.js:110` | niedrig | Regex quadratisch bei langen `<br>`-Ketten: Fenster friert beim Word-/PowerPoint-Export eines Lernpfads ein (Laufzeit vermutet) | Zitat gelesen, stimmt. Nicht gemessen |
+| SEC-65 | 3 | `59-lp-export.js:457-467` | niedrig | Rohes Dossier-HTML wird ins Hauptdokument übernommen und zurückgeschrieben; ob der Browser dabei ein fremdes Bild lädt, ist unklar | `:464` gelesen, stimmt. Nicht ausgeführt |
+| SEC-66 | 3 | `58-werkzeugleiste.js:439`, `59-lernpfad.js:483`, `59-lp-suchen.js:43,44` | niedrig | Ids in Selektoren (Ergänzung zu SEC-06) | nicht nachgeprüft |
+| SEC-67 | 3 | `59-lp-export.js:326-335,430-435`, `59-lernpfad.js:17-22` | niedrig | Rekursion über Lernpfad-Daten ohne Tiefengrenze | nicht nachgeprüft |
+| SEC-68 | 3 | `57-bausteine.js:343-346` | niedrig | Bausteine-Fenster öffnet sich im Modus «Lernende» und zeigt Vorschautext von Lehrperson-Bausteinen (gehört zur Frage von SEC-41, SEC-87) | Zitat gelesen, stimmt |
 
-Paket 3 (SEC-61 ff., 25 Dateien, darunter die Lernpfad-Nachbarn) lief bei diesem Stand noch.
+Paket 3 (25 Dateien, darunter die Lernpfad-Nachbarn von SEC-03) meldet: Export nach Word und PowerPoint enthält keinen aktiven Inhalt, der PDF-Weg und die Suche sind ohne Befund, das Dossier-CSS wird gefiltert. Zwei Hinweise daraus gehen als Kandidaten an die Priorisierung, beide **nicht nachgeprüft**: Lernpfad-Bilder zeigen nach «Projektdatei öffnen» vermutlich ins Leere (SONST-61), und die Seitenvorlage «Lösung · Anhang» wird im Modus «Lernende» und im Export nicht ausgeblendet (SONST-62, gehört zur Frage von SEC-41).
 
-Gemeinsamer Vorschlag aller drei Prüfer (IDEE-21, IDEE-81): **eine zentrale Eingangsprüfung** für fremde Dokumente nach `LW.migriere` (Ids nach `^[\w-]{1,64}$` ohne Prototyp-Namen, `sprache` gegen das PPTX-Muster, `format`/`raender` als endliche Zahlen in Grenzen, `block.vorlage` nur auf eigene Vorlagen, `vorlagen[*].schrift` gefiltert, Listenlängen begrenzt). Sie schlösse SEC-06, 21 bis 26, 45, 49 bis 51, 81 bis 83, 85 und 89 an einer Stelle. Dazu ein Test «feindliche Projektdatei» in Etappe 4 (IDEE-23, IDEE-82).
+Gemeinsamer Vorschlag aller vier Prüfer (IDEE-21, IDEE-61, IDEE-81): **eine zentrale Eingangsprüfung** für fremde Dokumente nach `LW.migriere` (Ids nach `^[\w-]{1,64}$` ohne Prototyp-Namen, `sprache` gegen das PPTX-Muster, `format`/`raender` als endliche Zahlen in Grenzen, `block.vorlage` nur auf eigene Vorlagen, `vorlagen[*].schrift` gefiltert, Listenlängen begrenzt). Sie schlösse SEC-06, 21 bis 26, 45, 49 bis 51, 61 bis 63, 66, 81 bis 83, 85 und 89 an einer Stelle. Dazu ein Test «feindliche Projektdatei» in Etappe 4 (IDEE-23, IDEE-82).
 
-Abdeckung nach dem zweiten Durchgang: Pakete 1 und 2 melden alle 51 Dateien als ganz gelesen, Paket 4 19 von 20 (eine Datentabelle teilweise). Die 40 Dateien, die #4 nur teilweise gelesen hat, bleiben teilweise gelesen.
+Abdeckung nach dem zweiten Durchgang: Pakete 1 und 2 melden alle 51 Dateien als ganz gelesen, Paket 3 24 von 25 und Paket 4 19 von 20 (je eine Datentabelle teilweise). Die 40 Dateien, die #4 nur teilweise gelesen hat, bleiben teilweise gelesen.
 
 ## 5. Hinweise von B aus Ü3a (Issue #7), von A eingeordnet
 
@@ -235,7 +244,7 @@ Abdeckung nach dem zweiten Durchgang: Pakete 1 und 2 melden alle 51 Dateien als 
 
 ## 7. Was ich nicht geprüft habe
 
-- **36 der 58 Funde hat A nicht nachgeprüft.** Sie sind Befund des Subagenten. Bei den nachgeprüften hat A meist nur das Code-Zitat gelesen, nicht die behauptete Folge nachgestellt.
+- **36 der 58 Funde der ersten Welle und 19 der 34 Funde des zweiten Sicherheitsdurchgangs hat A nicht nachgeprüft.** Sie sind Befund des Subagenten. Bei den nachgeprüften hat A meist nur das Code-Zitat gelesen, nicht die behauptete Folge nachgestellt.
 - **Abdeckung der Subagenten** (deren eigene Angabe): #4 hat rund 100 der 153 JS-Dateien nie geöffnet, nur mit Mustern abgesucht. #5 hat fünf JS-Dateien ganz gelesen, rund 25 in Teilen, den Rest nur über Suchtreffer. #16 hat acht JS-Dateien ganz gelesen, rund 40 in Teilen, die Export- und Importmodule ausser Lernpfad gar nicht. Der «Gesamtcheck über den ganzen Code» ist damit für keine der drei Dimensionen zeilenweise erfüllt.
 - **Kein Sicherheitsfund wurde im Browser nachgestellt.** Weder die Randlücken in SEC-03 noch SEC-04, SEC-05, SEC-06.
 - **Nichts auf dem Gerät des Auftraggebers:** installierte App, Grafikkarte, `window.claude`, Vault, Claude-Hilfen, Konto-Speicher.

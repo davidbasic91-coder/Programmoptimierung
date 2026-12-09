@@ -51,3 +51,18 @@ Summe Welle 1: Sonnet 3 Einsätze (1 753 133 Tokens), Haiku 0, Opus 0. Aufstufun
 **Leserechte:** Wieder nicht technisch erzwungen. Die Agenten-Dateien aus Etappe 1 waren in dieser Sitzung geladen, passen aber nur zu den Kartenaufträgen. `git status` zeigte nach jedem Lauf keine fremde Änderung (gemessen). #4 hat entgegen dem Auftrag ein Gedächtnis-Werkzeug lesend aufgerufen. #4 und #5 hängten einen Abschnitt «zum Speichern in die Notizen» an, A hat nichts davon gespeichert.
 
 **Was A selbst gemacht hat:** Nachmessung Ruhemodus gegen volle Bewegung, A/B-Messung zu PERF-01 und PERF-02, Rechtschreib-Ladezeit, Tippen mit 200 ms Abstand, Lesen und Ausführen der Tests im privaten Repo, Nachprüfung der Funde, Schreiben der Fundedatei.
+
+## Kosten und Kontrolle Etappe 2, zweiter Sicherheitsdurchgang (#4b)
+
+| Paket | Modell | Tokens des Subagenten | Werkzeugaufrufe | Dauer |
+|---|---|---|---|---|
+| 1 | Sonnet (`max`) | 720 406 | 107 | 21 min 2 s |
+| 2 | Sonnet (`max`) | 696 739 | 107 | 21 min 22 s |
+| 3 | Sonnet (`max`) | 786 228 | 149 | nicht sauber ablesbar (Neustart des Containers, Lauf fortgesetzt) |
+| 4 | Sonnet (`max`) | 610 517 | 113 | 19 min 15 s |
+
+Summe: Sonnet 4 Einsätze (2 813 890 Tokens), Haiku 0, Opus 0. Aufstufungen: keine, weil kein Fund «hoch» oder «kritisch» ist. Summe A bisher: Sonnet 9 Einsätze (5 334 883 Tokens), Haiku 1 (157 103), Opus 0.
+
+**Nachprüfung durch A:** bei 15 der 34 Funde mindestens ein Code-Zitat gelesen, alle stimmten. Keine Wirkung wurde ausgeführt. Tabelle in `docs/etappe-2-funde-a.md`, Abschnitt 4a.
+
+**Leserechte:** nur im Auftrag verlangt, nicht technisch erzwungen. `git status` zeigte nach Paket 3 keine fremde Änderung (gemessen).
