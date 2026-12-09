@@ -9,8 +9,8 @@ const H = require('../hilfen'), path = require('path'), cp = require('child_proc
 
 H.fuehreAus(async t => {
   const p = t.page;
-  /* Kriterien des Pakets: heute rot (Charakterisierung), darum t.bekannt. */
-  const K = (was, bed, info) => t.bekannt('U4', was, bed, info);
+  /* Kriterien des Pakets (nach der Umsetzung: t.pruefe) */
+  const K = (was, bed, info) => t.pruefe(was, bed, info);
   /* Ein Schritt bricht nicht den ganzen Lauf ab: Eine Ausnahme wird als rote Prüfung gemeldet. */
   async function schritt(name, fn) {
     try { await fn(); } catch (e) { K(name + ': Abbruch', false, String(e && e.message || e).slice(0, 400)); await schliesseDialoge(); }
@@ -67,7 +67,7 @@ H.fuehreAus(async t => {
   }
   /* Bedienelemente im Reiter, die man sieht (Knöpfe, Felder, Auswahlen; ohne die Aufklappzeile «summary») */
   const sichtbare = () => t.lw(() => Array.prototype.filter.call(document.querySelectorAll('#lw-panel-inhalt button, #lw-panel-inhalt input, #lw-panel-inhalt select, #lw-panel-inhalt textarea'),
-    function (e) { return e.getClientRects().length > 0 && getComputedStyle(e).visibility !== 'hidden'; }).map(function (e) { return e.getAttribute('data-hilfe') || e.getAttribute('data-befehl') || e.tagName.toLowerCase() + (e.type ? ':' + e.type : ''); }));
+    function (e) { return e.checkVisibility ? e.checkVisibility({ visibilityProperty: true }) : e.getClientRects().length > 0; }).map(function (e) { return e.getAttribute('data-hilfe') || e.getAttribute('data-befehl') || e.tagName.toLowerCase() + (e.type ? ':' + e.type : ''); }));
 
   /* ================= Teil 1: ohne window.claude ================= */
   await H.neuesDokumentUeberOberflaeche(t, 'U4 ohne Claude');
@@ -75,15 +75,17 @@ H.fuehreAus(async t => {
   await t.warte(() => LW.hilfe && LW.hilfe.grund() !== LW.hilfe.grund.wartet && !/geprüft/.test(LW.hilfe.grund()), null, 10000).catch(() => {});
   t.pruefe('Ohne window.claude: Claude ist nicht da (Grund gesetzt)', await t.lw(() => !LW.hilfe.da() && !!LW.hilfe.grund()));
   await oeffneReiter();
-  const vorher = await sichtbare();
-  t.pruefe('Reiter: 3 Kacheln und der Schalter sind sichtbar wie vorher', vorher.filter(x => x === 'kachel').length === 3 && vorher.indexOf('input:checkbox') >= 0, vorher);
+  /* Stand vor U4 (gemessen im Charakterisierungslauf, Commit «Test: Charakterisierung Paket U4»): 3 Kacheln und der Schalter */
+  const vorher = ['kachel', 'kachel', 'kachel', 'input:checkbox'];
+  const ohne = await sichtbare();
+  t.pruefe('Reiter: 3 Kacheln und der Schalter sind sichtbar wie vorher', ohne.filter(x => x === 'kachel').length === 3 && ohne.indexOf('input:checkbox') >= 0, ohne);
   await schritt('Reiter ohne Claude', async () => {
     const r = await t.lw(() => {
-      var z = document.getElementById('lw-panel-inhalt'), knopf = z.querySelector('[data-hilfe="auftrag-senden"]'), grund = z.querySelector('[data-hilfe="auftrag-grund"]'), feld = z.querySelector('[data-hilfe="auftrag-feld"]');
-      return { knopf: !!knopf, gesperrt: !!knopf && knopf.getAttribute('aria-disabled') === 'true', grund: grund ? grund.textContent : (knopf ? knopf.getAttribute('title') || '' : ''), feld: !!feld };
+      var z = document.getElementById('lw-panel-inhalt'), knopf = z.querySelector('[data-hilfe="auftrag-senden"]'), bez = knopf && knopf.getAttribute('aria-describedby'), grund = bez ? document.getElementById(bez) : null, feld = z.querySelector('[data-hilfe="auftrag-feld"]');
+      return { knopf: !!knopf, gesperrt: !!knopf && knopf.getAttribute('aria-disabled') === 'true', grund: grund ? grund.textContent : '', sichtbar: !!grund && grund.getClientRects().length > 0, feld: !!feld };
     });
     K('Ohne Claude: Knopf «Senden …» ist da und gesperrt', r.knopf && r.gesperrt, r);
-    K('Ohne Claude: Der Grund steht beim Knopf', /Claude/.test(r.grund), r);
+    K('Ohne Claude: Der Grund ist sichtbar und mit dem Knopf verknüpft (aria-describedby)', /Claude/.test(r.grund) && r.sichtbar, r);
     K('Ohne Claude: Feld «Auftrag an Claude» bleibt zum Schreiben offen', r.feld, r);
     const zaehlerVor = await t.lw(() => LW.hilfe.anfragen);
     await t.lw(() => { var k = document.querySelector('[data-hilfe="auftrag-senden"]'); if (k) k.click(); });
@@ -96,13 +98,13 @@ H.fuehreAus(async t => {
       if (!det) return null;
       var kn = det.querySelectorAll('button[data-befehl]');
       return { offen: det.open, summary: det.querySelector('summary') ? det.querySelector('summary').textContent : '', befehle: Array.prototype.map.call(kn, function (b) { return b.getAttribute('data-befehl'); }),
-        unsichtbar: Array.prototype.every.call(kn, function (b) { return b.getClientRects().length === 0; }) };
+        unsichtbar: Array.prototype.every.call(kn, function (b) { return !b.checkVisibility({ visibilityProperty: true }); }) };
     });
     K('Manuelle Wege stehen in einem zugeklappten Abschnitt «Von Hand mit Claude arbeiten»', !!d && !d.offen && /Von Hand mit Claude arbeiten/.test(d.summary), d);
     K('Der Abschnitt enthält «Kontext kopieren» und «Antwort prüfen»', !!d && d.befehle.indexOf('hilfe.kontext') >= 0 && d.befehle.indexOf('hilfe.vorschlaege') >= 0, d);
     K('Zugeklappt: seine Knöpfe sind unsichtbar', !!d && d.unsichtbar, d);
     await t.lw(() => { var det = document.querySelector('details[data-hilfe="von-hand"]'); det.open = true; });
-    K('Aufgeklappt: die Knöpfe sind sichtbar', await t.lw(() => Array.prototype.every.call(document.querySelectorAll('details[data-hilfe="von-hand"] button[data-befehl]'), function (b) { return b.getClientRects().length > 0; })));
+    K('Aufgeklappt: die Knöpfe sind sichtbar', await t.lw(() => Array.prototype.every.call(document.querySelectorAll('details[data-hilfe="von-hand"] button[data-befehl]'), function (b) { return b.checkVisibility({ visibilityProperty: true }); })));
     await t.lw(() => { window.__u4k = null; if (navigator.clipboard) navigator.clipboard.writeText = function (x) { window.__u4k = x; return Promise.resolve(); }; document.querySelector('details[data-hilfe="von-hand"] [data-befehl="hilfe.kontext"]').click(); });
     await t.warte(() => window.__u4k !== null || document.querySelector('[data-hilfe="kontext-text"]'), null, 5000);
     K('Ohne Claude: «Kontext kopieren» aus dem Abschnitt liefert den Kontext', /\[b_u4a\] Erster Satz/.test(await t.lw(() => window.__u4k || (document.querySelector('[data-hilfe="kontext-text"]') || {}).value || '')));
@@ -133,8 +135,8 @@ H.fuehreAus(async t => {
   await oeffneReiter();
   await schritt('Bedienelemente', async () => {
     const s = await sichtbare();
-    const neu = s.filter(x => vorher.indexOf(x) < 0);
-    K('Genau 3 neue sichtbare Bedienelemente (Feld, Knopf, Auswahl)', neu.length === 3 && ['auftrag-feld', 'auftrag-senden', 'vorlage'].every(x => neu.indexOf(x) >= 0), { vorher, jetzt: s });
+    const rest = vorher.slice(), neu = s.filter(x => { const i = rest.indexOf(x); if (i >= 0) { rest.splice(i, 1); return false; } return true; });
+    K('Genau 3 neue sichtbare Bedienelemente (Feld, Knopf, Auswahl), alle alten noch da', rest.length === 0 && neu.length === 3 && ['auftrag-feld', 'auftrag-senden', 'vorlage'].every(x => neu.indexOf(x) >= 0), { vorher, jetzt: s });
     const r = await t.lw(() => {
       var z = document.getElementById('lw-panel-inhalt'), f = z.querySelector('[data-hilfe="auftrag-feld"]'), k = z.querySelector('[data-hilfe="auftrag-senden"]'), v = z.querySelector('[data-hilfe="vorlage"]');
       var lab = f && (f.getAttribute('aria-label') || (f.labels && f.labels[0] ? f.labels[0].textContent : ''));
@@ -146,7 +148,7 @@ H.fuehreAus(async t => {
     K('Knopf heisst «Senden …»', r.knopf === 'Senden …', r);
     K('Auswahl «Vorlage …» mit vier Vorlagen', r.optionen[0] === 'Vorlage …' && r.optionen.length === 5 &&
       ['Sprachlich vereinfachen', 'Musterlösung entwerfen', 'Operatoren und K-Stufe prüfen', 'Differenzierung erzeugen'].every(n => r.optionen.indexOf(n) >= 0), r.optionen);
-    K('Einordnung: sagt, was Claude hier kann und was nicht (Absätze und Kästen, kein Chat, 12 000 Zeichen)', /Kästen/.test(r.einordnung) && /kein Chat/i.test(r.einordnung) && /12\s?000/.test(r.einordnung) && /Layout/.test(r.einordnung), r.einordnung);
+    K('Einordnung: sagt, was Claude hier kann und was nicht (Absätze und Kästen, kein Chat, 12 000 Zeichen)', /Kästen/.test(r.einordnung) && /kein Chat/i.test(r.einordnung) && /12.?000/.test(r.einordnung) && /Layout/.test(r.einordnung), r.einordnung);
     K('Neue Elemente: mindestens 24 × 24 px und Schrift mindestens 12 px', r.masse.length === 3 && r.masse.every(m => m[0] >= 24 && m[1] >= 24 && m[2] >= 12), r.masse);
   });
 
@@ -205,7 +207,8 @@ H.fuehreAus(async t => {
       { id: 'b_p1', html: 'Offen <span data-lw-fassung="lehr">NURLEHR</span> sichtbar und <span data-lw-kommentar="k_u4">kommentiert</span>.' },
       { id: 'b_p2', html: 'LEHRBLOCK', fassung: 'lehr' },
       { id: 'b_k1', typ: 'kasten', art: 'merken', text: 'ABC', loesung: 'GEHEIM' },
-      { id: 'b_k2', typ: 'kasten', art: 'merken', text: 'Kasten ohne Lösung' }
+      { id: 'b_k2', typ: 'kasten', art: 'kq', text: 'Kernfrage ohne Lösung' },
+      { id: 'b_k3', typ: 'kasten', art: 'kq', text: 'Kernfrage mit Lösung', loesung: 'GEHEIM3' }
     ],
     notiz: 'NOTIZTEXT',
     kommentare: [{ id: 'k_u4', text: 'KOMMENTARTEXT', typ: 'text', blockId: 'b_p1', zitat: 'kommentiert' }]
@@ -216,7 +219,7 @@ H.fuehreAus(async t => {
     t.pruefe('Kontext: Absatz mit Kennung bleibt', /\[b_p1\] Offen/.test(kx), kx.slice(-600));
     K('Kontext: Kasten-Text «ABC» mit Kennung und Feldname', /\[b_k1 text\] ABC/.test(kx), kx.slice(-600));
     for (const g of GEHEIM) K('Kontext enthält nicht «' + g + '»', kx.indexOf(g) < 0, kx.slice(-600));
-    K('Kontext: Kasten ohne Lösung bietet das Feld «loesung» an, der mit Lösung nicht', /\[b_k2 loesung\]/.test(kx) && !/\[b_k1 loesung\]/.test(kx), kx.slice(-600));
+    K('Kontext: Kasten ohne Lösung bietet das Feld «loesung» an; Kasten mit Lösung und Art ohne Lösung («Merken») nicht', /\[b_k2 loesung\]/.test(kx) && !/\[b_k1 loesung\]/.test(kx) && !/\[b_k3 loesung\]/.test(kx), kx.slice(-300));
   });
   await schritt('Kontext bei Fassung «Alles» gewählt', async () => {
     const kx = await t.lw(() => { var alt = LW.zustand.exportFassung; LW.zustand.exportFassung = 'alle'; try { return LW.hilfe.kontext.baue(LW.zustand.doc, {}); } finally { LW.zustand.exportFassung = alt; } });
@@ -269,18 +272,18 @@ H.fuehreAus(async t => {
     await p.selectOption('#lw-panel-inhalt [data-hilfe="vorlage"]', { label: 'Musterlösung entwerfen' });
     const feld = await t.lw(() => document.querySelector('[data-hilfe="auftrag-feld"]').value);
     K('Vorlage «Musterlösung entwerfen» füllt das Feld', /Musterlösung/.test(feld) && /ohne Lösung/.test(feld), feld);
-    await t.lw(a => { window.__u4.antwort = a; }, JSON.stringify([{ block: 'b_k2', feld: 'loesung', alt: '', neu: 'Muster zwei' }, { block: 'b_k1', feld: 'loesung', alt: '', neu: 'Muster eins' }]));
+    await t.lw(a => { window.__u4.antwort = a; }, JSON.stringify([{ block: 'b_k2', feld: 'loesung', alt: '', neu: 'Muster zwei' }, { block: 'b_k3', feld: 'loesung', alt: '', neu: 'Muster drei' }]));
     await p.click('#lw-panel-inhalt [data-hilfe="auftrag-senden"]');
     await t.warte(() => document.querySelector('[role=dialog] [data-knopf="senden"]'), null, 5000);
     await p.click('[role=dialog] [data-knopf="senden"]');
     await t.warte(() => document.querySelectorAll('[role=dialog] [data-hilfe="aenderung"]').length === 2, null, 8000);
     const probleme = await t.lw(() => Array.prototype.map.call(document.querySelectorAll('[role=dialog] [data-hilfe="aenderung"]'), function (z) { var pr = z.querySelector('[data-hilfe="problem"]'); return [z.getAttribute('data-block'), pr ? pr.textContent : '']; }));
-    K('Musterlösung: Vorschlag für den Kasten mit Lösung ist als nicht möglich markiert', probleme.some(x => x[0] === 'b_k1' && /Lösung/.test(x[1])) && probleme.some(x => x[0] === 'b_k2' && !x[1]), probleme);
+    K('Musterlösung: Vorschlag für den Kasten mit Lösung ist als nicht möglich markiert', probleme.some(x => x[0] === 'b_k3' && /schon eine Lösung/.test(x[1])) && probleme.some(x => x[0] === 'b_k2' && !x[1]), probleme);
     await t.lw(() => { var z = document.querySelector('[role=dialog] [data-hilfe="aenderung"][data-block="b_k2"] [data-hilfe="uebernehmen"]'); z.click(); });
-    await t.lw(() => { var z = document.querySelector('[role=dialog] [data-hilfe="aenderung"][data-block="b_k1"] [data-hilfe="uebernehmen"]'); if (z) z.click(); });
-    const k1 = await block('b_k1'), k2 = await block('b_k2');
+    await t.lw(() => { var z = document.querySelector('[role=dialog] [data-hilfe="aenderung"][data-block="b_k3"] [data-hilfe="uebernehmen"]'); if (z) z.click(); });
+    const k3 = await block('b_k3'), k2 = await block('b_k2');
     K('Musterlösung: schreibt in den Kasten ohne Lösung', k2 && /Muster zwei/.test(k2.loesung || ''), k2);
-    K('Musterlösung: schreibt nicht in den Kasten mit Lösung', k1 && k1.loesung === 'GEHEIM', k1);
+    K('Musterlösung: schreibt nicht in den Kasten mit Lösung', k3 && k3.loesung === 'GEHEIM3', k3);
     await schliesseDialoge();
   });
 
