@@ -1,0 +1,35 @@
+/* == 32b-navigation-suchen.css: O-09 Reiter «Suchen» im Navigationsbereich links (#lw-suchen). Nur Tokens aus 00-werte.css. == */
+
+#lw-suchen{flex:1 1 auto;min-height:160px;display:flex;flex-direction:column;gap:8px;min-width:0}
+#lw-suchen[hidden],.lw-ns-leer[hidden]{display:none}
+
+.lw-ns-kopf{flex:none;display:flex;flex-direction:column;gap:6px;min-width:0}
+.lw-ns-suchfeld{width:100%;position:relative}
+#lw-suchen .lw-ns-suchfeld input{width:100%;min-height:30px;height:30px;padding:0 10px 0 30px;border-radius:var(--r-pille);font-size:var(--fs-mini,12px)}
+#lw-suchen .lw-ns-suchfeld .lw-sym{left:10px;width:14px;height:14px;color:var(--text)}
+#lw-suchen .lw-ns-eingabe{width:100%;min-width:0;min-height:28px;font-size:var(--fs-mini,12px)}
+
+.lw-ns-steuern{display:flex;align-items:center;justify-content:space-between;gap:6px;min-height:26px}
+.lw-ns-zaehler{font-size:var(--fs-mini,12px);line-height:16px;color:var(--text-2);font-variant-numeric:tabular-nums;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lw-ns-pfeile{display:flex;align-items:center;gap:3px;flex:none}
+.lw-ns-pfeile .lw-symbolknopf{width:26px;height:26px}
+.lw-ns-pfeile .lw-symbolknopf:disabled{opacity:var(--aus,.5);cursor:default}
+
+.lw-ns-aktionen{display:flex;flex-wrap:wrap;gap:4px}
+.lw-ns-aktionen .lw-knopf{flex:1 1 auto;min-height:26px;height:26px;padding:0 8px;border-radius:var(--r-pille);font-size:var(--fs-mini,12px)}
+
+.lw-ns-schalter{display:flex;flex-direction:column;gap:3px}
+.lw-ns-schalter .lw-schalter-zeile{font-size:var(--fs-mini,12px);line-height:16px;gap:6px}
+
+.lw-ns-liste:empty{display:none}
+.lw-ns-liste{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;gap:4px;overflow-y:auto;overflow-x:hidden;padding:2px 0}
+.lw-ns-treffer{display:flex;flex-direction:column;align-items:stretch;gap:2px;width:100%;padding:6px 8px;border:0;border-radius:var(--r1);background:var(--kachel);color:var(--text);font:inherit;font-size:var(--fs-mini,12px);line-height:16px;text-align:left;cursor:pointer}
+.lw-ns-treffer:hover{background:var(--flaeche-erhoeht)}
+.lw-ns-treffer.ist-aktiv,.lw-ns-treffer.ist-aktiv:hover{background:var(--sand-aktiv);color:var(--auf-sand);box-shadow:var(--ring),inset 3px 0 0 var(--bordeaux)}
+.lw-ns-treffer:focus-visible{outline:2px solid var(--fokus);outline-offset:1px}
+.lw-ns-seite{font-size:var(--fs-mini,12px);font-weight:700;opacity:.82;font-variant-numeric:tabular-nums}
+.lw-ns-text{overflow-wrap:anywhere;line-height:16px}
+.lw-ns-mark{padding:0 2px;border-radius:3px;background:var(--mk-gelb);color:var(--auf-sand);font-weight:700}
+.lw-ns-treffer.ist-aktiv .lw-ns-mark{background:var(--bordeaux);color:var(--auf-bordeaux)}
+
+.lw-ns-leer{margin:0;padding:4px 2px;font-size:var(--fs-mini,12px);line-height:17px;color:var(--text-2)}

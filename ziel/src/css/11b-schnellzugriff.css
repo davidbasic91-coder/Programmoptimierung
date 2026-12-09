@@ -1,0 +1,24 @@
+/* == 11b-schnellzugriff.css: Schnellzugriffsleiste in der Kopfleiste links (O-03, E14). ==
+   Tokens ausschliesslich aus 00-werte.css. Der Pfad (#lw-pfad) kuerzt zuerst. */
+
+#lw-schnell{display:inline-flex;align-items:center;gap:2px;flex:none;height:32px;padding:0 4px;margin-right:4px;border-radius:var(--r-pille);background-color:var(--tief);box-shadow:inset 0 0 0 1px var(--linie-leise)}
+#lw-schnell[hidden]{display:none}
+
+.lw-sz-knopf,#lw-schnell .lw-band-rund{position:relative;display:grid;place-items:center;flex:none;width:28px;height:28px;min-width:24px;min-height:24px;padding:0;border:0;border-radius:50%;background-color:transparent;color:var(--text);cursor:pointer}
+.lw-sz-knopf .lw-sym{width:var(--sym-m);height:var(--sym-m)}
+.lw-sz-knopf:hover{background-color:var(--flaeche-erhoeht)}
+.lw-sz-knopf:focus-visible,.lw-sz-pfeil:focus-visible{outline:2px solid var(--fokus);outline-offset:1px}
+.lw-sz-knopf[aria-disabled="true"]{opacity:var(--aus);cursor:not-allowed}
+.lw-sz-knopf[aria-disabled="true"]:hover{background-color:transparent}
+
+.lw-sz-rueck-kombi{display:inline-flex;align-items:center;border-radius:var(--r-pille)}
+.lw-sz-rueck-kombi:hover{background-color:var(--flaeche-erhoeht)}
+.lw-sz-pfeil{display:inline-flex;align-items:center;justify-content:center;width:16px;height:24px;padding:0;border:0;border-radius:var(--r-pille);background:transparent;color:var(--text);font-size:var(--fs-mini);cursor:pointer}
+.lw-sz-pfeil:hover{background-color:var(--auswahl)}
+
+.lw-sz-anpassen{width:24px;height:28px;font-size:var(--fs-mini);border-left:1px solid var(--linie-leise);border-radius:0 var(--r-pille) var(--r-pille) 0;margin-left:2px}
+
+/* Schmales Fenster: ab 1240 px nur Speichern, Rueckgaengig, Wiederholen und Anpassen */
+@media (max-width:1240px){
+  #lw-schnell [data-sz]:not([data-sz="dokument.speichern"]):not([data-sz="bearbeiten.rueckgaengig"]):not([data-sz="bearbeiten.wiederholen"]){display:none}
+}

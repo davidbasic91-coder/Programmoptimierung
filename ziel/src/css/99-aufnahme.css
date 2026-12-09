@@ -1,0 +1,70 @@
+/* == 99-aufnahme.css == */
+/* 99-aufnahme: Aufzeichnen (77-aufnahme.js) und schwebendes Fenster, Laser, Stift (78-schwebe.js). Paket F, Etappe 5.
+   Eigene Farbe nur für den Zustand «Aufnahme läuft» und den Laserpunkt (rot, nie Mahagoni); alles andere über die Werte aus 00-werte. */
+:root{--aufnahme-punkt:#E5484D;--aufnahme-punkt-schein:rgba(229,72,77,.28)}
+
+/* ---------- Leiste der Bühne ---------- */
+#lw-schau:not([data-lw-aufnahme]) .lw-schau-leiste [data-schau="aufnahme-stand"],
+#lw-schau:not([data-lw-aufnahme]) .lw-schau-leiste [data-schau="aufnahme-stopp"]{display:none}
+#lw-schau:not([data-lw-aufnahmen="ja"]) .lw-schau-leiste [data-schau="aufnahme-schalter"],
+#lw-schau[data-lw-aufnahme="ton"] .lw-schau-leiste [data-schau="aufnahme-schalter"]{display:none}
+#lw-schau:not([data-lw-ton="bereit"]) .lw-schau-leiste [data-schau="aufnahme-abspielen"]{display:none}
+.lw-schau-leiste [data-schau^="aufnahme-"]{width:auto;padding:0 var(--a2);gap:var(--a2);display:inline-flex;align-items:center;font:600 var(--fs-klein)/var(--lh-klein) var(--schrift);white-space:nowrap;font-variant-numeric:tabular-nums}
+.lw-aufnahme-punkt{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--aufnahme-punkt);box-shadow:0 0 0 3px var(--aufnahme-punkt-schein);flex:none}
+/* Während einer Aufnahme bleibt die Leiste sichtbar (sie blendet sonst nach 2,5 s aus). */
+#lw-schau[data-lw-aufnahme][data-ansicht].ist-ruhig .lw-schau-leiste:not(:focus-within){opacity:1}
+.lw-aufnahme-ton{display:none}
+
+/* ---------- Zeichen an der Folie im Editor ---------- */
+.lw-seite .lw-aufnahme-marke{position:absolute;bottom:2mm;right:2mm;z-index:3;padding:0 6px;border-radius:var(--r1);background:var(--rahmen);color:var(--rahmen-text);font:600 9px/16px var(--schrift);letter-spacing:.02em;pointer-events:none;opacity:.88}
+@media print{.lw-aufnahme-marke{display:none !important}}
+
+/* ---------- Dialoge ---------- */
+.lw-aufnahme-dialog .lw-aufnahme-bestand{margin-top:var(--a3)}
+.lw-aufnahme-dialog h3{font-size:var(--fs);line-height:var(--lh);font-weight:var(--fett-titel);margin:var(--a2) 0 var(--a1)}
+.lw-aufnahme-folien,.lw-aufnahme-liste{list-style:none;margin:0 0 var(--a2);padding:0}
+.lw-aufnahme-zeile{display:flex;flex-wrap:wrap;align-items:center;gap:var(--a2);padding:var(--a2) var(--a3);margin-bottom:var(--a1);border-radius:var(--r-karte);background-color:var(--kachel);box-shadow:var(--schatten-karte)}
+.lw-aufnahme-name{flex:1 1 200px;min-width:0}
+.lw-aufnahme-knoepfe{display:inline-flex;gap:var(--a1)}
+.lw-aufnahme-hoeren{width:100%;height:32px}
+.lw-aufnahme-hinweis{margin:var(--a2) 0}
+.lw-aufnahme-liste li{padding:2px 0;font-variant-numeric:tabular-nums}
+.lw-aufnahme-ersetzt{font-weight:var(--fett-titel)}
+
+/* ---------- Schwebendes Fenster (78-schwebe.js) ---------- */
+/* Das schwebende Fenster und der Laser sind eigene Ansichten (Wurzel #lw-fm.lw-hell: Werte wie vor dem Glas-Umbau). Raum und Glasplatten dürfen dort nicht durchscheinen. */
+html[data-lw-fenster] #lw-app,html[data-lw-fenster] #lw-raum{display:none}
+/* Heller Grund wie vorher; beim Laser muss die Seite durchsichtig bleiben (mit color-scheme:dark malt der Browser einen dunklen Grund). */
+html[data-lw-fenster]{color-scheme:light;background:transparent}
+#lw-fm{position:fixed;inset:0;z-index:40;display:flex;flex-direction:column;background:var(--grund);color:var(--text);font:var(--fs)/var(--lh) var(--schrift);outline:none}
+#lw-fm .lw-fm-kopf{display:flex;align-items:center;gap:var(--a2);padding:var(--a2) var(--a3);background:var(--rahmen);color:var(--rahmen-text);-webkit-app-region:drag;app-region:drag;cursor:grab;user-select:none}
+#lw-fm .lw-fm-kopf h1{flex:1;min-width:0;margin:0;font-size:var(--fs);line-height:var(--lh);font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#lw-fm .lw-fm-uhr{font-variant-numeric:tabular-nums;font-weight:600}
+#lw-fm button,#lw-fm .lw-fm-kopf button{-webkit-app-region:no-drag;app-region:no-drag}
+#lw-fm .lw-fm-stoppuhr{display:flex;align-items:center;gap:var(--a2);padding:var(--a2) var(--a3);border-bottom:1px solid var(--linie-leise)}
+#lw-fm .lw-fm-zeit{flex:1;font:600 var(--fs-titel)/var(--lh-titel) var(--schrift);font-variant-numeric:tabular-nums}
+#lw-fm .lw-fm-blaettern{display:flex;align-items:center;gap:var(--a2);padding:var(--a2) var(--a3)}
+#lw-fm .lw-fm-stelle{flex:1;text-align:center;color:var(--text-2);font-size:var(--fs-klein)}
+#lw-fm .lw-fm-titel{margin:0;padding:0 var(--a3);font-size:var(--fs-lead);line-height:var(--lh-lead);font-weight:600}
+#lw-fm .lw-fm-notizen{flex:1;overflow:auto;padding:var(--a2) var(--a3);font-size:var(--fs-lead);line-height:var(--lh-lead)}
+#lw-fm .lw-fm-notizen p{margin:0 0 var(--a2)}
+#lw-fm .lw-fm-fuss{display:flex;flex-direction:column;gap:var(--a1);padding:var(--a2) var(--a3);border-top:1px solid var(--linie-leise)}
+#lw-fm .lw-fm-fuss .lw-text-leise{font-size:var(--fs-klein)}
+
+/* ---------- Laserpunkt und Stift über dem ganzen Bildschirm ---------- */
+html[data-lw-fenster="laser"],html[data-lw-fenster="laser"] body{background:transparent !important}
+html[data-lw-fenster="laser"] #lw-fm{background:transparent}
+#lw-fm[data-modus="laser"] .lw-fm-flaeche{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;touch-action:none}
+#lw-fm[data-modus="laser"][data-werkzeug="stift"] .lw-fm-flaeche{pointer-events:auto;cursor:crosshair}
+#lw-fm .lw-fm-punkt{position:absolute;left:-100px;top:-100px;width:22px;height:22px;margin:-11px 0 0 -11px;border-radius:50%;background:var(--aufnahme-punkt);box-shadow:0 0 0 5px var(--aufnahme-punkt-schein),0 0 14px 4px var(--aufnahme-punkt-schein);pointer-events:none}
+#lw-fm[data-werkzeug="stift"] .lw-fm-punkt{display:none}
+#lw-fm .lw-fm-rand{position:absolute;top:var(--a3);right:var(--a3);max-width:420px;display:flex;flex-direction:column;gap:var(--a2);padding:var(--a2) var(--a3);border-radius:var(--r2);background:var(--rahmen);color:var(--rahmen-text);box-shadow:var(--schatten-menue);font-size:var(--fs-klein);line-height:var(--lh-klein)}
+#lw-fm .lw-fm-rand .lw-fm-reihe{display:flex;flex-wrap:wrap;align-items:center;gap:var(--a1)}
+#lw-fm .lw-fm-rand kbd{font:inherit;font-weight:600}
+#lw-fm .lw-fm-rand .lw-knopf{color:var(--rahmen-text);background:var(--rahmen-2);border-color:var(--rahmen-2)}
+#lw-fm .lw-fm-rand .lw-knopf[aria-pressed="true"]{outline:2px solid var(--rahmen-text);outline-offset:-2px}
+#lw-fm .lw-fm-farbe{width:24px;height:24px;border-radius:50%;border:2px solid var(--rahmen-text);background:var(--fm-farbe);padding:0;cursor:pointer}
+#lw-fm .lw-fm-farbe[aria-pressed="true"]{box-shadow:0 0 0 3px var(--rahmen-text)}
+#lw-fm:not([data-werkzeug="stift"]) .lw-fm-nurstift{display:none}
+#lw-fm .lw-fm-fehler{background:var(--sperre-f);color:var(--sperre);padding:var(--a2);border-radius:var(--r1)}
+@media (prefers-reduced-motion:reduce){#lw-fm *{transition:none !important}}

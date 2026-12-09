@@ -1,0 +1,24 @@
+/* == 71-bibliothek-plus.css == */
+/* 71-bibliothek-plus: Filterleiste, Gruppen, Chips und Papierkorb der Bibliothek. Glas-Design (docs/GLAS.md). Nur Farben aus 00-werte.css.
+   Formen von Knöpfen und Feldern: 20-teile.css. */
+.lw-bib-filter{display:flex;flex-wrap:wrap;align-items:flex-end;gap:var(--a2) var(--a3);margin:0}
+.lw-bib-filterfeld{display:flex;flex-direction:column;gap:3px;min-width:0;color:var(--text-3);font-size:max(var(--fs-klein),var(--fs-mini,12px));line-height:var(--lh-klein)}
+.lw-bib-filterfeld>span{padding-left:var(--a3);color:var(--text-3);font-weight:var(--fett-grund)}
+.lw-bib-filterfeld .lw-auswahl{min-width:132px;max-width:220px;width:auto;min-height:30px;padding-left:12px;font-size:var(--fs);line-height:var(--lh)}
+.lw-bib-filter>.lw-knopf{height:30px;min-height:30px}
+.lw-bib-filter>.lw-bib-filterfeld:last-child{margin-left:auto}
+.lw-bib-stand{min-height:var(--lh);margin:0}
+.lw-bib-stand:empty{display:none}
+.lw-bib-hinweis{margin:0;max-width:760px}
+.lw-bib-liste{display:flex;flex-direction:column;gap:var(--a5)}
+.lw-bib-gruppe{margin:0}
+.lw-bib-gruppenkopf{display:flex;align-items:baseline;gap:var(--a2);margin:0 0 var(--a2);padding-left:3px;font-size:var(--fs-lead);line-height:var(--lh-lead);font-weight:var(--fett-titel)}
+.lw-bib-chips{display:flex;flex-wrap:wrap;gap:var(--a1);margin-top:5px;padding-right:34px}
+#ansicht-bibliothek .lw-bib-chip{display:inline-block;max-width:100%;min-height:0;height:20px;padding:0 var(--a2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border-radius:var(--r-pille);background:var(--auswahl);color:var(--text);font-size:max(var(--fs-klein),var(--fs-mini,12px));line-height:20px;font-weight:var(--fett-grund)}
+#ansicht-bibliothek .lw-bib-chip[data-chip="lernsituation"]{background:transparent;box-shadow:inset 0 0 0 1px var(--linie)}
+/* Papierkorb: je Dokument eine Kachel */
+.lw-bib-korb{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:var(--a2);max-width:880px}
+.lw-bib-korbzeile{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--a2) var(--a3);padding:10px 10px 10px var(--a4);border-radius:var(--r-karte);background-color:var(--kachel);box-shadow:var(--schatten-karte)}
+.lw-bib-korbname{display:flex;flex-direction:column;gap:1px;min-width:0;overflow-wrap:anywhere}
+.lw-bib-korbname .lw-text-leise{font-size:max(var(--fs-klein),var(--fs-mini,12px));line-height:var(--lh-klein)}
+.lw-bib-korbaktion{display:flex;gap:var(--a2)}

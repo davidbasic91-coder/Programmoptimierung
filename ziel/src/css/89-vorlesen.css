@@ -1,0 +1,29 @@
+/* == 89-vorlesen.css == */
+/* 89-vorlesen.css: Leiste «Vorlesen» und Hervorhebung des gelesenen Absatzes. Nur CSS-Variablen aus 00-werte.css. */
+
+/* Der gerade gelesene Absatz (CSS Custom Highlight API; ändert den DOM nicht) */
+::highlight(lw-vorlesen){background-color:var(--auswahl);color:var(--text);text-decoration:underline;text-decoration-color:var(--auswahl-strich);text-decoration-thickness:2px;text-underline-offset:3px}
+/* Feste Teile (Bild, Ausfüllfeld): Rahmen statt Textmarke */
+#lw-seiten [data-lw-liest="true"]{outline:2px solid var(--auswahl-strich);outline-offset:2px}
+
+/* Leiste: schwebende Glasplatte unten links in der Arbeitsfläche, nicht modal. --vl-h = Höhe der Arbeitsfläche (setzt das Skript).
+   Sie steht über der unteren Leiste (Seite und Zoom: 38 px hoch, 12 px vom Rand), damit sich die beiden auch bei schmalem Fenster nicht decken. */
+.lw-vorlesen-halter{position:sticky;top:0;left:0;height:0;z-index:44}
+.lw-vorlesen{position:absolute;left:var(--a3);top:var(--vl-h,320px);transform:translateY(calc(-100% - 58px));width:288px;max-width:calc(100% - var(--a6));display:flex;flex-direction:column;gap:var(--a2);padding:var(--a3) var(--a4);border-radius:var(--r-karte);color:var(--text)}
+.lw-vl-zeile{display:flex;align-items:center;gap:var(--a2);font-size:var(--fs);line-height:var(--lh)}
+.lw-vl-zeile label{flex:none;width:52px;color:var(--text-2)}
+.lw-vl-zeile .lw-auswahl{flex:1;min-width:0}
+.lw-vl-tempo{flex:1;min-width:0;accent-color:var(--sand-farbe)}
+.lw-vl-tempo:focus-visible{outline:2px solid var(--fokus);outline-offset:3px;border-radius:var(--r-pille)}
+/* Der Knopf «Pause / Weiter» ist die Hauptsache der Leiste: Sand mit dunklem Symbol */
+.lw-vorlesen .lw-symbolknopf[data-vorlesen="spielen"]{background-color:var(--sand-aktiv);color:var(--auf-sand);box-shadow:var(--ring)}
+.lw-vl-wert{flex:none;min-width:56px;text-align:right;color:var(--text-2);font-variant-numeric:tabular-nums}
+.lw-vl-stand{flex:1;min-width:0;text-align:right;color:var(--text-2);font-size:var(--fs-klein);line-height:var(--lh-klein);font-variant-numeric:tabular-nums}
+.lw-vl-klein{margin:0;color:var(--text-2);font-size:var(--fs-klein);line-height:var(--lh-klein)}
+.lw-vl-bild{fill:none;stroke:currentColor;stroke-width:1.5;stroke-linejoin:round;stroke-linecap:round}
+
+@media print{
+  .lw-vorlesen-halter{display:none !important}
+  #lw-seiten [data-lw-liest="true"]{outline:none !important}
+  ::highlight(lw-vorlesen){background-color:transparent;text-decoration:none}
+}

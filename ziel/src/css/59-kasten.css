@@ -1,0 +1,47 @@
+/* == 59-kasten.css == */
+/* 59-kasten: Baustein «Kasten» (Merken, Schritte, …). Farben nur über die Variablen aus 00-werte.css; Mahagoni (--sperre) nie. Gehört zum Kern. */
+.lw-kasten{--k-rand:var(--akzent-rahmen);--k-grund:var(--auswahl);--k-kopf:var(--text);
+  border:1.5px solid var(--k-rand);border-radius:var(--r-m,6px);background:var(--k-grund);color:var(--text);padding:2.5mm 3.5mm;margin:2mm 0;break-inside:avoid;cursor:default}
+.lw-kasten[data-farbe="hinweis"]{--k-rand:var(--hinweis);--k-grund:var(--hinweis-f)}
+.lw-kasten[data-farbe="ok"]{--k-rand:var(--ok);--k-grund:var(--ok-f)}
+.lw-kasten[data-farbe="auswahl"]{--k-rand:var(--auswahl-strich);--k-grund:var(--auswahl)}
+.lw-kasten[data-farbe="fokus"]{--k-rand:var(--fokus-rahmen);--k-grund:var(--grund)}
+.lw-kasten-kopf{display:flex;align-items:center;gap:6px;font-weight:600;color:var(--k-kopf);margin-bottom:1.5mm}
+.lw-kasten-kopf .lw-sym{width:1.1em;height:1.1em;flex:none}
+.lw-kasten-text,.lw-kasten-eintrag-text,.lw-kasten-loesung-text{white-space:normal;overflow-wrap:anywhere}
+.lw-kasten-text[data-leer="true"]::before,.lw-kasten-liste[data-leer="true"]::before{content:attr(data-platzhalter);color:var(--text-3);font-style:italic}
+.lw-kasten-liste{margin:1mm 0 0;padding:0;list-style:none}
+.lw-kasten-liste[data-leer="true"]{padding:0}
+.lw-kasten-eintrag{display:flex;gap:2mm;margin:.8mm 0}
+.lw-kasten-nr{flex:none;min-width:1.4em;font-weight:600;color:var(--k-kopf)}
+.lw-kasten-eintrag-titel{font-weight:600}
+.lw-kasten-liste[data-liste="punkte"] .lw-kasten-nr::before{content:"\2022"}
+.lw-kasten-liste[data-liste="nummern"] .lw-kasten-nr::before,.lw-kasten-liste[data-liste="schritte"] .lw-kasten-nr::before{content:attr(data-nr) "."}
+.lw-kasten-liste[data-liste="ankreuz"] .lw-kasten-nr::before{content:"\2610"}
+.lw-kasten-liste[data-liste="eingabe"] .lw-kasten-nr::before{content:"\2013"}
+.lw-kasten-liste[data-liste="kacheln"] .lw-kasten-nr::before,.lw-kasten-liste[data-liste="kette"] .lw-kasten-nr::before,.lw-kasten-liste[data-liste="skala"] .lw-kasten-nr::before,.lw-kasten-liste[data-liste="agenda"] .lw-kasten-nr::before{content:attr(data-nr)}
+.lw-kasten-loesung{margin-top:2mm;padding-top:1.5mm;border-top:1px dashed var(--k-rand);font-size:.95em}
+.lw-kasten-loesung-name{font-weight:600;margin-right:6px;color:var(--text-2)}
+.lw-fest.lw-kasten.ist-gewaehlt{outline:2px solid var(--auswahl-strich);outline-offset:2px}
+/* Dialog */
+.lw-dialog--kasten .lw-kd{display:flex;flex-direction:column;gap:10px;max-height:62vh;overflow:auto}
+.lw-dialog--kasten .lw-kd label{display:flex;flex-direction:column;gap:3px;font-size:var(--fs-klein)}
+.lw-dialog--kasten .lw-kd-feld{min-height:2.6em;padding:6px 12px;border:1px solid var(--feld-linie);border-radius:var(--r2);background-color:var(--feld);box-shadow:inset 0 1px 3px rgba(0,0,0,.28);color:var(--text);font:inherit;font-size:var(--fs);overflow-wrap:anywhere}
+.lw-dialog--kasten .lw-kd-feld:focus{outline:2px solid var(--fokus);outline-offset:1px}
+.lw-dialog--kasten .lw-kd-werkzeug{display:flex;gap:4px}
+.lw-dialog--kasten .lw-kd-eintrag{display:flex;flex-direction:column;gap:6px;padding:10px;border:0;border-radius:var(--r-karte);background-color:var(--kachel);box-shadow:var(--schatten-karte)}
+.lw-dialog--kasten .lw-kd-eintrag-kopf{display:flex;gap:4px;align-items:center}
+.lw-dialog--kasten .lw-kd-eintrag-kopf .lw-kd-nr{font-weight:600;min-width:2.5em}
+
+.lw-kasten-liste[data-liste="felder"] .lw-kasten-nr{display:none}
+.lw-kasten-liste[data-liste="felder"] .lw-kasten-eintrag{display:block}
+.lw-kasten-liste[data-liste="felder"] .lw-kasten-eintrag-inhalt>div{display:inline}
+/* Stufe 4: Teil als Streifen über die ganze Breite (Vorbild Studio «band»), Felder in einer Zeile; Ankerfall mit Fragen; Schneller fertig und Hilfe knapp */
+.lw-kasten[data-art="teil"]{border-width:0 0 0 4px;border-radius:0 var(--r-m,6px) var(--r-m,6px) 0;padding:2mm 3.5mm}
+.lw-kasten[data-art="teil"] .lw-kasten-kopf{font-size:1.1em}
+.lw-kasten[data-art="teil"] .lw-kasten-text{font-weight:600}
+.lw-kasten[data-art="teil"] .lw-kasten-liste{display:flex;flex-wrap:wrap;gap:1mm 5mm;font-size:.9em;color:var(--text-2)}
+.lw-kasten[data-art="ankerfall"] .lw-kasten-liste{margin-top:2mm;padding-top:1.5mm;border-top:1px solid var(--k-rand)}
+.lw-kasten[data-art="schneller"],.lw-kasten[data-art="hilfe"]{padding:1.8mm 3mm;font-size:.95em}
+.lw-kasten[data-art="schneller"] .lw-kasten-kopf,.lw-kasten[data-art="hilfe"] .lw-kasten-kopf{display:inline-flex;margin:0 4px 0 0}
+.lw-kasten[data-art="schneller"] .lw-kasten-text,.lw-kasten[data-art="hilfe"] .lw-kasten-text{display:inline}

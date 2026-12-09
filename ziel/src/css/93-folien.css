@@ -1,0 +1,33 @@
+/* == 93-folien.css == */
+/* == 93-folien.css: Dialoge Folienformat, Folienlayouts, Foliennummern (Paket D). Nur Variablen aus 00-werte.css. == */
+.lw-fo{gap:var(--a4)}
+.lw-fo-aktuell{font-weight:var(--fett-titel)}
+.lw-fo-zwei{display:grid;grid-template-columns:1fr 160px;gap:var(--a5);align-items:start}
+.lw-fo-liste{display:flex;flex-direction:column;gap:var(--a2)}
+.lw-fo-wahl{display:flex;align-items:flex-start;gap:var(--a3);padding:var(--a2) var(--a3);border-radius:var(--r-karte);cursor:pointer}
+.lw-fo-wahl:hover{background-color:var(--kachel)}
+.lw-fo-wahl:has(input:checked){background-color:var(--auswahl)}
+.lw-fo-wahl input{margin-top:var(--a1)}
+.lw-fo-wahl-text{display:flex;flex-direction:column}
+.lw-fo-rechts{display:flex;flex-direction:column;gap:var(--a3);align-items:center}
+.lw-fo-vorschau-rahmen{width:140px;height:140px;display:flex;align-items:center;justify-content:center;background-color:var(--tief);border-radius:var(--r-karte);box-shadow:inset 0 0 0 1px var(--feld-rand)}
+/* Die kleine Folie ist Papier (Klasse lw-hell im Code): hell wie vorher */
+.lw-fo-vorschau{position:relative;background:var(--grund);border:1px solid var(--linie);box-shadow:var(--schatten-karte)}
+.lw-fo-vorschau--nr{width:160px;height:90px}
+.lw-fo-nr-text{position:absolute;bottom:var(--a2);font-size:11px;color:var(--text-2)}
+.lw-fo-nr-text[data-ort="ur"]{right:var(--a3)}
+.lw-fo-nr-text[data-ort="ul"]{left:var(--a3)}
+.lw-fo-nr-text[data-ort="um"]{left:0;right:0;text-align:center}
+.lw-fo-masse{text-align:center}
+.lw-fo-galerie{display:grid;grid-template-columns:repeat(3,1fr);gap:var(--a3)}
+.lw-fo-karte{display:flex;flex-direction:column;gap:var(--a2);padding:var(--a2);border:0;border-radius:var(--r-karte);background-color:var(--kachel);color:var(--text);box-shadow:var(--schatten-karte);cursor:pointer;text-align:left;position:relative}
+.lw-fo-karte[aria-pressed="true"]{background-color:var(--sand-aktiv);color:var(--auf-sand);box-shadow:var(--ring),var(--schatten-karte)}
+.lw-fo-karte:focus-visible{outline:2px solid var(--fokus);outline-offset:2px}
+.lw-fo-karte .lw-zaehlmarke{position:absolute;top:var(--a3);right:var(--a3)}
+.lw-fo-karte-name{font-size:var(--fs);padding:0 var(--a1)}
+/* Layout-Miniatur = Blatt (Klasse lw-hell im Code) */
+.lw-fo-mini{width:100%;height:auto;display:block;border-radius:var(--r1);box-shadow:inset 0 0 0 1px var(--linie-leise)}
+.lw-fo-blatt{stroke:var(--linie-leise);stroke-width:.5}
+.lw-fo-titel{fill:var(--flaeche-erhoeht);stroke:var(--text-3);stroke-width:.8}
+.lw-fo-inhalt{fill:none;stroke:var(--text-3);stroke-width:.8;stroke-dasharray:3 2}
+.lw-fo-strich{fill:var(--linie)}

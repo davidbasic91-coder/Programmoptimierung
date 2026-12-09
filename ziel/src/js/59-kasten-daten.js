@@ -1,0 +1,58 @@
+/* 59-kasten-daten: Tabelle der Kasten-Arten (Daten, kein Code). Spezifikation: docs/KASTEN-SPEZ.md.
+   Vorbild: Basic Skills Studio, web/zeichnen/bausteine/<studio>.js und web/ui/objekte.js (ANFANG). Übersicht: docs/kasten-arten.md.
+   Je Art: id, name, beschriftung (Standard), beschriftungHerkunft ('studio' = wörtlich aus dem Studio, 'vorschlag' = im Studio ohne
+   feste Beschriftung, hier vorgeschlagen), symbol (Name aus dem Sprite in geruest.html, ui.sym), farbe (Gruppe aus 00-werte.css),
+   teile { text, liste, loesung }, start { text, eintraege }, studio (Name im Studio). */
+window.LW = window.LW || {};
+LW.kastenDaten = {
+  arten: [
+    { id: 'merken', name: 'Merken', beschriftung: 'Merken', beschriftungHerkunft: 'studio', symbol: 'marke', farbe: 'hinweis',
+      teile: { text: true, liste: null, loesung: false }, start: { text: '', eintraege: [] }, studio: 'merken' },
+    { id: 'kq', name: 'Kernfrage', beschriftung: 'Kernfrage', beschriftungHerkunft: 'studio', symbol: 'hilfe', farbe: 'akzent',
+      teile: { text: true, liste: null, loesung: true }, start: { text: '', eintraege: [] }, studio: 'kq' },
+    { id: 'goto', name: 'Hinweis weiter', beschriftung: 'Weiter', beschriftungHerkunft: 'vorschlag', symbol: 'chevron-rechts', farbe: 'auswahl',
+      teile: { text: true, liste: null, loesung: false }, start: { text: '', eintraege: [] }, studio: 'goto' },
+    { id: 'keyline', name: 'Kernsatz', beschriftung: 'Kernsatz', beschriftungHerkunft: 'vorschlag', symbol: 'marker', farbe: 'akzent',
+      teile: { text: true, liste: null, loesung: false }, start: { text: '', eintraege: [] }, studio: 'keyline' },
+    { id: 'src', name: 'Quelle', beschriftung: 'Quelle', beschriftungHerkunft: 'vorschlag', symbol: 'kopie', farbe: 'ok',
+      teile: { text: true, liste: null, loesung: false }, start: { text: '', eintraege: [] }, studio: 'src' },
+    { id: 'kopf', name: 'Kopfzeile', beschriftung: 'Kopfzeile', beschriftungHerkunft: 'vorschlag', symbol: 'seite', farbe: 'ok',
+      teile: { text: true, liste: null, loesung: false }, start: { text: '', eintraege: [] }, studio: 'kopf' },
+    { id: 'notes', name: 'Notizen', beschriftung: 'Notizen', beschriftungHerkunft: 'vorschlag', symbol: 'editor', farbe: 'ok',
+      teile: { text: true, liste: null, loesung: true }, start: { text: '', eintraege: [] }, studio: 'notes' },
+    { id: 'agenda', name: 'Agenda', beschriftung: 'Agenda', beschriftungHerkunft: 'vorschlag', symbol: 'uhr', farbe: 'auswahl',
+      teile: { text: true, liste: 'agenda', loesung: false }, start: { text: '', eintraege: [{ titel: '', text: '' }] }, studio: 'agenda' },
+    { id: 'scale', name: 'Skala', beschriftung: 'Skala', beschriftungHerkunft: 'vorschlag', symbol: 'zaehler', farbe: 'fokus',
+      teile: { text: true, liste: 'skala', loesung: false }, start: { text: '', eintraege: [{ titel: '', text: '' }] }, studio: 'scale' },
+    { id: 'steps', name: 'Schritte', beschriftung: 'Schritte', beschriftungHerkunft: 'vorschlag', symbol: 'liste-nummer', farbe: 'akzent',
+      teile: { text: true, liste: 'schritte', loesung: true }, start: { text: '', eintraege: [{ titel: '', text: '' }] }, studio: 'steps' },
+    { id: 'tiles', name: 'Kacheln', beschriftung: 'Kacheln', beschriftungHerkunft: 'vorschlag', symbol: 'bibliothek', farbe: 'fokus',
+      teile: { text: true, liste: 'kacheln', loesung: false }, start: { text: '', eintraege: [{ titel: '', text: '' }] }, studio: 'tiles' },
+    { id: 'kette', name: 'Kette', beschriftung: 'Kette', beschriftungHerkunft: 'vorschlag', symbol: 'pfeil-rechts', farbe: 'auswahl',
+      teile: { text: true, liste: 'kette', loesung: false }, start: { text: '', eintraege: [{ titel: '', text: '' }] }, studio: 'kette' },
+    { id: 'list', name: 'Liste', beschriftung: 'Liste', beschriftungHerkunft: 'vorschlag', symbol: 'liste-punkt', farbe: 'ok',
+      teile: { text: true, liste: 'punkte', loesung: true }, start: { text: '', eintraege: [{ titel: '', text: '' }] }, studio: 'list' },
+    { id: 'refl', name: 'Reflexion', beschriftung: 'Reflexion', beschriftungHerkunft: 'vorschlag', symbol: 'pinsel', farbe: 'hinweis',
+      teile: { text: true, liste: 'eingabe', loesung: true }, start: { text: '', eintraege: [{ titel: '', text: '' }] }, studio: 'refl' },
+    { id: 'end', name: 'Fertig, wenn', beschriftung: 'Fertig, wenn', beschriftungHerkunft: 'vorschlag', symbol: 'haken', farbe: 'ok',
+      teile: { text: false, liste: 'ankreuz', loesung: false }, start: { text: '', eintraege: [{ titel: '', text: '' }] }, studio: 'end' },
+    { id: 'meta', name: 'Auftragskopf', beschriftung: 'Auftrag', beschriftungHerkunft: 'vorschlag', symbol: 'uhr', farbe: 'auswahl',
+      teile: { text: false, liste: 'felder', loesung: false }, start: { text: '', eintraege: [{ titel: 'Zeit', text: '' }, { titel: 'Sozialform', text: '' }, { titel: 'Hilfsmittel', text: '' }, { titel: 'Phase', text: '' }, { titel: 'Lernziel', text: '' }, { titel: 'Nutzt', text: '' }] }, studio: 'meta', sonder: 'zeitkopf' },
+    { id: 'band', name: 'Band', beschriftung: 'Auftrag', beschriftungHerkunft: 'vorschlag', symbol: 'pinsel', farbe: 'akzent',
+      teile: { text: false, liste: 'felder', loesung: false }, start: { text: '', eintraege: [{ titel: 'Titel', text: '' }, { titel: 'Seite', text: '' }] }, studio: 'band', sonder: 'band' },
+    { id: 'lzbar', name: 'Lernzielleiste', beschriftung: 'Lernziel', beschriftungHerkunft: 'vorschlag', symbol: 'ziel', farbe: 'fokus',
+      teile: { text: false, liste: 'felder', loesung: false }, start: { text: '', eintraege: [{ titel: 'Nummer', text: '' }, { titel: 'K-Stufe', text: '' }, { titel: 'Text', text: '' }] }, studio: 'lzbar', sonder: 'lzbar' },
+    { id: 'thfoot', name: 'Weiter-Leiste', beschriftung: 'Weiter', beschriftungHerkunft: 'vorschlag', symbol: 'pfeil-rechts', farbe: 'auswahl',
+      teile: { text: false, liste: 'felder', loesung: false }, start: { text: '', eintraege: [{ titel: 'Mehr dazu', text: '' }, { titel: 'Weiter', text: '' }] }, studio: 'thfoot', sonder: 'weiterleiste' },
+    { id: 'schneller', name: 'Schneller fertig', beschriftung: 'Schneller fertig?', beschriftungHerkunft: 'studio', symbol: 'funken', farbe: 'fokus',
+      teile: { text: true, liste: null, loesung: true }, start: { text: '', eintraege: [] }, studio: 'end (schneller)' },
+    { id: 'hilfe', name: 'Hilfe', beschriftung: 'Hilfe:', beschriftungHerkunft: 'studio', symbol: 'hilfe', farbe: 'hinweis',
+      teile: { text: true, liste: null, loesung: false }, start: { text: '', eintraege: [] }, studio: 'end (hilfe)' },
+    { id: 'teil', name: 'Teil', beschriftung: 'Teil', beschriftungHerkunft: 'vorschlag', symbol: 'gliederung', farbe: 'akzent',
+      teile: { text: true, liste: 'felder', loesung: false }, start: { text: '', eintraege: [{ titel: 'Minuten', text: '' }, { titel: 'Lernziele', text: '' }, { titel: 'Lerncheck', text: '' }, { titel: 'Fall', text: '' }] }, studio: 'zone/band' },
+    { id: 'ankerfall', name: 'Ankerfall', beschriftung: 'Ankerfall', beschriftungHerkunft: 'vorschlag', symbol: 'pin', farbe: 'auswahl',
+      teile: { text: true, liste: 'punkte', loesung: false }, start: { text: '', eintraege: [{ titel: '', text: '' }] }, studio: 'ankerfall (inhalt.json)' },
+    { id: 'ticktable', name: 'Ankreuztabelle', beschriftung: 'Ankreuztabelle', beschriftungHerkunft: 'vorschlag', symbol: 'funktionen', farbe: 'hinweis',
+      teile: { text: true, liste: 'ankreuz', loesung: true }, start: { text: '', eintraege: [{ titel: '', text: '' }] }, studio: 'ticktable' }
+  ]
+};

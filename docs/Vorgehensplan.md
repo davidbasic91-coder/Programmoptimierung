@@ -4,20 +4,28 @@ Grundlage: `Claude-Code-Programm-optimieren.md` in diesem Ordner.
 Diese Version arbeitet die Reviews von Orchestrator C (`docs/review-vorgehensplan-opus-c.md`, PR #1) und Orchestrator B (`docs/review-vorgehensplan-b.md`, Branch `gemini/review-vorgehensplan`) ein.
 Kennzeichnung: **[Bericht]** steht im Bericht. **[Doku]** habe ich am 9.12.2026 auf code.claude.com/docs geprüft. **[Annahme]** ist ergänzt, weil es nirgends belegt ist.
 
-## 0. Zielprogramm (offen, vom Nutzer auszufüllen)
+## 0. Zielprogramm (ausgefüllt am 9.12.2026 mit dem Nutzer)
 
-Ohne diese Angaben startet Etappe 0 nicht (Blocker B1 beider Reviews).
+Blocker B1 beider Reviews ist damit beantwortet. Offen bleibt nur die Baseline (siehe unten).
 
 | Angabe | Wert |
 |---|---|
-| Repo-URL des Lernwerkzeugs | _offen_ |
-| Zugang (Lesen und Schreiben) für A, B, C | _offen_ |
-| Sprache, Grösse, Laufzeitumgebung (lokal, Server, Datenbank, Secrets) | _offen_ |
-| Was «optimieren» heisst (Geschwindigkeit, Stabilität, Wartbarkeit, Bedienung, Inhalt) | _offen_ |
-| Läuft es produktiv irgendwo? | _offen_ |
+| Zielprogramm | **Lernwerkzeug (Überarbeitung)**: eine HTML-Seite, die als App installiert ist. Quelle ist das Claude-Artefakt «Lernwerkzeug (Überarbeitung) (Copy)» mit 351 Dateien |
+| Repo | **Dieses Repo, Ordner `ziel/`.** Es enthält einen Auszug aus dem privaten Repo `lernwerkzeug` (580 Commits, 30 GB Ordner). Das alte Repo bleibt unberührt. Entscheidung des Nutzers |
+| Was in `ziel/` liegt | Quelltext `src/` (ca. 100 000 Zeilen JS, 4 200 Zeilen CSS), `bauen.py`, `pruefen.sh`, Soll-Zustand in `soll/`, bisheriger Stand in `referenz/`, Arbeitsregeln in `CLAUDE.md`. Details in `ziel/README.md` |
+| Was bewusst fehlt | Material, Bilder, Schriften, Sicherungen, Bauergebnis, Git-Historie, `original/` (Bibliotheken) |
+| Zugang | A, B, C lesen und schreiben in diesem Repo. Auf das alte Repo hat nur A lesenden Zugriff, auf dem Mac des Nutzers (Ordner `~/Desktop/Basic Skills Studio Umzug/Lernwerkzeug-Ueberarbeitung`) |
+| Sprache, Grösse | JavaScript, CSS, Python zum Zusammenbauen. Fertige Seite ca. 11 MB |
+| Läuft wo | Lokal beim Nutzer als installierte App. Nicht produktiv im Internet für andere |
+| Was «optimieren» heisst | Schneller, weniger Fehler, übersichtlicher, vereinheitlichen, Bedienstruktur, UX und UI, Aufbau, einfacher zu bedienen, Gesamtcheck, Konsistenz, fehlende, problematische oder fehlerhafte Funktionen. Dazu **weitere Punkte, die der Nutzer nicht abschliessend aufzählen kann**: Die Orchestratoren denken selbst mit und leiten sie aus dem Soll-Zustand in `ziel/soll/` ab |
+| Öffentlichkeit | Nach Angabe des Nutzers darf alles öffentlich sein |
 
-**Wo was liegt [Annahme, aus Review C]:** Code-Änderungen und `CLAUDE.md` gehören ins Ziel-Repo. Befund- und Übergabedateien liegen in diesem Repo (`Programmoptimierung`).
-**Entscheidung des Nutzers:** Befunde bleiben in diesem öffentlichen Repo (Review C, Punkt B3, wurde bewusst nicht übernommen). Das ist nur vertretbar, wenn das Lernwerkzeug nicht produktiv läuft. Läuft es produktiv, vorher entscheiden, ob die Befunde in ein privates Repo wandern.
+**Gesamtcheck, nicht nur das Nötige:** Der Nutzer befürchtet, dass die Prüfer den Überblick verlieren und nur Teile prüfen. Deshalb deckt jeder Prüfer in Etappe 2 seine Dimension über den **ganzen** Code ab (Fehler, Sicherheit, Aufbau, Konsistenz, Bedienung, Geschwindigkeit, fehlende Funktionen). Die Gegenprüfung sortiert Scheinfunde aus. Das steht auch in `ziel/CLAUDE.md`.
+
+**Wo was liegt:** Code-Änderungen kommen nach `ziel/`. Befund- und Übergabedateien liegen unter `docs/`.
+**Entscheidung des Nutzers:** Befunde bleiben in diesem öffentlichen Repo (Review C, Punkt B3, wurde bewusst nicht übernommen). Das ist vertretbar, weil das Lernwerkzeug nicht produktiv im Internet läuft. Ändert sich das, vorher neu entscheiden.
+
+**Offen für Etappe 1 (Baseline):** `bauen.py` und `pruefen.sh` laufen in `ziel/` nicht ohne Weiteres, weil `original/lib`, `original/schriften` und `werkzeuge/q01/` fehlen. A klärt in Etappe 1, ob die Baseline mit dem installierten Programm oder mit dem alten Ordner auf dem Mac des Nutzers erhoben wird.
 
 ## 1. Grundlagen
 
@@ -226,7 +234,7 @@ Jede Übergabe wird als **GitHub-Issue** angelegt («Ü3a: Funde Bugs/Architektu
 
 ## 8. Noch offen
 
-- **Abschnitt 0:** Zielprogramm, Zugang, Umgebung und Ziel von «optimieren». Ohne diese Angaben startet nichts.
+- **Abschnitt 0:** ausgefüllt. Offen bleibt nur, wie die Baseline erhoben wird (Etappe 1).
 - **Skill-Befehle in Subagenten:** Ob `/code-review` o. Ä. in einem Subagenten läuft, ist nicht geprüft. Der Plan umgeht die Frage, indem der Orchestrator die Befehle aufruft.
 - **Gemini-Mittel:** Was Antigravity genau an lesenden Subagenten und Rechten bietet, hat B selbst anzugeben und im PR zu bestätigen.
 - **Produktivbetrieb:** Läuft das Lernwerkzeug produktiv, ist die Entscheidung zu den öffentlichen Befunden neu zu treffen.

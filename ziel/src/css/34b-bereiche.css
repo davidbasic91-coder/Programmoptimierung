@@ -1,0 +1,38 @@
+/* == 34b-bereiche.css: O-07 Border-Symbolstreifen rechts und gestapelte Bereiche. Nur Tokens aus 00-werte.css. == */
+
+/* Zugeklappter Zustand (#lw-zone-rechts.lw-an): die alte Lasche bleibt unsichtbar im DOM,
+   der senkrechte Symbolstreifen daneben (#lw-border-rechts) übernimmt. */
+#lw-zone-rechts.lw-zone--border{width:0;overflow:hidden;pointer-events:none}
+#lw-border-rechts{position:fixed;right:6px;top:62px;z-index:21;display:none;flex-direction:column;align-items:center;gap:3px;padding:6px 4px;border-radius:var(--r-karte);user-select:none;-webkit-user-select:none}
+#lw-zone-rechts.lw-an+#lw-border-rechts{display:flex;animation:lw-sanft var(--t-mittel,320ms) var(--gleit) both}
+body[data-modus="lernende"] #lw-border-rechts,body:not([data-ansicht="editor"]) #lw-border-rechts{display:none!important}
+
+.lw-border-knopf{position:relative;display:grid;place-items:center;width:28px;height:28px;min-width:0;min-height:0;padding:0;border:0;border-radius:50%;background:transparent;color:var(--text);cursor:pointer}
+.lw-border-knopf .lw-sym{width:16px;height:16px}
+.lw-border-knopf:hover{background-color:var(--flaeche-erhoeht)}
+.lw-border-knopf.ist-aktiv{background-color:var(--sand-aktiv);color:var(--auf-sand);box-shadow:var(--ring),var(--schatten-knopf)}
+.lw-border-knopf:focus-visible{outline:2px solid var(--fokus);outline-offset:2px}
+.lw-border-zaehler{position:absolute;top:-2px;right:-2px;min-width:15px;height:15px;padding:0 3px;border-radius:var(--r-pille);background:var(--bordeaux);color:var(--auf-bordeaux);font-size:var(--fs-mini,12px);line-height:15px;font-weight:700;text-align:center;box-shadow:0 0 0 1px rgba(var(--sand),.7)}
+
+/* Gestapelter zweiter Bereich unten im rechten Panel */
+#lw-panel.lw-panel--gestapelt>#lw-panel-inhalt{min-height:80px}
+.lw-bereiche-teiler{position:relative;flex:none;height:10px;margin:0 8px;cursor:row-resize;touch-action:none;display:flex;align-items:center;justify-content:center}
+.lw-bereiche-teiler[hidden]{display:none}
+.lw-bereiche-teiler::after{content:"";width:44px;height:3px;border-radius:3px;background:var(--linie);transition:width var(--t-schnell,180ms) var(--gleit),background-color var(--t-schnell,180ms) var(--gleit)}
+.lw-bereiche-teiler:hover::after,.lw-bereiche-teiler:focus-visible::after{width:72px;background:var(--sand-farbe)}
+.lw-bereiche-teiler:focus-visible{outline:2px solid var(--fokus);outline-offset:1px;border-radius:var(--r1)}
+
+.lw-bereiche-unten{display:flex;flex-direction:column;min-height:80px;overflow:hidden}
+.lw-bereiche-unten[hidden]{display:none}
+.lw-bereiche-unten-kopf{flex:none;display:flex;align-items:center;justify-content:space-between;gap:6px;padding:4px 8px 2px;border-top:1px solid var(--linie-leise)}
+.lw-bereiche-unten-titel{display:flex;align-items:center;gap:6px;min-width:0;font-size:12.5px;line-height:18px;font-weight:700;color:var(--text)}
+.lw-bereiche-unten-titel>.lw-sym{flex:none;width:14px;height:14px}
+.lw-bereiche-unten-titel>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lw-bereiche-unten-inhalt{flex:1;min-height:0}
+
+/* Reitermarke für gestapelten Bereich + kompakter Zähler auf schmaler Leiste */
+#lw-panel-reiter>button[role="tab"]{position:relative}
+#lw-panel-reiter>button[role="tab"].ist-gestapelt::before{content:"";position:absolute;left:50%;bottom:2px;width:10px;height:2px;border-radius:2px;background:var(--sand-farbe);transform:translateX(-50%)}
+#lw-panel-reiter>button[role="tab"] .lw-panel-zaehler{position:absolute;top:0;right:0;min-width:15px;height:15px;padding:0 3px;font-size:var(--fs-mini,12px);line-height:15px;text-align:center}
+
+@media print{#lw-border-rechts{display:none!important}}

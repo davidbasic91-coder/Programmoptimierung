@@ -1,0 +1,45 @@
+/* == 99b-kontrast.css == */
+/* 99b-kontrast: Kontrastmodus (C2). Besitzer: Paket «rahmen». Gehört ans Ende aller CSS-Dateien.
+   1. forced-colors (z. B. Windows-Kontrastdesign): Das System ersetzt Farben, entfernt Schatten und Hintergrundbilder.
+      Aktive und gewählte Zustände stehen sonst nur als Fläche oder Schatten da und gingen verloren. Darum hier mit Systemfarben.
+   2. prefers-contrast: more: Ränder, Nebentext und Glas kräftiger, aktive Zustände zusätzlich mit Rand. Nur Tokens aus 00-werte.css. */
+
+@media (forced-colors:active){
+  /* die gleitende Sandfläche zeigt nichts mehr: der aktive Eintrag trägt die Markierung selbst */
+  .lw-gleiter{display:none!important}
+  :is(button,[role="option"],[role="tab"],[role="menuitemcheckbox"],[role="menuitemradio"]):is([aria-pressed="true"],[aria-selected="true"],[aria-checked="true"],[aria-current="page"],[aria-current="true"]),
+  .lw-gleitet>.lw-angekommen{forced-color-adjust:none;background-color:Highlight!important;color:HighlightText!important;border-color:Highlight}
+  :is(button,[role="option"],[role="tab"]):is([aria-pressed="true"],[aria-selected="true"],[aria-current="page"],[aria-current="true"]) .lw-sym{stroke:HighlightText}
+  /* gesperrt */
+  [aria-disabled="true"],:disabled{color:GrayText}
+  /* Fokus: immer ein deutlicher Rahmen, auch wo sonst ein Schatten den Fokus zeigt */
+  :focus-visible{outline:2px solid CanvasText!important;outline-offset:2px}
+  /* Ränder: Platten, Knöpfe mit Rand, Felder */
+  .lw-glas,.lw-sb.lw-frei,.lw-dialog,.lw-menu,.lw-toast{border:1px solid CanvasText}
+  #lw-schiene button,.lw-knopf,.lw-symbolknopf,.lw-sb-knopf,#lw-kopf-suche{border-color:ButtonText}
+  .lw-eingabe,.lw-auswahl,input,select,textarea{border:1px solid FieldText}
+  /* Griffe, Laschen, Trennstriche sind sonst Hintergrundflächen und würden unsichtbar */
+  .lw-sb>.lw-griff::after,.lw-lasche::before,.lw-strich{forced-color-adjust:none;background:CanvasText}
+  /* Namensschild */
+  [data-tipp]::after{forced-color-adjust:none;background:Canvas;color:CanvasText;border:1px solid CanvasText}
+}
+
+@media (prefers-contrast:more){
+  :root{
+    --linie:rgba(var(--sand),.85);
+    --feld-linie:var(--sand-farbe);
+    --text-3:var(--text);
+    --deck-aussen:.92; --deck-innen:.92; --deck-tisch:.9; --deck-vorn-innen:.96; --deck-vorn-aussen:.96; --deck-fenster:.97;
+  }
+  /* aktive und gewählte Zustände: zusätzlich ein Bordeaux-Rand innen, nicht nur die Sandfläche */
+  .lw-gleiter{box-shadow:inset 0 0 0 2px var(--bordeaux)}
+  #lw-schiene button[aria-current="page"],
+  :is(.lw-knopf,.lw-symbolknopf,.lw-band-knopf,.lw-sb-knopf)[aria-pressed="true"],
+  .lw-bf-eintrag[aria-selected="true"],
+  .lw-sl-eintrag[aria-current="true"]{box-shadow:inset 0 0 0 2px var(--bordeaux)}
+  /* Fokus kräftiger */
+  :focus-visible{outline-width:3px}
+  /* Ränder, die sonst fast unsichtbar sind */
+  .lw-glas{border-color:var(--linie)}
+  .lw-sb>.lw-griff::after{background:var(--sand-farbe)}
+}

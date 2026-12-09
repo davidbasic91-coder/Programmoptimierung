@@ -1,0 +1,13 @@
+/* == 34e-verlauf.css: NK-03 Bereich «Verlauf». Nur Tokens aus 00-werte.css. == */
+.lw-verlauf-kopf{display:flex;align-items:center;padding:0 2px 4px;font-size:var(--fs-mini,12px);line-height:16px}
+.lw-verlauf-liste{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:3px;min-width:0}
+.lw-verlauf-zeile{display:flex;border-radius:var(--r1);background:var(--kachel);color:var(--text);transition:background-color var(--t-schnell,180ms) var(--gleit)}
+.lw-verlauf-zeile:hover{background:var(--flaeche-erhoeht)}
+.lw-verlauf-zeile.ist-vor{opacity:var(--aus,.5)}
+.lw-verlauf-zeile.ist-aktiv,.lw-verlauf-zeile.ist-aktiv:hover{background:var(--sand-aktiv);color:var(--auf-sand);box-shadow:var(--ring)}
+.lw-verlauf-wahl{flex:1 1 auto;min-width:0;display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:28px;padding:2px 8px;border:0;border-radius:var(--r1);background:transparent;color:inherit;font:inherit;font-size:var(--fs-mini,12px);line-height:16px;text-align:left;cursor:pointer}
+.lw-verlauf-wahl:focus-visible{outline:2px solid var(--fokus);outline-offset:1px}
+.lw-verlauf-zeile.ist-aktiv .lw-verlauf-wahl:focus-visible{outline-color:var(--fokus-auf-sand,var(--fokus))}
+.lw-verlauf-name{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500}
+.lw-verlauf-zeile.ist-aktiv .lw-verlauf-name{font-weight:700}
+.lw-verlauf-zeit{flex:none;opacity:.75}

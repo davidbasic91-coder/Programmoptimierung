@@ -1,0 +1,14 @@
+/* == 13c-rahmenstil.css: Dialog «Rahmen gestalten» und Panelblock. Runde 6. Braun-Glas, Werte aus 00-werte.css == */
+.lw-rs-dialog{display:flex;flex-direction:column;gap:var(--a4);max-height:70vh;overflow:auto;padding-right:var(--a2)}
+.lw-rs-dialog [hidden],.lw-rs-panel [hidden]{display:none !important}
+.lw-rs-dialog>p{margin:0}
+.lw-rs-gruppe{display:flex;flex-direction:column;gap:var(--a2);padding-top:var(--a3);border-top:1px solid var(--linie)}
+.lw-rs-gruppe>h3{margin:0;font-size:var(--fs);line-height:var(--lh);font-weight:var(--fett-titel)}
+.lw-rs-vier{display:grid;grid-template-columns:1fr 1fr;gap:var(--a2)}
+.lw-rs-eigen{width:28px;height:28px;padding:0;border:0;border-radius:50%;background:none;cursor:pointer;box-shadow:inset 0 0 0 1px var(--linie)}
+.lw-rs-eigen::-webkit-color-swatch-wrapper{padding:0}
+.lw-rs-eigen::-webkit-color-swatch{border:0;border-radius:50%}
+.lw-rs-eigen:focus-visible{outline:2px solid var(--fokus);outline-offset:3px}
+.lw-rs-schieber{width:100%;accent-color:var(--sand-farbe)}
+.lw-rs-schieber:disabled{opacity:.4}
+.lw-rs-panel{display:flex;flex-direction:column;gap:var(--a2)}

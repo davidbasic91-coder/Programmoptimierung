@@ -1,0 +1,21 @@
+/* == 13b-fuehrungslinien.css == */
+/* Intelligente Führungslinien (13b-fuehrungslinien.js): Beigabe auf der Seite, Masse in mm, Linienstärke und Schrift zoomfest über --gz */
+.lw-seite>.lw-fuehrung{position:absolute;left:0;top:0;width:0;height:0;overflow:visible;z-index:41;pointer-events:none;user-select:none;-webkit-user-select:none}
+.lw-seite>.lw-fuehrung *{box-sizing:content-box;margin:0;padding:0;pointer-events:none}
+.lw-seite>.lw-fuehrung .fl-mass{position:absolute}
+.lw-seite>.lw-fuehrung .fl-waagrecht{height:0;border-top:calc(1px * var(--gz,1)) solid #ff00ff;margin-top:calc(-.5px * var(--gz,1))}
+.lw-seite>.lw-fuehrung .fl-senkrecht{width:0;border-left:calc(1px * var(--gz,1)) solid #ff00ff;margin-left:calc(-.5px * var(--gz,1))}
+.lw-seite>.lw-fuehrung .fl-distance.fl-waagrecht{border-top-style:dashed}
+.lw-seite>.lw-fuehrung .fl-distance.fl-senkrecht{border-left-style:dashed}
+.lw-seite>.lw-fuehrung .fl-mass::before,.lw-seite>.lw-fuehrung .fl-mass::after{content:'';position:absolute;width:0;height:0;border:calc(3px * var(--gz,1)) solid transparent}
+.lw-seite>.lw-fuehrung .fl-waagrecht::before{left:0;top:calc(-3.5px * var(--gz,1));border-left-width:0;border-right:calc(5px * var(--gz,1)) solid #ff00ff}
+.lw-seite>.lw-fuehrung .fl-waagrecht::after{right:0;top:calc(-3.5px * var(--gz,1));border-right-width:0;border-left:calc(5px * var(--gz,1)) solid #ff00ff}
+.lw-seite>.lw-fuehrung .fl-senkrecht::before{top:0;left:calc(-3.5px * var(--gz,1));border-top-width:0;border-bottom:calc(5px * var(--gz,1)) solid #ff00ff}
+.lw-seite>.lw-fuehrung .fl-senkrecht::after{bottom:0;left:calc(-3.5px * var(--gz,1));border-bottom-width:0;border-top:calc(5px * var(--gz,1)) solid #ff00ff}
+.lw-seite>.lw-fuehrung .fl-schild{position:absolute;zoom:var(--gz,1);padding:1px 4px;border:1px solid #ff00ff;border-radius:3px;background:#ff00ff;color:#fff;font:normal var(--fs-mini,12px)/14px var(--schrift,sans-serif);letter-spacing:0;text-transform:none;white-space:nowrap}
+.lw-seite>.lw-fuehrung .fl-waagrecht>.fl-schild{left:50%;bottom:calc(4px * var(--gz,1));transform:translateX(-50%)}
+.lw-seite>.lw-fuehrung .fl-senkrecht>.fl-schild{top:50%;left:calc(5px * var(--gz,1));transform:translateY(-50%)}
+.lw-seite>.lw-fuehrung .fl-distance>.fl-schild{background:#fff;color:#a000a0}
+.lw-seite>.lw-fuehrung .fl-distance.fl-waagrecht>.fl-schild{top:calc(4px * var(--gz,1));bottom:auto}
+.lw-seite>.lw-fuehrung .fl-distance.fl-senkrecht>.fl-schild{left:auto;right:calc(5px * var(--gz,1))}
+@media print{.lw-fuehrung{display:none !important}}

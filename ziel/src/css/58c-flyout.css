@@ -1,0 +1,18 @@
+/* == 58c-flyout.css: O-06 Flyout-Untermenü der Werkzeugleiste und gestrichelte Zeichenvorschau. Nur Tokens aus 00-werte.css. == */
+
+.lw-wl-flyout{position:fixed;z-index:var(--z-menue,70);min-width:196px;max-width:260px;padding:6px;border-radius:var(--r-karte);display:flex;flex-direction:column;gap:2px;user-select:none;-webkit-user-select:none}
+.lw-wl-flyout-eintrag{display:flex;align-items:center;gap:8px;width:100%;min-height:30px;padding:5px 10px;border:0;border-radius:var(--r-pille);background:transparent;color:var(--text);font:inherit;font-size:var(--fs);line-height:var(--lh);text-align:left;cursor:pointer}
+.lw-wl-flyout-eintrag:hover{background-color:var(--flaeche-erhoeht)}
+.lw-wl-flyout-eintrag.ist-aktiv,.lw-wl-flyout-eintrag.ist-aktiv:hover{background-color:var(--sand-aktiv);color:var(--auf-sand);box-shadow:var(--ring)}
+.lw-wl-flyout-eintrag[aria-disabled="true"]{opacity:var(--aus,.5);cursor:default}
+.lw-wl-flyout-eintrag[aria-disabled="true"]:hover{background-color:transparent}
+.lw-wl-flyout-eintrag:focus-visible{outline:2px solid var(--fokus);outline-offset:1px}
+.lw-wl-flyout-eintrag>.lw-sym{flex:none;width:16px;height:16px}
+.lw-wl-flyout-name{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lw-wl-flyout-taste{flex:none;min-width:20px;padding:1px 5px;border-radius:var(--r1);background:var(--kachel);color:inherit;font:600 var(--fs-mini,12px)/15px var(--schrift);text-align:center}
+.lw-wl-flyout-eintrag.ist-aktiv .lw-wl-flyout-taste{background:rgba(var(--aussen),.16)}
+.lw-wl-flyout-trenner{margin:4px 6px;border:0;height:1px;background:var(--trennstrich-quer)}
+
+/* Gestrichelte Vorschau beim Aufziehen von Textrahmen und Formen */
+.lw-wl-vorschau{position:absolute;z-index:25;box-sizing:border-box;border:1.5px dashed var(--akzent);background:var(--auswahl);pointer-events:none}
+.lw-wl-vorschau-mass{position:absolute;left:50%;bottom:calc(100% + 5px);transform:translateX(-50%);padding:2px 7px;border-radius:var(--r-pille);background:var(--sand-aktiv);color:var(--auf-sand);font:600 var(--fs-mini,12px)/15px var(--schrift);white-space:nowrap;box-shadow:var(--ring),var(--schatten-knopf)}

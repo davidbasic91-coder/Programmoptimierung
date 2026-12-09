@@ -1,0 +1,28 @@
+/* == 79b-lineal-marken.css: Ziehbare Einzugsmarken im Lineal (O-05a/b). ==
+   Hinweis: #lw-lineal hat pointer-events:none (74-schreibhilfen.css:17), daher pointer-events:auto auf den Marken.
+   Farben nur ueber Tokens aus 00-werte.css. */
+
+.lw-lineal-einzug{position:absolute;transform:translateX(-50%);pointer-events:auto;width:14px;height:10px;padding:0;border:0;background:transparent;cursor:ew-resize;z-index:2}
+.lw-lineal-einzug::before{content:"";display:block;margin:0 auto;transition:transform var(--t-schnell) var(--weich)}
+.lw-lineal-einzug:hover::before,.lw-lineal-einzug:focus-visible::before{transform:scale(1.15)}
+.lw-lineal-einzug:focus-visible{outline:2px solid var(--fokus);outline-offset:1px;border-radius:3px}
+
+/* ▽ Erstzeileneinzug (Dreieck nach unten, oben auf der Skala) */
+.lw-lineal-einzug--erste{top:0;height:10px}
+.lw-lineal-einzug--erste::before{width:0;height:0;border-left:6px solid transparent;border-right:6px solid transparent;border-top:8px solid var(--sand-farbe)}
+
+/* △ Haengender Einzug (Dreieck nach oben, Mitte/unten auf der Skala) */
+.lw-lineal-einzug--haengend{top:10px;height:9px}
+.lw-lineal-einzug--haengend::before{width:0;height:0;border-left:6px solid transparent;border-right:6px solid transparent;border-bottom:8px solid var(--sand-farbe)}
+
+/* □ Linker Einzug (Kaestchen direkt unter dem haengenden Dreieck, zieht beide zusammen) */
+.lw-lineal-einzug--links{top:18px;height:8px}
+.lw-lineal-einzug--links::before{width:10px;height:6px;border-radius:2px;background-color:var(--sand-farbe);box-shadow:0 0 0 1px var(--bordeaux)}
+
+/* △ Rechter Einzug (Dreieck nach oben am rechten Textrand) */
+.lw-lineal-einzug--rechts{top:10px;height:12px}
+.lw-lineal-einzug--rechts::before{width:0;height:0;border-left:6px solid transparent;border-right:6px solid transparent;border-bottom:8px solid var(--sand-farbe)}
+
+/* Senkrechte Hilfslinie und Live-Tipp waehrend des Ziehens */
+.lw-lineal-hilfslinie{position:fixed;width:1px;z-index:var(--z-schwebe);pointer-events:none;border-left:1px dashed var(--auswahl-strich)}
+.lw-lineal-ziehtipp{position:fixed;z-index:var(--z-menue);pointer-events:none;padding:3px 9px;border-radius:var(--r-pille);background-color:var(--sand-aktiv);color:var(--auf-sand);box-shadow:var(--ring),var(--schatten-knopf);font-family:var(--schrift);font-size:var(--fs-mini);font-weight:600;white-space:nowrap}

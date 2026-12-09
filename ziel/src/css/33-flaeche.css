@@ -1,0 +1,48 @@
+/* == 33-flaeche.css == */
+/* 33-flaeche: Dokumentfläche, untere Leiste, Schwebeleiste. Besitzer: Paket Fläche
+   Lage und Glas der Platte .lw-ed-mitte und der Pille #lw-zoomleiste stehen in 10-rahmen.css und 05-glas.css. */
+
+/* ===== Arbeitsfläche und Seiten =====
+   Das Blatt liegt mittig. Die Luft um das Blatt (20 px seitlich, 14 px oben, 62 px unten für die untere Leiste) bleibt bei
+   jedem Zoom gleich gross: #lw-seiten trägt den CSS-Zoom, --gz ist sein Kehrwert (10-editor.js rechnet mit denselben Zahlen). */
+/* Der Platz für den Rollbalken ist auf beiden Seiten fest reserviert: Das Blatt bleibt genau in der Mitte (über der unteren Leiste),
+   und die Breite, nach der sich der Zoom richtet, ändert sich nicht, wenn der Rollbalken kommt oder geht. */
+#lw-arbeitsflaeche{scroll-behavior:smooth;scrollbar-gutter:stable both-edges;scrollbar-width:thin;scrollbar-color:rgba(var(--sand),.38) transparent}
+#lw-arbeitsflaeche:focus-visible{outline-offset:-4px}
+#lw-seiten{display:flex;flex-direction:column;align-items:center;align-items:safe center;gap:var(--a6);min-width:min-content;
+  padding:calc(14px * var(--gz,1)) calc(20px * var(--gz,1)) calc(62px * var(--gz,1))}
+@media (prefers-reduced-motion:reduce){#lw-arbeitsflaeche{scroll-behavior:auto}}
+html.lw-ruhig #lw-arbeitsflaeche{scroll-behavior:auto}
+
+/* ===== Untere Leiste: Seite x / y, Zoom, Einpassen, Stimmung (Inhalt: 19-zoomleiste.js) ===== */
+#lw-zoomleiste{font-size:var(--fs,13px);font-weight:500;color:var(--auf-sand);user-select:none;-webkit-user-select:none}
+#lw-zoom-seite{padding:0 9px;font-variant-numeric:tabular-nums}
+#lw-zoom-seite b{font-weight:700}
+#lw-zoomleiste .lw-zl-knopf{display:grid;place-items:center;flex:none;width:28px;height:28px;min-width:0;min-height:0;padding:0;border-radius:50%;color:var(--auf-sand);background-color:transparent;cursor:pointer}
+#lw-zoomleiste .lw-zl-wert{flex:none;min-width:46px;height:28px;min-height:0;padding:0 4px;border-radius:var(--r-pille);text-align:center;font:inherit;font-variant-numeric:tabular-nums;color:var(--auf-sand);background-color:transparent;cursor:pointer}
+#lw-zoomleiste .lw-zl-knopf:hover,#lw-zoomleiste .lw-zl-wert:hover{background-color:rgba(var(--aussen),.12)}
+#lw-zoomleiste .lw-zl-knopf:active,#lw-zoomleiste .lw-zl-wert:active{background-color:rgba(var(--aussen),.2);box-shadow:none}
+#lw-zoomleiste .lw-zl-knopf[aria-disabled="true"]{opacity:var(--aus,.5);cursor:default;background-color:transparent;transform:none}
+#lw-zoomleiste :focus-visible{outline:2px solid var(--fokus-auf-sand);outline-offset:2px}
+/* schmale Fläche: kompakter */
+@container (max-width:380px){
+  #lw-zoomleiste{font-size:var(--fs-mini,12px);gap:0}
+  #lw-zoom,#lw-zoom-extra{gap:0}
+  #lw-zoom-seite{padding:0 3px}
+  #lw-zoomleiste .lw-zl-knopf{width:25px}
+  #lw-zoomleiste .lw-strich{margin:5px 1px}
+  #lw-zoomleiste .lw-zl-wert{min-width:38px;padding:0}
+}
+
+/* ===== Schwebeleiste an der Auswahl (JS setzt left/top): Glas vorne, runde Knöpfe, aktiv Sand ===== */
+.lw-schwebe{position:absolute;z-index:40;display:inline-flex;align-items:center;gap:2px;padding:3px;border-radius:var(--r-pille);color:var(--text);
+  background-color:rgba(var(--innen),var(--deck-vorn-innen));border:1px solid var(--feld-rand);box-shadow:var(--tiefe-3);
+  -webkit-backdrop-filter:blur(28px) saturate(170%) brightness(.78);backdrop-filter:blur(28px) saturate(170%) brightness(.78)}
+.lw-schwebe button{display:inline-flex;align-items:center;justify-content:center;flex:none;width:32px;height:32px;min-width:0;padding:0;border-radius:50%;color:var(--text);background-color:transparent;box-shadow:none}
+.lw-schwebe button:hover{background-color:var(--auswahl);color:var(--text)}
+.lw-schwebe button:active{background-color:rgba(var(--sand),.26)}
+.lw-schwebe button[aria-pressed="true"]{background-color:var(--sand-aktiv);color:var(--auf-sand);box-shadow:var(--ring)}
+.lw-schwebe button[aria-disabled="true"]{color:var(--text);opacity:var(--aus,.5);cursor:not-allowed;background-color:transparent}
+.lw-schwebe-trenner{flex:none;width:1px;height:20px;margin:0 3px;background:var(--trennstrich)}
+@media (prefers-reduced-transparency:reduce){.lw-schwebe{background-color:rgb(var(--innen));-webkit-backdrop-filter:none;backdrop-filter:none}}
+html.lw-deckend .lw-schwebe{background-color:rgb(var(--innen));-webkit-backdrop-filter:none;backdrop-filter:none}

@@ -1,0 +1,22 @@
+/* == 34d-formatvorlagen.css: Formatvorlagen-Bereich rechts (aus O-04). Nur Tokens aus 00-werte.css. == */
+
+.lw-fv-aktuell{gap:6px}
+.lw-fv-vorschau{display:flex;flex-direction:column;gap:2px;padding:7px 9px;border-radius:var(--r2);background:var(--grund);border:1px solid var(--linie-leise);color:var(--text)}
+.lw-fv-vorschau-name{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:1.25}
+.lw-fv-vorschau-meta{font-size:var(--fs-mini,12px);line-height:15px;color:var(--text-2)}
+
+.lw-fv-aktionen{display:flex;flex-direction:column;gap:4px}
+.lw-fv-knopf{width:100%;height:auto;min-height:28px;padding:4px 10px;border-radius:var(--r-pille);font-size:var(--fs-mini,12px);justify-content:center;white-space:normal;text-align:center}
+
+.lw-fv-filter-zeile{display:flex;align-items:center}
+.lw-fv-filter{width:100%;min-height:28px;font-size:var(--fs-mini,12px)}
+
+.lw-fv-liste{display:flex;flex-direction:column;gap:4px;min-width:0}
+.lw-fv-eintrag{display:flex;align-items:baseline;justify-content:space-between;gap:6px;width:100%;min-height:30px;padding:6px 9px;border:1px solid var(--linie-leise);border-radius:var(--r2);background:var(--grund);color:var(--text);text-align:left;cursor:pointer;transition:transform var(--t-schnell,180ms) var(--gleit),box-shadow var(--t-schnell,180ms) var(--gleit),border-color var(--t-schnell,180ms) var(--gleit)}
+.lw-fv-eintrag:hover{border-color:var(--linie);box-shadow:var(--schatten-karte)}
+.lw-fv-eintrag:focus-visible{outline:2px solid var(--fokus);outline-offset:1px}
+.lw-fv-eintrag.ist-aktiv{border-color:var(--akzent);box-shadow:inset 3px 0 0 var(--akzent),var(--schatten-karte);background:var(--auswahl)}
+.lw-fv-eintrag[aria-disabled="true"]{opacity:var(--aus,.5);cursor:default}
+.lw-fv-eintrag[aria-disabled="true"]:hover{border-color:var(--linie-leise);box-shadow:none}
+.lw-fv-probe{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:1.25}
+.lw-fv-groesse{flex:none;font-size:var(--fs-mini,12px);line-height:15px;font-variant-numeric:tabular-nums;color:var(--text-2)}

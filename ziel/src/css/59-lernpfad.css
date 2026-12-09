@@ -1,0 +1,9 @@
+/* == 59-lernpfad.css == */
+/* == 59-lernpfad.css: Lernpfad-Dossier bearbeitbar (Paket C). Gerüst und Dossier-Gestaltung kommen aus 59-lp-zeichner.css und LW.lpZeichner.css == */
+/* Texte im Modus «Bearbeiten»: keine Hervorhebung des Browsers, die Gestaltung des Dossiers bleibt sichtbar */
+.lw-lp [data-lp-edit]{outline:none;cursor:text;caret-color:#2C100E}
+.lw-lp [data-lp-edit]:focus-within{outline:none}
+/* Seite des Lernpfad-Dossiers: Blatt ohne Schatten des Werkzeugs doppelt */
+.lw-seite.lw-lp{overflow:hidden}
+/* Ein Text mit display:contents hat keinen Kasten und kann den Fokus nicht nehmen: beschreibbare Texte sind darum inline (Absätze darin bleiben Blöcke) */
+.lw-lp.lw-lp.lw-lp bs-t[data-lp-edit]{display:inline}

@@ -1,0 +1,14 @@
+/* == 40b-fluss.css: Übersatz in Rahmenketten (K-02b, 10d-fluss.js) == */
+/* Blöcke, die im letzten Rahmen der Kette keinen Platz haben: bleiben im Modell, werden nicht gezeigt */
+.lw-rahmen > .lw-uebersatz{display:none !important}
+/* Messkopie eines Rahmens: unsichtbar, nimmt keine Klicks */
+.lw-fluss-mess{visibility:hidden !important;pointer-events:none !important}
+/* Plus unten rechts am letzten Rahmen (Bordeaux = Warnfarbe des Werkzeugs) */
+/* Grösse gegen den Seitenzoom ausgeglichen (--gz = 1/Zoom); kein zoom am Element, das würde auch left/top (Lage in mm) vergrössern */
+.lw-fluss-plus{position:absolute;z-index:4;transform:translate(-50%,-50%);width:calc(20px * var(--gz,1));height:calc(20px * var(--gz,1));padding:0;border:0;
+  border-radius:calc(4px * var(--gz,1));background:var(--bordeaux);color:var(--auf-bordeaux);box-shadow:0 0 0 calc(2px * var(--gz,1)) var(--weiss);
+  font:700 calc(16px * var(--gz,1))/calc(20px * var(--gz,1)) var(--schrift);text-align:center;cursor:pointer}
+.lw-fluss-plus:focus-visible{outline:2px solid var(--fokus-auf-sand);outline-offset:2px}
+@media print{.lw-fluss-plus{display:none !important}}
+/* Vorschau Lernende: kein Bearbeitungszeichen */
+body[data-modus="lernende"] .lw-fluss-plus{display:none}

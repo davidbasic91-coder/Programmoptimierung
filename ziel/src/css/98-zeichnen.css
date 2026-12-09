@@ -1,0 +1,31 @@
+/* == 98-zeichnen.css == */
+/* 98-zeichnen.css: Zeichnen und Laserpunkt in der Vorführung (Paket D). Nur CSS-Variablen aus 00-werte.css; die Strichfarben auf der Folie sind Inhalt. */
+.lw-schau-ebene[data-ebene="tinte"][data-aktiv="stift"],.lw-schau-ebene[data-ebene="tinte"][data-aktiv="leucht"]{pointer-events:auto;touch-action:none;cursor:crosshair}
+.lw-schau-ebene[data-ebene="tinte"][data-aktiv="radierer"]{pointer-events:auto;touch-action:none;cursor:cell}
+.lw-zeichnen-svg{position:absolute;left:0;top:0;width:100%;height:100%;overflow:visible;pointer-events:none}
+#lw-schau[data-zeichnen="laser"] .lw-schau-flaeche{cursor:none}
+
+/* Laserpunkt: leuchtet, hinterlässt nichts */
+.lw-zeichnen-laser{position:absolute;width:5mm;height:5mm;margin:-2.5mm 0 0 -2.5mm;border-radius:50%;pointer-events:none;background:radial-gradient(circle,#FFFFFF 0,#FF4D4D 28%,rgba(255,40,40,.75) 55%,rgba(255,40,40,0) 100%);box-shadow:0 0 3mm 1.2mm rgba(255,60,60,.55)}
+.lw-zeichnen-laser[hidden]{display:none}
+
+/* Leiste: Textknöpfe der Zeichenwerkzeuge */
+.lw-schau-leiste .lw-schau-knopf[data-schau^="zeichnen-"]{width:auto;padding:0 var(--a2);font-size:var(--fs-klein);gap:var(--a1);font-weight:500}
+
+/* Palette: Farbe, Breite, Löschen */
+.lw-zeichnen-palette{position:absolute;left:var(--a4);bottom:64px;z-index:8;display:flex;align-items:center;flex-wrap:wrap;gap:var(--a3);max-width:calc(100% - var(--a8));padding:var(--a2) var(--a3);border-radius:var(--r2);background:var(--rahmen);border:1px solid var(--rahmen-2);color:var(--rahmen-text);transition:opacity .2s}
+.lw-zeichnen-palette[hidden],.lw-zeichnen-palette [hidden]{display:none}
+#lw-schau.ist-ruhig[data-ansicht="publikum"] .lw-zeichnen-palette:not(:focus-within){opacity:0}
+.lw-zeichnen-reihe{display:flex;align-items:center;gap:var(--a1)}
+.lw-zeichnen-farbe{width:24px;height:24px;border-radius:50%;border:0;padding:0;cursor:pointer;box-shadow:inset 0 0 0 1px var(--rahmen-text-2)}
+.lw-zeichnen-farbe[aria-pressed="true"]{box-shadow:inset 0 0 0 1px var(--rahmen-text-2),0 0 0 2px var(--rahmen),0 0 0 4px var(--rahmen-text)}
+.lw-zeichnen-breite{display:inline-flex;align-items:center;justify-content:center;width:32px;height:28px;border-radius:var(--r1);border:0;background:transparent;cursor:pointer}
+.lw-zeichnen-breite span{display:block;width:20px;border-radius:99px;background:var(--rahmen-text)}
+.lw-zeichnen-breite:hover,.lw-zeichnen-breite[aria-pressed="true"]{background:var(--rahmen-2)}
+.lw-zeichnen-loeschen{height:28px;padding:0 var(--a3);border-radius:var(--r1);border:1px solid var(--rahmen-text-2);background:transparent;color:var(--rahmen-text);font:inherit;font-size:var(--fs-klein);cursor:pointer}
+.lw-zeichnen-loeschen:hover{background:var(--rahmen-2)}
+.lw-zeichnen-palette button:focus-visible{outline:2px solid var(--rahmen-text);outline-offset:2px}
+
+/* Objekt «Zeichnung» auf der Folie */
+.lw-rahmen.lw-objekt>svg.lw-zeichnung{overflow:visible}
+@media (prefers-reduced-motion:reduce){.lw-zeichnen-palette{transition:none}}

@@ -1,0 +1,224 @@
+/* == 05-glas.css == */
+/* 05-glas: das Material. Raum, Glasplatten mit Materialstärke, drei Tiefenebenen, Licht, gleitende Markierung,
+   Namensschild, Seitenbereiche (Mechanik), «Bewegung reduzieren», «Transparenz reduzieren». Besitzer: Leitung.
+   Vertrag und Klassen: docs/GLAS.md. Verhalten dazu: js/03-glas.js. */
+
+/* ===== Raum: sechs grosse, weiche Lichtscheiben wandern sehr langsam ===== */
+#lw-raum{position:fixed;inset:0;overflow:hidden;z-index:-1;pointer-events:none;background:var(--raum-grund);transition:background-color 2.4s var(--gleit)}
+#lw-raum i{position:absolute;width:64vmax;height:64vmax;border-radius:50%;
+  background:radial-gradient(circle,var(--f) 0,var(--f) 26%,color-mix(in srgb,var(--f) 62%,transparent) 46%,transparent 64%);
+  animation:lw-wandern 70s ease-in-out infinite alternate}
+#lw-raum i:nth-child(1){--f:var(--m1);left:-26vmax;top:-30vmax}
+#lw-raum i:nth-child(2){--f:var(--m2);right:-22vmax;top:-34vmax;animation-duration:86s;animation-delay:-24s}
+#lw-raum i:nth-child(3){--f:var(--m3);right:-20vmax;bottom:-34vmax;animation-duration:76s;animation-delay:-40s}
+#lw-raum i:nth-child(4){--f:var(--m4);left:-14vmax;bottom:-36vmax;animation-duration:98s;animation-delay:-14s}
+/* zwei Scheiben mit etwas klarerer Kante, damit die Lichtbrechung sichtbar wird */
+#lw-raum i:nth-child(5),#lw-raum i:nth-child(6){background:radial-gradient(circle,var(--f) 0,var(--f) 56%,color-mix(in srgb,var(--f) 35%,transparent) 62%,transparent 69%);opacity:.85}
+#lw-raum i:nth-child(5){--f:var(--m3);width:34vmax;height:34vmax;left:-13vmax;top:22vmax;animation-duration:64s;animation-delay:-18s}
+#lw-raum i:nth-child(6){--f:var(--m1);width:30vmax;height:30vmax;left:40vmax;top:-19vmax;animation-duration:72s;animation-delay:-32s}
+@keyframes lw-wandern{to{transform:translate(6vmax,4vmax) scale(1.1)}}
+/* D10: nach 60 s ohne Eingabe hält der Raum an (body.lw-still setzt 03-glas.js), bei der nächsten Eingabe läuft er weiter */
+body.lw-still #lw-raum i{animation-play-state:paused}
+body{transition:--m1 2.4s var(--gleit),--m2 2.4s var(--gleit),--m3 2.4s var(--gleit),--m4 2.4s var(--gleit)}
+
+/* ===== Glasplatte =====
+   .lw-glas            innere Platte (Braun #4A2F24, 60 %)
+   .lw-glas--aussen    äussere Platte (Dunkelbraun #3D1F12, 40 %)
+   .lw-glas--tisch     Fläche hinter dem Dokument (38 %), Ebene 1
+   .lw-glas--vorn      schwebt über dem Inhalt (dichter: innen 84 %, aussen 76 %), Ebene 3
+   .lw-glas--fenster   Vordergrundfenster (Dunkelbraun 90 %), Ebene 3
+   .lw-glas--sand      Sandfläche als Glas (untere Leiste), dunkle Schrift, Bordeaux-Rand, Ebene 3
+   Die Platte selbst darf nicht scrollen (die Kante ::after würde mitlaufen): Scrollen gehört in ein Kind. */
+:where(.lw-glas){position:relative}
+.lw-glas{
+  background-color:rgba(var(--innen),var(--deck-innen));
+  -webkit-backdrop-filter:blur(14px) saturate(180%) brightness(.78);
+  backdrop-filter:blur(14px) saturate(180%) brightness(.78);
+  border:1px solid rgba(255,255,255,.07);
+  box-shadow:var(--tiefe-2);
+  color:var(--text);
+}
+.lw-glas--aussen{
+  background-color:rgba(var(--aussen),var(--deck-aussen));
+  background-image:linear-gradient(135deg,rgba(255,255,255,.04),transparent 34%,transparent 74%,rgba(255,255,255,.04));
+}
+.lw-glas--tisch{background-color:rgba(var(--innen),var(--deck-tisch));box-shadow:var(--tiefe-1)}
+/* D10: hinter dem weissen Blatt sieht man keine Unschärfe; die grösste Fläche verwischt den Raum darum nicht (spart Rechenzeit).
+   contain:paint ersetzt, was backdrop-filter nebenbei tat: eigene Ebene (z-index bleibt innen) und Bezugsrahmen für position:fixed im Inneren. */
+.lw-glas.lw-glas--tisch{-webkit-backdrop-filter:none;backdrop-filter:none;contain:paint}
+.lw-glas--vorn{background-color:rgba(var(--innen),var(--deck-vorn-innen));box-shadow:var(--tiefe-3);
+  -webkit-backdrop-filter:blur(28px) saturate(170%) brightness(.78);backdrop-filter:blur(28px) saturate(170%) brightness(.78)}
+.lw-glas--aussen.lw-glas--vorn{background-color:rgba(var(--aussen),var(--deck-vorn-aussen))}
+.lw-glas--fenster{background-color:rgba(var(--aussen),var(--deck-fenster));background-image:none;box-shadow:var(--tiefe-3);
+  -webkit-backdrop-filter:blur(28px) saturate(170%) brightness(.78);backdrop-filter:blur(28px) saturate(170%) brightness(.78)}
+.lw-glas--sand{background-color:var(--sand-leiste);background-image:none;color:var(--auf-sand);border:1.5px solid rgba(92,32,40,.75);box-shadow:var(--tiefe-3)}
+.lw-glas--sand :focus-visible{outline-color:var(--fokus-auf-sand)}
+/* geschliffene Kante: 1,5 px Lichtlauf schräg über die Platte, hellt nahe beim Mauszeiger auf (--lx/--ly setzt 03-glas.js) */
+.lw-glas::after{
+  content:"";position:absolute;inset:0;border-radius:inherit;padding:1.5px;pointer-events:none;z-index:7;
+  background:
+    radial-gradient(190px circle at var(--lx,-400px) var(--ly,-400px),rgba(255,244,230,.80),transparent 70%),
+    linear-gradient(148deg,rgba(255,255,255,.72),rgba(255,255,255,.14) 22%,rgba(255,255,255,.03) 48%,rgba(255,255,255,.07) 70%,rgba(255,214,176,.50));
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
+  -webkit-mask-composite:xor;mask-composite:exclude;
+}
+
+/* ===== Kachel: flache, abgerundete Fläche, die Zusammengehöriges bündelt ===== */
+.lw-kachel{border:0;border-radius:var(--r-karte);background-color:var(--kachel);box-shadow:var(--schatten-karte);padding:10px}
+.lw-kachel>h2,.lw-kachel>h3,.lw-kachel>legend{font-size:12.5px;line-height:18px;font-weight:700;margin-bottom:7px;padding:0}
+
+/* ===== Trennstrich: läuft oben und unten weich aus ===== */
+.lw-strich{display:block;flex:none;width:1px;align-self:stretch;margin:5px 3px;background:var(--trennstrich);border:0}
+.lw-glas--sand .lw-strich{background:linear-gradient(transparent,rgba(61,31,18,.45),transparent)}
+
+/* ===== Anheben und Licht =====
+   .lw-w       hebt sich beim Darüberfahren auf 102,5 %, zieht sich beim Klick auf 97,5 % zusammen,
+               ein weicher weisser Schein (90 px, 7 %) folgt der Maus (--x/--y setzt 03-glas.js).
+   .lw-licht   nur der Schein, ohne Anheben (für Einträge in engen Listen und Menüs).
+   Die Liste der Klassen, die das von selbst bekommen, steht hier und (gleich) in 03-glas.js als LW.glas.W. */
+:where(.lw-w,.lw-knopf,.lw-symbolknopf,.lw-band-knopf,.lw-sl-eintrag,.lw-karte-offen,#lw-schiene button,.lw-segment button,[role="tab"],#lw-pfad button){
+  /* D2: Darüberfahren in 180 ms ohne Überschwingen */
+  transition:transform var(--t-schnell,180ms) var(--gleit),--schein var(--t-schnell,180ms) var(--gleit),background-color var(--t-schnell,180ms) var(--gleit),border-color var(--t-schnell,180ms) var(--gleit),box-shadow var(--t-schnell,180ms) var(--gleit),color var(--t-schnell,180ms) var(--gleit);
+  background-image:radial-gradient(circle 90px at var(--x,50%) var(--y,50%),rgb(255 255 255 / var(--schein)),transparent 68%);
+}
+:where(.lw-w,.lw-knopf,.lw-symbolknopf,.lw-band-knopf,.lw-sl-eintrag,.lw-karte-offen,#lw-schiene button,.lw-segment button,[role="tab"],#lw-pfad button):hover{--schein:.07;transform:scale(1.025);z-index:2}
+:where(.lw-w,.lw-knopf,.lw-symbolknopf,.lw-band-knopf,.lw-sl-eintrag,.lw-karte-offen,#lw-schiene button,.lw-segment button,[role="tab"],#lw-pfad button):active{transform:scale(.975);transition-duration:var(--t-schnell,180ms)}
+/* D2: die Feder nur beim Loslassen. Ein geklickter Knopf trägt danach den Fokus (Chrome, Firefox): Der Weg von :active zurück federt.
+   Ganz in :where(), damit eigene Übergänge anderer Teile (z. B. Schalter) gewinnen. */
+:where(:where(.lw-w,.lw-knopf,.lw-symbolknopf,.lw-band-knopf,#lw-schiene button,.lw-segment button,[role="tab"],#lw-pfad button):focus:hover:not(:active)){transition-duration:var(--dauer-feder),var(--t-schnell,180ms),var(--t-schnell,180ms),var(--t-schnell,180ms),var(--t-schnell,180ms),var(--t-schnell,180ms);
+  transition-timing-function:var(--feder),var(--gleit),var(--gleit),var(--gleit),var(--gleit),var(--gleit)}
+/* D2: Zeilen und Karten wachsen nicht, sie bekommen nur den Schein */
+:where(.lw-sl-eintrag,.lw-karte-offen):hover{transform:none}
+:where(.lw-w,.lw-knopf,.lw-symbolknopf,.lw-band-knopf,.lw-sl-eintrag,.lw-karte-offen,#lw-schiene button,.lw-segment button,[role="tab"],#lw-pfad button)[aria-disabled="true"]{--schein:0;transform:none}
+:where(.lw-licht,.lw-menu-eintrag,.lw-bf-eintrag){
+  transition:--schein var(--t-schnell,180ms) var(--gleit),background-color var(--t-schnell,180ms) var(--gleit),color var(--t-schnell,180ms) var(--gleit);
+  background-image:radial-gradient(circle 90px at var(--x,50%) var(--y,50%),rgb(255 255 255 / var(--schein)),transparent 68%);
+}
+:where(.lw-licht,.lw-menu-eintrag,.lw-bf-eintrag):hover{--schein:.07}
+
+/* ===== Gleitende Markierung in Reitern und Umschaltern =====
+   03-glas.js legt in jede Gruppe (.lw-gleitet) EINE Sandfläche (i.lw-gleiter) und schiebt sie zum aktiven Eintrag.
+   Der aktive Knopf bekommt .lw-angekommen, sobald die Fläche bei ihm ist: erst dann wird die Schrift dunkel. */
+.lw-gleitet{position:relative}
+.lw-gleitet>button,.lw-gleitet>[role="tab"]{position:relative;z-index:1}
+.lw-gleitet>button[aria-selected="true"],.lw-gleitet>button[aria-pressed="true"],.lw-gleitet>button[aria-checked="true"]{background-color:transparent;box-shadow:none;font-weight:700}
+.lw-gleitet>.lw-angekommen{color:var(--auf-sand)}
+.lw-gleiter{position:absolute;left:0;top:0;width:0;height:0;border-radius:var(--r-pille);background:var(--sand-aktiv);pointer-events:none;z-index:0;
+  box-shadow:inset 0 0 0 1px rgba(92,32,40,.45),inset 0 6px 8px -6px rgba(255,255,255,.8),0 6px 12px -6px rgba(0,0,0,.65);
+  transition:transform var(--t-lang,450ms) var(--feder),width var(--t-lang,450ms) var(--feder),height var(--t-lang,450ms) var(--feder)}
+.lw-gleiter.lw-gleiter--ohne{transition:none}
+.lw-gleiter[hidden]{display:none}
+
+/* ===== Namensschild: erscheint nach 0,3 s und gleitet weich ein ===== */
+[data-tipp]{position:relative}
+[data-tipp]::after{content:attr(data-tipp);position:absolute;top:calc(100% + 7px);left:50%;transform:translate(-50%,-4px);z-index:60;
+  background:rgb(var(--sand));color:var(--auf-sand);border:1px solid rgba(92,32,40,.45);border-radius:var(--r-pille);padding:3px 10px;
+  font:500 var(--fs-mini,12px)/1.4 var(--schrift);white-space:nowrap;pointer-events:none;opacity:0;visibility:hidden;
+  transition:opacity var(--t-schnell,180ms) var(--gleit),transform var(--t-schnell,180ms) var(--gleit),visibility 0s var(--t-schnell,180ms)}
+[data-tipp]:hover::after,[data-tipp]:focus-visible::after{opacity:1;visibility:visible;transform:translate(-50%,0);transition-delay:.3s,.3s,.3s}
+[data-tipp][data-tipp-lage="oben"]::after{top:auto;bottom:calc(100% + 7px)}
+[data-tipp][data-tipp-lage="rechts"]::after{top:50%;left:calc(100% + 9px);transform:translate(-4px,-50%)}
+[data-tipp][data-tipp-lage="rechts"]:hover::after,[data-tipp][data-tipp-lage="rechts"]:focus-visible::after{transform:translate(0,-50%)}
+[data-tipp][data-tipp-lage="links"]::after{top:50%;left:auto;right:calc(100% + 9px);transform:translate(4px,-50%)}
+[data-tipp][data-tipp-lage="links"]:hover::after,[data-tipp][data-tipp-lage="links"]:focus-visible::after{transform:translate(0,-50%)}
+[data-tipp][aria-expanded="true"]::after{opacity:0!important;visibility:hidden!important}
+/* C8: Esc blendet die Namensschilder aus, bis die Maus ein anderes Element berührt oder der Fokus weiterzieht (03-glas.js) */
+html.lw-tipp-aus [data-tipp]::after{opacity:0!important;visibility:hidden!important}
+
+/* ===== Neuer Inhalt blendet ein und schwebt 8 px nach oben ===== */
+.lw-herein{animation:lw-herein .55s var(--gleit) both}
+/* D1: Ansichtswechsel im Editor nur mit Deckkraft (keine Verschiebung: Glas und schwebende Bereiche bleiben, wo sie sind) */
+.lw-herein.lw-herein--sanft{animation-name:lw-sanft}
+@keyframes lw-herein{from{opacity:0;transform:translateY(8px)}}
+@keyframes lw-sanft{from{opacity:0}}
+
+/* ===== Seitenbereiche: gemeinsame Mechanik für alle drei (.lw-sb) =====
+   fixiert: steht im Fluss. .lw-frei: schwebt über dem Inhalt (absolut), sichtbar nur mit .lw-offen. */
+.lw-sb{width:var(--b);flex:none;display:flex;flex-direction:column;min-height:0;border-radius:var(--r-platte);
+  transition:transform .7s var(--gleit),opacity .45s var(--gleit),visibility 0s}
+/* fixierte Bereiche liegen eine Ebene über dem Nachbarn, damit der 24 px breite Griff an der Kante auch über dem Nachbarn greift (A13) */
+.lw-sb:not(.lw-frei){z-index:1}
+.lw-sb.lw-frei{position:absolute;top:0;bottom:0;z-index:30;box-shadow:var(--tiefe-3);background-color:rgba(var(--innen),var(--deck-vorn-innen));
+  -webkit-backdrop-filter:blur(28px) saturate(170%) brightness(.78);backdrop-filter:blur(28px) saturate(170%) brightness(.78)}
+.lw-sb.lw-glas--aussen.lw-frei{background-color:rgba(var(--aussen),var(--deck-vorn-aussen))}
+.lw-sb.lw-frei::before{content:"";position:absolute;top:0;bottom:0;width:10px}   /* Brücke zum Fensterrand: die Maus fällt nicht ins Leere */
+.lw-sb--links.lw-frei{left:0;margin:auto 0;z-index:32}
+.lw-sb--links.lw-frei::before,.lw-sb--seiten.lw-frei::before{left:-10px}
+.lw-sb--rechts.lw-frei::before{right:-10px}
+.lw-sb--seiten.lw-frei{left:0}
+.lw-sb--rechts.lw-frei{right:0}
+.lw-sb.lw-frei:not(.lw-offen){visibility:hidden;opacity:0;transition:transform .6s var(--gleit),opacity .4s var(--gleit),visibility 0s .6s}
+.lw-sb--links.lw-frei:not(.lw-offen),.lw-sb--seiten.lw-frei:not(.lw-offen){transform:translateX(calc(-100% - 24px))}
+.lw-sb--rechts.lw-frei:not(.lw-offen){transform:translateX(calc(100% + 24px))}
+.lw-sb.lw-zieht{transition:none;user-select:none}
+.lw-sb.lw-faehrt{z-index:30;transition:none}
+
+/* Kopfzeile eines Seitenbereichs: Stecknadel (fixieren) und Doppelpfeil (zuklappen) */
+.lw-sb-werkzeug{display:flex;gap:2px;padding:5px 5px 0;justify-content:flex-end;flex:none}
+.lw-sb-knopf{width:26px;height:26px;flex:none;border-radius:50%;display:grid;place-items:center;color:var(--text)}
+.lw-sb-knopf .lw-sym{width:14px;height:14px}
+.lw-sb-knopf[aria-pressed="true"]{background-color:rgb(var(--sand));color:var(--auf-sand);box-shadow:var(--ring),0 3px 8px rgba(0,0,0,.35)}
+/* scrollender Inhalt eines Seitenbereichs */
+.lw-sb-rolle{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;padding:6px 9px}
+
+/* Griff an der Innenkante: ziehen oder Pfeiltasten */
+/* Breitengriff der Seitenbereiche. Nur als direktes Kind von .lw-sb: Die Objektgriffe im Blatt heissen auch lw-griff (60-kern.css)
+   und dürfen von hier nichts erben; umgekehrt stellt diese Regel deren Kasten (9 px, weiss, Rand) für den Breitengriff ab. */
+/* A13: Klickziel 24 px breit; der sichtbare Strich bleibt 3 px. Links: 8 px in der Platte, 8 px Abstand, 8 px beim Nachbarn.
+   Rechts: 16 px in der Platte und 8 px Abstand (der Rollbalken der Arbeitsfläche daneben bleibt frei). */
+.lw-sb>.lw-griff{position:absolute;top:18%;bottom:18%;width:24px;height:auto;margin:0;background:none;border:0;border-radius:0;cursor:col-resize;touch-action:none;z-index:8;display:flex;align-items:center;justify-content:center}
+.lw-sb>.lw-griff::after{content:"";width:3px;height:36px;border-radius:3px;background:rgba(230,211,181,.5);transition:height .18s,background-color .18s}
+.lw-sb>.lw-griff:hover::after,.lw-sb>.lw-griff:focus-visible::after,.lw-sb.lw-zieht>.lw-griff::after{background:var(--sand-farbe);height:80px}
+.lw-sb--links>.lw-griff,.lw-sb--seiten>.lw-griff{right:-16px}
+.lw-sb--rechts>.lw-griff{left:-8px}
+
+/* Randzonen und Laschen, solange ein Bereich zugeklappt ist */
+.lw-zone{position:fixed;width:10px;z-index:20;display:none}
+.lw-zone.lw-an{display:block;animation:lw-sanft .6s var(--gleit) both}
+.lw-zone--links{left:0;top:62px;bottom:34px}
+.lw-zone--rechts{right:0;top:62px;bottom:34px}
+/* A13: die Lasche ist 24 px breit klickbar, sichtbar bleibt der 5 px schmale Sandstreifen am Rand (::before) */
+.lw-lasche{position:absolute;top:50%;width:24px;height:64px;margin-top:-32px;background:none;cursor:pointer;border:0;padding:0}
+.lw-lasche::before{content:"";position:absolute;top:0;bottom:0;width:5px;background:var(--sand-farbe)}
+.lw-zone--links .lw-lasche{left:0}
+.lw-zone--links .lw-lasche::before{left:0;border-radius:0 6px 6px 0}
+.lw-zone--rechts .lw-lasche{right:0}
+.lw-zone--rechts .lw-lasche::before{right:0;border-radius:6px 0 0 6px}
+.lw-lasche:hover::before,.lw-lasche:focus-visible::before{width:8px}
+/* eigener Griff «Seiten» am linken Rand der Dokumentfläche */
+.lw-zone--seiten{position:absolute;left:0;top:10px;width:28px;height:96px;z-index:21}
+.lw-zone--seiten button{width:100%;height:100%;border-radius:0 14px 14px 0;border:1px solid rgba(255,255,255,.30);border-left:3px solid var(--sand-farbe);
+  background:rgb(var(--aussen));color:var(--text);writing-mode:vertical-rl;font-weight:650;font-size:12px}
+
+/* ===== Vordergrundfenster: das Interface dahinter weicht räumlich zurück (94 % Grösse, 60 % Helligkeit) ===== */
+#lw-app{transition:transform var(--t-lang,450ms) var(--feder),filter var(--t-lang,450ms) var(--gleit)}
+body.lw-vorn #lw-app{transform:scale(.94);filter:brightness(.6)}
+.lw-schwebt-herein{animation:lw-vor var(--t-lang,450ms) var(--feder) both}
+.lw-schwebt-hinaus{animation:lw-zurueck .4s var(--gleit) both;pointer-events:none}
+@keyframes lw-vor{from{opacity:0;transform:translateY(18px) scale(.94)}}
+@keyframes lw-zurueck{to{opacity:0;transform:translateY(18px) scale(.94)}}
+
+/* ===== «Bewegung reduzieren»: Hintergrund und Übergänge stehen still.
+   html.lw-ruhig setzt 03-glas.js zusätzlich, wenn ein Testprogramm den Browser steuert (siehe docs/GLAS.md). ===== */
+@media (prefers-reduced-motion:reduce){
+  /* Bühne, schwebendes Fenster und Blatt sind Inhalt, nicht Oberfläche: ihre Animationen (Folieneffekte) bleiben */
+  *:not(:where(#lw-schau,#lw-schau *,#lw-fm,#lw-fm *,.lw-seite,.lw-seite *)),*:not(:where(#lw-schau,#lw-schau *,#lw-fm,#lw-fm *,.lw-seite,.lw-seite *))::before,*:not(:where(#lw-schau,#lw-schau *,#lw-fm,#lw-fm *,.lw-seite,.lw-seite *))::after{transition:none!important;animation:none!important}
+  :where(.lw-w,.lw-knopf,.lw-symbolknopf,.lw-band-knopf,.lw-sl-eintrag,.lw-karte-offen,#lw-schiene button,.lw-segment button,[role="tab"],#lw-pfad button):hover,
+  :where(.lw-w,.lw-knopf,.lw-symbolknopf,.lw-band-knopf,.lw-sl-eintrag,.lw-karte-offen,#lw-schiene button,.lw-segment button,[role="tab"],#lw-pfad button):active{transform:none}
+  body.lw-vorn #lw-app{transform:none}
+}
+html.lw-ruhig *:not(:where(#lw-schau,#lw-schau *,#lw-fm,#lw-fm *,.lw-seite,.lw-seite *)),html.lw-ruhig *:not(:where(#lw-schau,#lw-schau *,#lw-fm,#lw-fm *,.lw-seite,.lw-seite *))::before,html.lw-ruhig *:not(:where(#lw-schau,#lw-schau *,#lw-fm,#lw-fm *,.lw-seite,.lw-seite *))::after{transition:none!important;animation:none!important}
+html.lw-ruhig :where(.lw-w,.lw-knopf,.lw-symbolknopf,.lw-band-knopf,.lw-sl-eintrag,.lw-karte-offen,#lw-schiene button,.lw-segment button,[role="tab"],#lw-pfad button):hover,
+html.lw-ruhig :where(.lw-w,.lw-knopf,.lw-symbolknopf,.lw-band-knopf,.lw-sl-eintrag,.lw-karte-offen,#lw-schiene button,.lw-segment button,[role="tab"],#lw-pfad button):active{transform:none}
+html.lw-ruhig body.lw-vorn #lw-app{transform:none}
+
+/* ===== «Transparenz reduzieren»: Flächen deckend, ohne Lichtbrechung ===== */
+@media (prefers-reduced-transparency:reduce){
+  .lw-glas,.lw-sb.lw-frei{background-color:rgb(var(--innen))!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+  .lw-glas--aussen,.lw-glas--fenster,.lw-sb.lw-glas--aussen.lw-frei{background-color:rgb(var(--aussen))!important;background-image:none!important}
+  .lw-glas--sand{background-color:rgb(var(--sand))!important}
+  #lw-raum i{display:none}
+}
+html.lw-deckend .lw-glas,html.lw-deckend .lw-sb.lw-frei{background-color:rgb(var(--innen))!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+html.lw-deckend .lw-glas--aussen,html.lw-deckend .lw-glas--fenster,html.lw-deckend .lw-sb.lw-glas--aussen.lw-frei{background-color:rgb(var(--aussen))!important;background-image:none!important}
+html.lw-deckend .lw-glas--sand{background-color:rgb(var(--sand))!important}

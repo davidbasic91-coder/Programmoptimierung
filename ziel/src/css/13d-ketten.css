@@ -1,0 +1,19 @@
+/* == 13d-ketten.css: Ports, Linien und Zeiger «Kette» für verknüpfte Textrahmen (K-02c, 13d-ketten.js) == */
+.lw-kette-lage{position:absolute;inset:0;pointer-events:none;z-index:4}
+/* Grössen gegen den Seitenzoom ausgeglichen (--gz = 1/Zoom), wie das Plus in 40b-fluss.css */
+.lw-kette-port{position:absolute;transform:translate(-50%,-50%);width:calc(12px * var(--gz,1));height:calc(12px * var(--gz,1));padding:0;margin:0;
+  border:calc(1.5px * var(--gz,1)) solid var(--bordeaux);border-radius:calc(2px * var(--gz,1));background:var(--weiss);box-sizing:border-box;pointer-events:none}
+button.lw-kette-port{pointer-events:auto;cursor:pointer}
+/* B8 (WCAG 2.5.8): sichtbar bleibt 12 px, die Trefferfläche ist 24 x 24 px (unsichtbarer Rand, zoomfest über --gz) */
+button.lw-kette-port::before{content:"";position:absolute;inset:calc(-7.5px * var(--gz,1))}
+.lw-kette-port.ist-verbunden{background:var(--bordeaux)}
+.lw-kette-port.lw-kette-aus.ist-verbunden::after{content:"";position:absolute;inset:25%;border-left:calc(4px * var(--gz,1)) solid var(--auf-bordeaux);
+  border-top:calc(2.5px * var(--gz,1)) solid transparent;border-bottom:calc(2.5px * var(--gz,1)) solid transparent;width:0;height:0;box-sizing:border-box}
+button.lw-kette-port:focus-visible{outline:calc(2px * var(--gz,1)) solid var(--fokus-auf-sand);outline-offset:calc(2px * var(--gz,1))}
+.lw-kette-linie{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
+.lw-kette-linie line{stroke:var(--bordeaux);stroke-width:.35;stroke-dasharray:1.2 .8;vector-effect:non-scaling-stroke}
+/* Zeiger «Kette»: der nächste Klick auf einen Textrahmen verknüpft */
+body.lw-kette-aktiv #lw-seiten .lw-rahmen:not(.lw-master),body.lw-kette-aktiv #lw-seiten .lw-griff-kasten{cursor:copy}
+body.lw-kette-aktiv #lw-seiten .lw-rahmen:not(.lw-master):hover{outline:calc(2px * var(--gz,1)) dashed var(--bordeaux);outline-offset:calc(1px * var(--gz,1))}
+body[data-modus="lernende"] .lw-kette-lage{display:none}
+@media print{.lw-kette-lage{display:none !important}}

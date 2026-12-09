@@ -1,0 +1,26 @@
+/* == 84b-mermaid.css == */
+/* 84b-mermaid.css: Dialog «Diagramm aus Text» (Mermaid). Links Vorlagen, Mitte Text, rechts Vorschau. Nur Tokens aus 00-werte.css. */
+.lw-mm{display:grid;grid-template-columns:minmax(180px,220px) minmax(0,1fr) minmax(0,1.15fr);gap:var(--a4);align-items:start}
+.lw-mm-links,.lw-mm-mitte,.lw-mm-rechts{display:flex;flex-direction:column;gap:var(--a3);min-width:0}
+.lw-mm-rechts{position:sticky;top:0}
+.lw-mm-vorlagen{display:flex;flex-direction:column;gap:var(--a1);max-height:560px;overflow:auto;padding:2px}
+.lw-mm-vorlage{flex-direction:row;align-items:center;gap:var(--a2);padding:var(--a2)}
+.lw-mm-vorlage svg{flex:none;width:40px;height:28px}
+.lw-mm-vorlage:focus-visible{outline:2px solid var(--fokus);outline-offset:1px}
+.lw-mm-tipp{margin:0;font-feature-settings:"calt" 0}   /* Inter würde «-->» sonst zu einem Pfeil zusammenziehen */
+.lw-mm-text{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;resize:vertical;width:100%;min-height:260px;tab-size:2}
+/* Vorschau = Papier: weiss wie das Blatt */
+.lw-mm-vorschau{background:var(--weiss);color:var(--text);border-radius:var(--r-karte);box-shadow:var(--schatten-karte);padding:var(--a3);min-height:240px;max-height:520px;overflow:auto;display:flex;align-items:center;justify-content:center}
+.lw-mm-vorschau:empty{min-height:120px}
+.lw-mm-vorschau svg{max-width:100%;height:auto}
+.lw-mm-stand{margin:0}
+.lw-mm-stand:empty{display:none}
+.lw-mm-stelle{margin:0;padding:var(--a2);border-radius:var(--r1);background-color:var(--kachel);font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:var(--fs-klein);white-space:pre-wrap;word-break:break-word}
+.lw-mm-stelle[hidden]{display:none}
+@media (max-width:1100px){
+  .lw-mm{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  .lw-mm-links{grid-column:1 / -1}
+  .lw-mm-vorlagen{flex-direction:row;flex-wrap:wrap;max-height:200px}
+  .lw-mm-rechts{position:static}
+}
+@media (max-width:760px){.lw-mm{grid-template-columns:1fr}}

@@ -1,0 +1,25 @@
+/* == 81-kopffuss-fussnoten.css == */
+/* Dialoge für Kopf-/Fusszeile und Fussnoten (Paket A). Nur CSS-Variablen aus 00-werte.css. */
+.lw-kfd, .lw-fnd, .lw-fnl { display: flex; flex-direction: column; gap: var(--a3); }
+.lw-kfd-gruppe { display: flex; flex-direction: column; gap: var(--a2); border: 0; border-radius: var(--r-karte); background-color: var(--kachel); box-shadow: var(--schatten-karte); padding: var(--a3); margin: 0; min-width: 0; }
+.lw-kfd [hidden] { display: none !important; }
+.lw-kfd-gruppe legend { float: left; width: 100%; padding: 0; font-weight: 700; }
+.lw-kfd-felder { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--a2); }
+.lw-kfd-feld { display: flex; flex-direction: column; gap: var(--a1); min-width: 0; }
+.lw-kfd-feld > span { color: var(--text-2); }
+.lw-kfd-block h3 { margin: 0 0 var(--a2); font-size: inherit; font-weight: 600; }
+.lw-kfd-platz { display: flex; flex-wrap: wrap; gap: var(--a2); margin-bottom: var(--a2); }
+.lw-kfd-vorschau { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--a3); }
+.lw-kfd-blatt { min-width: 0; display: flex; flex-direction: column; justify-content: space-between; gap: var(--a1); min-height: 120px; padding: var(--a2) var(--a3); background: var(--weiss); border: 0; border-radius: 6px; box-shadow: 0 6px 14px -8px rgba(0,0,0,.6); color: var(--text); font-size: 12px; line-height: 16px; }
+.lw-kfd-blattname { color: var(--text-3); }
+.lw-kfd-koerper { flex: 1; min-height: var(--a6); border-top: 1px dashed var(--linie); border-bottom: 1px dashed var(--linie); }
+.lw-kfd-zeile { display: flex; gap: var(--a2); min-height: 1.4em; }
+.lw-kfd-zeile > span { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lw-kfd-m { text-align: center; }
+.lw-kfd-r { text-align: right; }
+.lw-kfd-zeile > .lw-kfd-leer { color: var(--text-3); font-style: italic; text-align: center; }
+.lw-fnd-zeile { display: flex; flex-direction: column; gap: var(--a1); }
+.lw-fnd-text { width: 100%; min-height: 110px; resize: vertical; box-sizing: border-box; }
+.lw-fnl-leer { margin: 0; font-weight: 600; }
+.lw-fnl-tabelle { width: 100%; }
+.lw-fnl-aktionen { display: flex; gap: var(--a1); justify-content: flex-end; white-space: nowrap; }

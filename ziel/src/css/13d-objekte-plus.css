@@ -1,0 +1,39 @@
+/* == 13d-objekte-plus.css == */
+/* Runde 6, Objekt-Grundfunktionen (13-objekte.js): Schloss, Drehgriff, gemeinsamer Rahmen bei Mehrfachauswahl, Gummiband.
+   Muss NACH 60-kern.css stehen (überschreibt dessen Griff-Regeln). Farben wie die bestehenden Anfasser: --auswahl-strich (Braun). Marken auf der Seite sind zoomfest über --gz. */
+
+/* Gruppe: gestrichelter Rahmen je Mitglied, damit man die Gruppe erkennt */
+#lw-seiten .lw-griff-kasten.ist-gruppe{border-style:dashed}
+
+/* Gesperrt: Rahmen bleibt sichtbar, aber kein Verschieben-Zeiger; kleines Schloss über der linken oberen Ecke */
+#lw-seiten .lw-griff-kasten.ist-gesperrt{cursor:default;border-style:dotted}
+#lw-seiten .lw-schloss{position:absolute;left:0;top:0;width:18px;height:18px;box-sizing:border-box;padding:3px;border-radius:9px;
+  background:var(--auswahl-strich,#B5651D);color:#fff;box-shadow:0 1px 3px rgba(44,16,14,.35);pointer-events:auto;cursor:default;
+  transform:translate(-30%,-115%) scale(var(--gz,1));transform-origin:0 100%}
+#lw-seiten .lw-schloss .lw-sym{display:block;width:12px;height:12px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+
+/* Drehgriff: Kreis über der oberen Kante, mit dünner Linie zum Rahmen */
+#lw-seiten .lw-dreh{position:absolute;left:50%;top:0;width:12px;height:12px;box-sizing:border-box;border-radius:50%;background:#fff;
+  border:1.5px solid var(--auswahl-strich,#B5651D);cursor:grab;touch-action:none;
+  transform:translate(-50%,calc(-100% - 16px * var(--gz,1))) scale(var(--gz,1));transform-origin:50% 100%}
+#lw-seiten .lw-dreh::after{content:"";position:absolute;left:50%;top:100%;width:0;height:calc(16px - 1.5px);border-left:1.5px solid var(--auswahl-strich,#B5651D);transform:translateX(-50%)}
+#lw-seiten .lw-dreh:active{cursor:grabbing}
+/* Winkelanzeige beim Drehen */
+#lw-seiten .lw-griff-kasten[data-winkel]::after{content:attr(data-winkel);position:absolute;left:50%;top:100%;padding:1px 6px;border-radius:6px;
+  background:var(--auswahl-strich,#B5651D);color:#fff;font:600 12px/16px Inter,var(--schrift,sans-serif);white-space:nowrap;pointer-events:none;
+  transform:translate(-50%,6px) scale(var(--gz,1));transform-origin:50% 0}
+
+/* Mehrfachauswahl: gemeinsamer Rahmen mit vier Eckgriffen (proportional skalieren); nur die Griffe nehmen die Maus */
+#lw-seiten .lw-griff-kasten.lw-griff-gemeinsam{pointer-events:none;cursor:default;border-style:dashed;border-width:1px;z-index:1}
+#lw-seiten .lw-griff-gemeinsam .lw-griff{pointer-events:auto}
+/* B8 (WCAG 2.5.8): Eckgriffe, Seitengriffe und Drehgriff behalten ihre Optik, die Trefferfläche ist mindestens 24 x 24 px.
+   Eck- und Seitengriffe: Fläche mit --gz (1 / Seitenzoom) ausgeglichen; der Drehgriff ist selbst schon mit --gz skaliert. */
+#lw-seiten .lw-griff::before{content:"";position:absolute;left:50%;top:50%;width:calc(24px * var(--gz,1));height:calc(24px * var(--gz,1));transform:translate(-50%,-50%)}
+#lw-seiten .lw-dreh::before{content:"";position:absolute;left:50%;top:50%;width:24px;height:24px;transform:translate(-50%,-50%)}
+
+/* Gummiband: Rechteck beim Ziehen auf leerer Seitenfläche */
+#lw-seiten .lw-gummiband{position:absolute;z-index:6;box-sizing:border-box;pointer-events:none;
+  border:calc(1px * var(--gz,1)) solid var(--auswahl-strich,#B5651D);background:rgba(181,101,29,.12)}
+body.lw-gummiband-aktiv,body.lw-gummiband-aktiv #lw-seiten{user-select:none;-webkit-user-select:none;cursor:crosshair}
+
+@media print{.lw-gummiband,.lw-schloss,.lw-dreh{display:none !important}}

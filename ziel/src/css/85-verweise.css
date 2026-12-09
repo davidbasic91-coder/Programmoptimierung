@@ -1,0 +1,6 @@
+/* == 85-verweise.css == */
+.lw-vw-wahl{display:flex;flex-direction:column;gap:var(--a2)}
+.lw-vw-liste{width:100%;height:auto;min-height:calc(var(--a8) * 3)}
+.lw-vw-vorschau{margin:0;padding:var(--a2) var(--a3);background-color:var(--kachel);border-radius:var(--r2);color:var(--text)}
+.lw-vw-pane[hidden]{display:none}
+.lw-vw-knoepfe{display:flex;gap:var(--a1);justify-content:flex-end;white-space:nowrap}

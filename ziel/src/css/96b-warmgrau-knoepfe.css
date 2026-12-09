@@ -1,0 +1,37 @@
+/* B15 Stimmung «Warmgrau» (Muster 11c, angeglichen auf einen Braunton #8C5832, Wunsch David): normale Knöpfe nur heller Rand, Cognac beim Überfahren und wenn gewählt (mit Kupferring), Hauptknopf ebenfalls #8C5832 (Wunsch David: alle Knöpfe in diesem Ton); gewählt mit hellem Ring, Fokusring bleibt Kupfer. Nur unter body[data-stimmung="Warmgrau"]. */
+/* Werte aus Muster 11c: Cognac #8C5832 (Rand #D39A68, Schrift #F6EBDD), Kupfer #E8A27A (Schrift #2A1810), Rostbraun #8A3F14 mit Kupferring 2px */
+body[data-stimmung="Warmgrau"]{--wg-k:#8C5832;--wg-k-hover:#7A4A29;--wg-k-rand:#D39A68;--wg-k-text:#F6EBDD;--wg-h:#8C5832;--wg-h-hover:#7A4A29;--wg-h-text:#F6EBDD;--wg-a:#8C5832;--wg-a-hover:#7A4A29;--wg-a-text:#F6EBDD;--wg-a-ring:inset 0 0 0 2px rgba(246,235,221,.75)}
+
+/* 1) Normale Knöpfe mit Text: Cognac mit hellem Rand. Reine Symbolknöpfe (Werkzeugleiste, Statusleiste, kompaktes Band, Dialog-Schliessen) bleiben ruhig und werden erst beim Darüberfahren Cognac. */
+body[data-stimmung="Warmgrau"] :is(.lw-knopf:not(.lw-knopf--leise,.lw-knopf--haupt,.lw-knopf--sperre),.lw-bo-knopf--g,.lw-bo-knopf--k):not([aria-pressed="true"],[aria-selected="true"],[aria-disabled="true"],:disabled){background-color:transparent;color:var(--text);border-color:var(--linie)}
+body[data-stimmung="Warmgrau"] :is(.lw-bo-gruppe--kompakt .lw-bo-knopf--g,.lw-bo-gruppe--kompakt .lw-bo-knopf--k):not([aria-pressed="true"],[aria-disabled="true"]){background-color:transparent;color:var(--text);border-color:transparent}
+body[data-stimmung="Warmgrau"] .lw-segment{background-color:var(--kachel);border-color:var(--linie)}
+body[data-stimmung="Warmgrau"] .lw-segment button:not([aria-pressed="true"],[aria-checked="true"],[aria-selected="true"],[aria-disabled="true"]){background-color:transparent;color:var(--text)}
+body[data-stimmung="Warmgrau"] :is(.lw-knopf:not(.lw-knopf--haupt,.lw-knopf--sperre),.lw-bo-knopf--g,.lw-bo-knopf--k,.lw-segment button):hover:not([aria-pressed="true"],[aria-selected="true"],[aria-checked="true"],[aria-disabled="true"],:disabled){background-color:var(--wg-k-hover);color:var(--wg-k-text)}
+body[data-stimmung="Warmgrau"] :is(.lw-symbolknopf,.lw-wl-knopf,.lw-st-btn,.lw-bo-knopf--s,.lw-bo-gruppe--kompakt .lw-bo-knopf--g,.lw-bo-gruppe--kompakt .lw-bo-knopf--k,.lw-knopf--leise):hover:not([aria-pressed="true"],[aria-disabled="true"],:disabled){background-color:var(--wg-k);color:var(--wg-k-text)}
+
+/* 2) Hauptknöpfe: helles Kupfer, dunkle Schrift */
+body[data-stimmung="Warmgrau"] :is(.lw-knopf--haupt,#lw-kopf #lw-kopf-aktion .lw-knopf--haupt):not([aria-disabled="true"],:disabled){background-color:var(--wg-h);color:var(--wg-h-text);border-color:var(--wg-h)}
+body[data-stimmung="Warmgrau"] :is(.lw-knopf--haupt,#lw-kopf #lw-kopf-aktion .lw-knopf--haupt):hover:not([aria-disabled="true"],:disabled){background-color:var(--wg-h-hover);color:var(--wg-h-text)}
+
+/* 3) Auswahl: Rostbraun mit Kupferring (2px innen). --auf-sand wird lokal mitgezogen, damit Kinder (Symbole, Zähler) die helle Schrift erben. */
+body[data-stimmung="Warmgrau"] :is(.lw-knopf,.lw-symbolknopf,.lw-bo-knopf,.lw-band-knopf,.lw-wl-knopf,#lw-werkzeugleiste .lw-wl-knopf,.lw-st-btn,.lw-ueb-knopf,.lw-ani-zeile,.lw-wahlkarte,.lw-sb-knopf):is([aria-pressed="true"],[aria-selected="true"],[aria-checked="true"],.ist-gewaehlt):not([aria-disabled="true"],:disabled,.lw-knopf--haupt),
+body[data-stimmung="Warmgrau"] :is(.lw-segment button,[role="tablist"]>button[role="tab"],#lw-sl-reiter>button,#lw-band-o-reiter>.lw-bo-tab):is([aria-pressed="true"],[aria-checked="true"],[aria-selected="true"]),
+body[data-stimmung="Warmgrau"] :is(.lw-bf-eintrag[aria-selected="true"],#lw-schiene button[aria-current="page"],#lw-seitenliste .lw-sl-eintrag[aria-current="true"]){--auf-sand:var(--wg-a-text);--ring:var(--wg-a-ring);background-color:var(--wg-a);color:var(--wg-a-text);border-color:transparent;box-shadow:var(--wg-a-ring)}
+body[data-stimmung="Warmgrau"] :is(.lw-bo-knopf,.lw-wl-knopf,.lw-st-btn,.lw-knopf,.lw-symbolknopf)[aria-pressed="true"]:hover:not([aria-disabled="true"],.lw-knopf--haupt),
+body[data-stimmung="Warmgrau"] :is(.lw-segment button,[role="tab"],.lw-bf-eintrag)[aria-selected="true"]:hover,
+body[data-stimmung="Warmgrau"] .lw-segment button[aria-pressed="true"]:hover,
+body[data-stimmung="Warmgrau"] #lw-seitenliste .lw-sl-eintrag[aria-current="true"]:hover{background-color:var(--wg-a-hover);color:var(--wg-a-text);box-shadow:var(--wg-a-ring)}
+body[data-stimmung="Warmgrau"] #lw-band-o-reiter>.lw-bo-tab[aria-selected="true"]::after{background:var(--wg-h)}
+body[data-stimmung="Warmgrau"] #lw-seitenliste .lw-sl-karte>.lw-sl-eintrag[aria-current="true"]~.lw-sl-mehr{color:var(--wg-a-text)}
+
+/* 4) Gesperrt: Deckkraft wie bisher (--aus), keine Fläche, Schrift bleibt lesbar */
+body[data-stimmung="Warmgrau"] :is(.lw-knopf,.lw-symbolknopf,.lw-bo-knopf,.lw-wl-knopf,.lw-st-btn,.lw-segment button)[aria-disabled="true"],
+body[data-stimmung="Warmgrau"] :is(.lw-knopf,.lw-symbolknopf):disabled{background-color:transparent;color:var(--text);box-shadow:none}
+/* Werkzeugleiste: ihre Regel hat eine ID, darum hier ebenfalls */
+body[data-stimmung="Warmgrau"] #lw-werkzeugleiste .lw-wl-knopf[aria-pressed="true"],body[data-stimmung="Warmgrau"] #lw-werkzeugleiste .lw-wl-knopf[aria-pressed="true"]:hover{background-color:var(--wg-a);color:var(--wg-a-text);box-shadow:var(--wg-a-ring)}
+body[data-stimmung="Warmgrau"] #lw-werkzeugleiste .lw-wl-knopf:hover:not([aria-pressed="true"],[aria-disabled="true"]){background-color:var(--wg-k);color:var(--wg-k-text)}
+/* Fokusring auf Cognac: Rand dunkelt auf Cognac, damit der helle Ring nicht neben dem hellen Rand verschwindet */
+body[data-stimmung="Warmgrau"] :is(.lw-knopf,.lw-bo-knopf--g,.lw-bo-knopf--k):focus-visible:not([aria-pressed="true"],.lw-knopf--haupt){border-color:var(--wg-k)}
+/* Ruhiger (Wunsch David «zu viele Brauntöne»): grosse Band-Knöpfe ohne Cognac-Fläche und ohne hellen Rand; Cognac erst beim Überfahren, Rostbraun wenn gewählt. Normale Text-Knöpfe ausserhalb des Bands bleiben Cognac. */
+body[data-stimmung="Warmgrau"] #lw-band :is(.lw-bo-knopf--g,.lw-bo-knopf--k):not([aria-pressed="true"],[aria-selected="true"],[aria-checked="true"],:hover,:focus-visible){background-color:transparent;border-color:transparent;box-shadow:none;color:var(--text)}

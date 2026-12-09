@@ -1,0 +1,104 @@
+/* == 32-seitenleiste.css == */
+/* 32-seitenleiste: Seiten, Gliederung, Ziele (Inneres von #lw-seitenleiste). Besitzer: Paket Seiten.
+   Die Platte selbst, Griff, Fixieren und Zuklappen gehören 05-glas / 10-rahmen. Der Reiter «Gliederung» (#lw-nav) steht in 83-verzeichnis-navigation.css. */
+/* Schutz: 92-symbole.css hat eine ältere Klasse .lw-sb (Raster im Schaubild-Dialog), die mit den Seitenbereichen zusammenstösst und sie zum
+   zweispaltigen Raster macht. Bis die Leitung das trennt, hält diese Zeile den Seitenbereich als Spalte (gleiche Werte wie 05-glas.css). */
+#lw-seitenleiste{display:flex;flex-direction:column;gap:0;align-items:stretch;container-type:inline-size}
+#lw-seitenleiste[hidden]{display:none}
+
+/* ===== Umschalter in Pillenform: schmal nur Symbole (4 Reiter passen ab 190 px), ab 300 px mit Wort ===== */
+#lw-sl-reiter{display:flex;flex:none;gap:2px;margin:4px 7px 2px;padding:2px;border-radius:var(--r-pille);background-color:var(--tief);border:1px solid var(--feld-rand);
+  box-shadow:inset 0 2px 5px rgba(0,0,0,.28),inset 0 -1px 0 rgba(255,255,255,.12)}
+#lw-sl-reiter>button{flex:1 1 0;display:flex;align-items:center;justify-content:center;gap:5px;min-width:26px;min-height:28px;padding:4px 2px;border-radius:var(--r-pille);
+  font-size:var(--fs-mini,12px);line-height:16px;white-space:nowrap;color:var(--text)}
+#lw-sl-reiter>button:hover{background-color:transparent;color:var(--text)}
+#lw-sl-reiter>button[aria-selected="true"]{font-weight:700}
+#lw-sl-reiter>button.lw-angekommen,#lw-sl-reiter>button.lw-angekommen:hover{color:var(--auf-sand)}
+#lw-sl-reiter .lw-sym{display:block;flex:none;width:15px;height:15px}
+#lw-sl-reiter .lw-sl-reiter-wort{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+@container (min-width:300px){
+  #lw-sl-reiter>button{flex:1 1 auto;padding:4px 6px}
+  #lw-sl-reiter .lw-sl-reiter-wort{position:static;width:auto;height:auto;overflow:visible;clip:auto}
+}
+
+/* ===== Die vier Inhalte: einer ist sichtbar, #lw-sl-rolle scrollt ===== */
+#lw-sl-rolle{display:flex;flex-direction:column}
+#lw-seitenliste,#lw-ziele{flex:none}
+#lw-seitenliste[hidden],#lw-ziele[hidden],#lw-nav[hidden],#lw-suchen[hidden]{display:none}
+
+/* ===== Seiten: kompakte Karten mit Nummer, Miniatur, Titel und Seitenart ===== */
+#lw-seitenliste .lw-sl-eintrag{position:relative;display:grid;grid-template-columns:14px auto minmax(0,1fr) auto;align-items:center;column-gap:8px;width:100%;min-height:0;
+  margin:0 0 3px;padding:5px 7px;border-radius:var(--r-karte);text-align:left;color:var(--text);cursor:pointer}
+#lw-seitenliste .lw-sl-eintrag:hover{background-color:var(--flaeche-erhoeht)}
+#lw-seitenliste .lw-sl-nr{grid-column:1;grid-row:1;align-self:center;justify-self:center;font-size:12px;font-weight:500;font-variant-numeric:tabular-nums}
+#lw-seitenliste .lw-sl-mini{grid-column:2;grid-row:1;justify-self:start;position:relative;overflow:hidden;border-radius:3px;background:var(--weiss);box-shadow:0 2px 6px rgba(0,0,0,.35)}
+.lw-sl-mini>*{pointer-events:none}
+.lw-sl-text{grid-column:3;grid-row:1;min-width:0;display:block}
+.lw-sl-titel,.lw-sl-name{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lw-sl-titel{font-size:12.5px;line-height:16px;font-weight:700}
+.lw-sl-titel--leer{font-weight:500;font-style:italic}
+.lw-sl-name{font-size:max(var(--fs-mini,12px),var(--fs-klein));line-height:var(--lh-klein);font-weight:500;color:inherit}
+#lw-seitenliste .lw-sl-warn{grid-column:4;grid-row:1;display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;color:var(--hinweis)}
+#lw-seitenliste .lw-sl-warn--sperre{color:var(--sperre)}
+/* gewählte Karte: Sand mit dunkler Schrift und Bordeaux-Streifen links */
+#lw-seitenliste .lw-sl-eintrag[aria-current="true"],#lw-seitenliste .lw-sl-eintrag[aria-current="true"]:hover{background-color:var(--sand-aktiv);color:var(--auf-sand);box-shadow:var(--glanz),inset 4px 0 0 var(--bordeaux)}
+#lw-seitenliste .lw-sl-eintrag[aria-current="true"]::before{content:none}
+#lw-seitenliste .lw-sl-eintrag[aria-current="true"] .lw-sl-warn{color:var(--bordeaux)}
+/* weitere Karten einer Mehrfachauswahl: leise Aufhellung mit Sandrand, Schrift bleibt Sand */
+#lw-seitenliste .lw-sl-eintrag[data-gewaehlt="true"]:not([aria-current="true"]){background-color:var(--auswahl);box-shadow:inset 0 0 0 1.5px var(--auswahl-strich)}
+/* Ziehen: Einfügemarke */
+#lw-seitenliste .lw-sl-eintrag.ist-ziel::after{content:"";position:absolute;left:10px;right:10px;top:-3px;height:3px;border-radius:3px;background:var(--auswahl-strich)}
+#lw-seitenliste .lw-sl-eintrag.ist-ziel-unten::after{content:"";position:absolute;left:10px;right:10px;bottom:-3px;height:3px;border-radius:3px;background:var(--auswahl-strich)}
+#lw-seitenliste .lw-sl-eintrag.ist-gezogen{opacity:var(--aus,.5)}
+/* A4: Hülle je Seite mit Karte und Knopf «⋯» (11-seiten.js). Der Knopf zeigt sich bei Hover, Fokus und auf der aktiven Karte;
+   auf Geräten ohne Hover steht er immer da. Die Karte hält rechts Platz frei, damit nichts springt. */
+#lw-seitenliste .lw-sl-karte{position:relative}
+#lw-seitenliste .lw-sl-karte>.lw-sl-eintrag{padding-right:36px}
+#lw-seitenliste .lw-sl-mehr{position:absolute;right:6px;top:calc(50% - 1.5px);transform:translateY(-50%);z-index:3;display:grid;place-items:center;width:26px;height:26px;min-width:0;min-height:0;padding:0;
+  border-radius:50%;color:var(--text);background-color:transparent;cursor:pointer;opacity:0;transition:opacity var(--t-schnell,180ms) var(--gleit)}
+#lw-seitenliste .lw-sl-mehr .lw-sym{width:16px;height:16px}
+#lw-seitenliste .lw-sl-karte:hover>.lw-sl-mehr,#lw-seitenliste .lw-sl-karte:focus-within>.lw-sl-mehr,#lw-seitenliste .lw-sl-karte>.lw-sl-eintrag[aria-current="true"]~.lw-sl-mehr{opacity:1}
+#lw-seitenliste .lw-sl-mehr:hover{background-color:var(--flaeche-erhoeht);transform:translateY(-50%)}
+#lw-seitenliste .lw-sl-mehr:active{transform:translateY(-50%)}
+#lw-seitenliste .lw-sl-mehr:focus-visible{opacity:1;outline:2px solid var(--fokus);outline-offset:1px}
+#lw-seitenliste .lw-sl-karte>.lw-sl-eintrag[aria-current="true"]~.lw-sl-mehr{color:var(--auf-sand)}
+#lw-seitenliste .lw-sl-karte>.lw-sl-eintrag[aria-current="true"]~.lw-sl-mehr:hover{background-color:rgba(var(--aussen),.12)}
+#lw-seitenliste .lw-sl-karte>.lw-sl-eintrag[aria-current="true"]~.lw-sl-mehr:focus-visible{outline-color:var(--fokus-auf-sand,var(--fokus))}
+@media (hover:none){#lw-seitenliste .lw-sl-mehr{opacity:1}}
+html.lw-ruhig #lw-seitenliste .lw-sl-mehr{transition:none}
+.lw-sl-kopf{display:flex;align-items:center;gap:var(--a2);min-height:32px;padding:0 var(--a2);font-weight:700}
+.lw-sl-kopf span{font-weight:500;color:var(--text-2)}
+
+/* ===== Präsentation (O-09, Vorbild PowerPoint): grosse Folienminiaturen mit Nummer links und aktivem Rahmen ===== */
+#lw-seitenliste.lw-sl--praes .lw-sl-karte>.lw-sl-eintrag{grid-template-columns:16px minmax(0,1fr) auto;grid-template-rows:auto auto;row-gap:4px;column-gap:7px;padding:7px 28px 7px 6px}
+#lw-seitenliste.lw-sl--praes .lw-sl-nr{grid-column:1;grid-row:1;align-self:start;padding-top:2px;font-weight:700}
+#lw-seitenliste.lw-sl--praes .lw-sl-mini{grid-column:2;grid-row:1;justify-self:start;border-radius:4px;box-shadow:0 0 0 1px rgba(var(--sand),.25),0 3px 8px rgba(0,0,0,.4)}
+#lw-seitenliste.lw-sl--praes .lw-sl-eintrag[aria-current="true"] .lw-sl-mini{box-shadow:0 0 0 2px var(--bordeaux),0 3px 10px rgba(0,0,0,.45)}
+#lw-seitenliste.lw-sl--praes .lw-sl-text{grid-column:2;grid-row:2;min-width:0}
+#lw-seitenliste.lw-sl--praes .lw-sl-name{display:none}
+#lw-seitenliste.lw-sl--praes .lw-sl-warn{grid-column:3;grid-row:1;align-self:start}
+#lw-seitenliste.lw-sl--praes .lw-sl-mehr{top:10px;right:4px;transform:none}
+#lw-seitenliste.lw-sl--praes .lw-sl-mehr:hover,#lw-seitenliste.lw-sl--praes .lw-sl-mehr:active{transform:none}
+
+/* ===== Ziele: je Lernziel eine Kachel ===== */
+.lw-sl-ziele{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.lw-sl-ziel{display:block;line-height:var(--lh);overflow-wrap:anywhere}
+.lw-sl-ziel-nr{display:block;font-weight:700;margin-bottom:2px}
+.lw-sl-ziel-k{display:inline-block;margin-right:6px;padding:0 6px;border-radius:999px;font-size:max(var(--fs-mini,12px),var(--fs-klein));font-weight:700;background:var(--kachel)}
+.lw-sl-leer{display:flex;flex-direction:column;align-items:flex-start;gap:var(--a2);padding:var(--a2) var(--a1)}
+.lw-sl-leer p{margin:0}
+.lw-sl-leer .lw-knopf{max-width:100%;height:auto;min-height:30px;padding:4px 12px;border-radius:var(--r-pille);font-size:12px;white-space:normal;text-align:left}
+
+/* ===== Fuss: Hinweis zum Verschieben und die Knöpfe; reicht der Platz nicht, brechen sie als Pillen um ===== */
+#lw-seitenleiste-fuss{display:flex;flex-wrap:wrap;align-items:center;gap:5px;flex:none;padding:0 7px 9px;box-shadow:none}
+#lw-seitenleiste-fuss:empty{display:none}
+.lw-sl-tipp{flex:1 0 100%;margin:0;padding:3px 3px 2px;font-size:var(--fs-mini,12px);line-height:15px;color:var(--text)}
+.lw-sl-tipp[hidden]{display:none}
+/* Ruhiger: der Hinweis ist sonst nur für Bildschirmleser da (visuell versteckt, nicht display:none) und erscheint beim Überfahren oder Fokus der Seitenleiste */
+#lw-seitenleiste-fuss{position:relative}
+.lw-sl-tipp:not([hidden]){position:absolute;left:7px;right:7px;bottom:100%;z-index:2;margin:0;padding:4px 6px;border-radius:var(--r-pille,8px);background:var(--flaeche-erhoeht,var(--kachel));opacity:0;pointer-events:none;transition:opacity .15s}
+#lw-seitenleiste:hover .lw-sl-tipp,#lw-seitenleiste:focus-within .lw-sl-tipp{opacity:1}
+@media (prefers-reduced-motion:reduce){.lw-sl-tipp:not([hidden]){transition:none}}
+#lw-seitenleiste-fuss .lw-knopf{flex:1 1 auto;height:30px;min-width:0;padding:0 6px;gap:4px;border-radius:var(--r-pille);font-size:12px}
+#lw-seitenleiste-fuss .lw-knopf[hidden]{display:none}
+#lw-seitenleiste-fuss .lw-knopf .lw-sym{width:14px;height:14px;flex:none}

@@ -1,0 +1,49 @@
+/* == 92-symbole.css == */
+/* == 92-symbole.css: Dialoge «Symbol einfügen» (P13) und «Schaubild» (W32/P9), Paket C. Nur Variablen aus 00-werte.css. == */
+[hidden].lw-sb-zeile,.lw-sb-knoepfe[hidden],.lw-sb-zeile[hidden]{display:none}
+
+/* Symbole: links Suche und Galerie, rechts Auswahl, Farbe, Grösse */
+.lw-sy{display:grid;grid-template-columns:minmax(0,1fr) 280px;gap:var(--a5);align-items:start}
+.lw-sy h3,.lw-schaubild h3{font-size:var(--fs-lead);line-height:var(--lh-lead);font-weight:var(--fett-titel);margin:var(--a2) 0 0}
+.lw-sy-links{display:flex;flex-direction:column;gap:var(--a2);min-width:0}
+.lw-sy-suchzeile{display:grid;grid-template-columns:minmax(0,1fr) 200px;gap:var(--a2)}
+.lw-sy-anzahl{margin:0}
+.lw-sy-galerie{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:var(--a1);max-height:360px;overflow:auto;padding:var(--a2);border-radius:var(--r-karte);background-color:var(--tief);box-shadow:inset 0 0 0 1px var(--feld-rand)}
+.lw-sy-knopf{display:flex;align-items:center;justify-content:center;aspect-ratio:1/1;padding:var(--a2);border:0;border-radius:var(--r2);background-color:transparent;color:var(--text);cursor:pointer}
+.lw-sy-knopf[aria-pressed="true"]{background-color:var(--sand-aktiv);color:var(--auf-sand);box-shadow:var(--ring),var(--schatten-karte)}
+.lw-sy-knopf:focus-visible,.lw-sy-farbe:focus-visible,.lw-sb-art:focus-visible{outline:2px solid var(--fokus);outline-offset:1px}
+.lw-sy-bild{display:block;width:100%;height:100%}
+.lw-sy-bild svg{display:block;width:100%;height:100%}
+.lw-sy-rechts{display:flex;flex-direction:column;gap:var(--a2);min-width:0}
+/* Vorschauen = Papier (Klasse lw-hell im Code) */
+.lw-sy-vorschau{display:flex;align-items:center;justify-content:center;height:112px;background:var(--weiss);border-radius:var(--r-karte);box-shadow:var(--schatten-karte)}
+.lw-sy-vorschau .lw-sy-bild{width:72px;height:72px}
+.lw-sy-vorschau-name{margin:0;text-align:center;font-weight:600}
+.lw-sy-farben{display:grid;grid-template-columns:repeat(6,1fr);gap:var(--a2);padding:var(--a1)}
+.lw-sy-farbe{display:flex;align-items:center;justify-content:center;aspect-ratio:1/1;padding:0;border:0;border-radius:50%;background-color:transparent;cursor:pointer}
+.lw-sy-farbe[aria-pressed="true"]{box-shadow:0 0 0 2px var(--rahmen),0 0 0 4px var(--sand-farbe)}
+.lw-sy-farbe:focus-visible{outline-offset:5px}
+.lw-sy-farbe-fleck{display:block;width:100%;height:100%;border-radius:50%;box-shadow:inset 0 0 0 1px var(--linie)}
+.lw-sy-zeile{display:flex;flex-direction:column;gap:var(--a1)}
+.lw-sy-zeile>span{font-weight:500}
+.lw-sy-zeile--schmal .lw-eingabe{max-width:128px}
+
+/* Schaubild: links Art, Text und Einstellungen, rechts Vorschau */
+.lw-schaubild{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:var(--a5);align-items:start}
+.lw-sb-links,.lw-sb-rechts{display:flex;flex-direction:column;gap:var(--a2);min-width:0}
+.lw-sb-rechts{position:sticky;top:0}
+.lw-sb-galerie{display:grid;grid-template-columns:repeat(4,1fr);gap:var(--a2)}
+.lw-sb-art{display:flex;flex-direction:column;align-items:center;gap:var(--a1);padding:var(--a2);border:0;border-radius:var(--r-karte);background-color:var(--kachel);color:var(--text);box-shadow:var(--schatten-karte);cursor:pointer;font-size:var(--fs-klein);line-height:var(--lh-klein);text-align:center}
+.lw-sb-art[aria-pressed="true"]{background-color:var(--sand-aktiv);color:var(--auf-sand);box-shadow:var(--ring),var(--schatten-karte)}
+.lw-sb-icon{display:block;width:44px;height:31px}
+.lw-sb-tipp,.lw-sb-meldung,.lw-sb-zaehler{margin:0}
+.lw-sb-meldung:empty{display:none}
+.lw-sb-text{width:100%;resize:vertical;min-height:120px}
+.lw-sb-fuss{display:flex;align-items:center;justify-content:space-between;gap:var(--a2)}
+.lw-sb-knoepfe{display:flex;gap:var(--a2)}
+.lw-sb-paar{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr) minmax(0,1.2fr);gap:var(--a3);align-items:end}
+.lw-sb-zeile{display:flex;flex-direction:column;gap:var(--a1);min-width:0}
+.lw-sb-zeile>span{font-weight:500}
+.lw-sb-zeile--schmal .lw-eingabe{max-width:128px}
+.lw-sb-vorschau{display:flex;align-items:center;justify-content:center;min-height:200px;background:var(--weiss);border-radius:var(--r-karte);box-shadow:var(--schatten-karte);padding:var(--a3)}
+.lw-sb-leinwand{display:block;width:100%;height:auto;max-height:420px;object-fit:contain}

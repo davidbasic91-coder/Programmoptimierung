@@ -1,0 +1,22 @@
+/* == 80-pruefregeln.css == */
+/* Paket R: Prüfregeln, Zeitbilanz, Lernziele-Abdeckung. Nur Variablen aus 00-werte.css. Glas-Design: Der Dialog scrollt nicht selbst, nur sein Inhalt. */
+.lw-pr-dialog .lw-dialog-inhalt{max-height:70vh;overflow:auto}
+.lw-pr>*+*{margin-top:var(--a3)}
+.lw-pr-summe{font-weight:var(--fett-titel)}
+.lw-pr-regeln,.lw-pr-befunde,.lw-pr-zeiten,.lw-pr-warten ul,.lw-pr-ergebnis ul{margin:0;padding:0;list-style:none}
+.lw-pr-regeln>li+li{margin-top:var(--a3)}
+.lw-pr-regeln .lw-schalter-zeile{align-items:flex-start;gap:var(--a2)}
+.lw-pr-regeln .lw-schalter-zeile .lw-zaehlmarke{margin-left:auto;flex:none}
+/* Bordeaux trägt nur die Zahl der Befunde. «in Ordnung» und «aus» sind ruhige Wörter. */
+.lw-pr-regeln .lw-zaehlmarke[data-stand="ok"],.lw-pr-regeln .lw-zaehlmarke[data-stand="aus"]{background-color:transparent;color:var(--text-3);box-shadow:inset 0 0 0 1px var(--linie-leise);font-weight:var(--fett-grund)}
+.lw-pr>.lw-schalter-zeile{display:flex}
+.lw-pr>.lw-pr-regeln{margin-top:var(--a4)}
+.lw-pr-befunde{margin-top:var(--a2);padding-left:var(--a6)}
+.lw-pr-befunde>li+li{margin-top:var(--a1)}
+.lw-pr-warten summary{cursor:pointer;font-weight:var(--fett-titel);border-radius:var(--r-pille)}
+.lw-pr-warten summary:focus-visible{outline:2px solid var(--fokus);outline-offset:2px}
+.lw-pr-warten ul{margin-top:var(--a2);padding-left:var(--a4);list-style:disc}
+.lw-pr-warten li+li,.lw-pr-zeiten li+li,.lw-pr-ergebnis li+li{margin-top:var(--a1)}
+.lw-pr-ergebnis h3{margin:var(--a3) 0 var(--a1);font-size:inherit}
+.lw-pr-ergebnis ul{padding-left:var(--a4);list-style:disc}
+.lw-pr textarea.lw-eingabe{width:100%;min-height:8em;resize:vertical}

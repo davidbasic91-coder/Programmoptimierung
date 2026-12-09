@@ -1,0 +1,32 @@
+/* == 91-formen.css == */
+/* ===== Formen und Ausrichten (Paket B): Anzeige auf der Seite, Galerie, Farbwahl ===== */
+.lw-form{position:relative;width:100%;height:100%}
+.lw-form>svg{position:absolute;left:0;top:0;width:100%;height:100%;display:block;overflow:visible}
+.lw-form-text{position:absolute;box-sizing:border-box;display:flex;align-items:center;justify-content:center;text-align:center;white-space:pre-wrap;overflow:hidden;overflow-wrap:anywhere;padding:1.5mm;line-height:1.25;font-family:"Inter",sans-serif;pointer-events:none}
+
+.lw-formen-galerie{display:flex;flex-direction:column;gap:var(--a4)}
+.lw-formen-galerie [hidden]{display:none !important}
+.lw-formen-suche{width:100%;box-sizing:border-box}
+.lw-formen-titel{margin:0 0 var(--a2);font-size:var(--fs);line-height:var(--lh);font-weight:var(--fett-titel)}
+.lw-formen-leer{margin:0}
+.lw-formen-raster{display:grid;grid-template-columns:repeat(auto-fill,minmax(56px,1fr));gap:var(--a2)}
+.lw-formen-knopf{display:flex;align-items:center;justify-content:center;min-height:48px;padding:var(--a1);border:0;border-radius:var(--r2);background-color:var(--kachel);color:var(--text);box-shadow:var(--schatten-karte);cursor:pointer}
+.lw-formen-knopf:focus-visible{outline:2px solid var(--fokus);outline-offset:2px}
+.lw-formen-bild{display:block;overflow:visible;max-width:100%}
+
+.lw-formen-dialog [hidden]{display:none !important}
+.lw-feld-spalte{display:flex;flex-direction:column;gap:var(--a3)}
+.lw-farbwahl{display:flex;flex-direction:column;gap:var(--a2)}
+.lw-farbreihe{display:flex;flex-wrap:wrap;gap:var(--a2);padding:var(--a1)}
+.lw-farbknopf{width:28px;height:28px;border-radius:50%;box-shadow:inset 0 0 0 1px var(--linie);display:inline-flex;align-items:center;justify-content:center;color:var(--text-2);cursor:pointer}
+/* gewählt: Sandring mit Abstand (der Fleck selbst ist Dokumentfarbe und bleibt) */
+.lw-farbknopf[aria-pressed="true"]{box-shadow:inset 0 0 0 1px var(--linie),0 0 0 2px var(--rahmen),0 0 0 4px var(--sand-farbe)}
+.lw-farbknopf:focus-visible{outline:2px solid var(--fokus);outline-offset:5px}
+.lw-farbknopf--keine{background-color:var(--tief)}
+
+.lw-aus-dialog{display:flex;flex-direction:column;gap:var(--a4)}
+.lw-aus-dialog>p{margin:0}
+.lw-aus-gruppe{display:flex;flex-direction:column;gap:var(--a2)}
+.lw-aus-gruppe h3{margin:0;font-size:var(--fs);line-height:var(--lh);font-weight:var(--fett-titel)}
+.lw-aus-reihe{display:flex;flex-wrap:wrap;gap:var(--a2)}
+.lw-aus-dialog [hidden]{display:none !important}

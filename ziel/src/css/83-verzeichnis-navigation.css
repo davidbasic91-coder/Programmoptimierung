@@ -1,0 +1,43 @@
+/* == 83-verzeichnis-navigation.css == */
+/* 83-verzeichnis-navigation.css: Verzeichnis-Dialog (W23) und Navigationsbereich (W24). Nur CSS-Variablen aus 00-werte.css. */
+
+/* ---------- Dialog Verzeichnis ---------- */
+.lw-vzd{gap:var(--a3)}
+.lw-vzd h3{font-size:var(--fs-lead);line-height:var(--lh-lead);font-weight:600;margin:var(--a2) 0 0}
+.lw-vzd-zeile{display:flex;flex-direction:column;gap:var(--a1);min-width:0}
+.lw-vzd-zeile[hidden]{display:none}
+.lw-vzd-zeile>span{font-weight:500;color:var(--text)}
+.lw-vzd-vorschau{display:flex;flex-direction:column;gap:var(--a1);max-height:240px;overflow:auto;padding:var(--a3);border-radius:var(--r2);background:var(--buehne);box-shadow:inset 0 0 0 1px var(--linie-leise)}
+.lw-vzd-eintrag{display:flex;align-items:baseline;gap:var(--a3);min-height:24px}
+.lw-vzd-eintrag[data-ebene="2"]{padding-left:var(--a4)}
+.lw-vzd-eintrag[data-ebene="3"]{padding-left:var(--a8)}
+.lw-vzd-text{flex:1 1 auto;min-width:0;overflow-wrap:anywhere}
+.lw-vzd-seite{flex:none;font-variant-numeric:tabular-nums;color:var(--text-2)}
+.lw-vzd-leer,.lw-vzd-zaehler{margin:0;color:var(--text-2)}
+
+/* ---------- Gliederung (Reiter im Seitenbereich; der Umschalter steht in 32-seitenleiste.css) ----------
+   Schrift 14 px (--fs-lead): tests/test_navigation.py verlangt in diesem Bereich mindestens 14 px. */
+#lw-nav{flex:1 1 auto;min-height:150px;display:flex;flex-direction:column;gap:6px}
+#lw-nav[hidden],.lw-nav-leer[hidden]{display:none}
+.lw-nav-suche{width:100%;flex:none}
+#lw-nav .lw-nav-suche input{min-height:30px;height:30px;padding:0 12px 0 32px;border-radius:var(--r-pille);border:1px solid var(--feld-linie);background-color:var(--feld);color:var(--text);
+  font-size:var(--fs-lead);box-shadow:inset 0 2px 5px rgba(0,0,0,.28),inset 0 -1px 0 rgba(255,255,255,.12)}
+#lw-nav .lw-nav-suche .lw-sym{left:11px;color:var(--text)}
+#lw-nav .lw-nav-suche input::placeholder{color:var(--text-3);opacity:1}
+.lw-nav-liste:empty{display:none}
+.lw-nav-liste{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;display:flex;flex-direction:column;gap:var(--a2);margin:0 -6px;padding:4px 6px}
+.lw-nav-gruppentitel{margin:0 0 2px;padding:0 12px;font-size:var(--fs-lead);line-height:var(--lh-lead);font-weight:700;color:var(--text)}
+.lw-nav-baum{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px}
+.lw-nav-eintrag{position:relative;display:flex;align-items:baseline;gap:var(--a2);width:100%;min-height:32px;padding:6px 12px;border:0;border-radius:var(--r-pille);background-color:transparent;color:var(--text);font:inherit;font-size:var(--fs-lead);line-height:var(--lh-lead);text-align:left;cursor:pointer}
+.lw-nav-eintrag:hover{background-color:var(--flaeche-erhoeht)}
+/* der Abschnitt, in dem man gerade steht: Sand mit dunkler Schrift und Bordeaux-Streifen, wie die gewählte Seitenkarte */
+.lw-nav-eintrag[aria-selected="true"],.lw-nav-eintrag[aria-selected="true"]:hover{background-color:var(--sand-aktiv);color:var(--auf-sand);box-shadow:var(--glanz),inset 4px 0 0 var(--bordeaux)}
+.lw-nav-eintrag[data-ebene="1"]{font-weight:700}
+.lw-nav-eintrag[data-ebene="2"]{padding-left:24px}
+.lw-nav-eintrag[data-ebene="3"]{padding-left:36px}
+.lw-nav-text{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lw-nav-seite{flex:none;font-variant-numeric:tabular-nums;color:inherit;font-weight:500}
+.lw-nav-leer{margin:0;padding:var(--a1) var(--a1);font-size:var(--fs-lead);line-height:var(--lh-lead);color:var(--text)}
+.lw-nav-fuss{display:flex;flex-wrap:wrap;gap:5px;flex:none;padding-top:2px}
+.lw-nav-fuss .lw-knopf{flex:1 1 auto;height:28px;padding:0 10px;border-radius:var(--r-pille);font-size:var(--fs-lead)}
+body[data-modus="lernende"] .lw-nav-fuss{display:none}

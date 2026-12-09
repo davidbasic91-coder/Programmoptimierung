@@ -1,0 +1,27 @@
+/* == 59-sonderbausteine.css == */
+/* 59-sonderbausteine: Sonderdarstellung von Zeitkopf, Band, Lernzielleiste, Weiter-Leiste (Kasten-Arten mit data-sonder). Nur Variablen aus 00-werte.css.
+   Die Datei lädt nach 59-kasten.css; zur Sicherheit stehen alle Regeln mit .lw-kasten[data-sonder] (höhere Spezifität). */
+.lw-kasten[data-sonder]{display:flex;align-items:center;gap:3.5mm;padding:2mm 3.5mm}
+.lw-kasten[data-sonder] .lw-kasten-kopf{margin:0;flex:none}
+.lw-kasten[data-sonder] .lw-kasten-liste{flex:1 1 auto;min-width:0;display:flex;flex-wrap:wrap;align-items:center;gap:1mm 6mm;margin:0}
+.lw-kasten[data-sonder] .lw-kasten-liste[data-liste="felder"] .lw-kasten-eintrag{display:flex;align-items:center;gap:1.5mm;margin:0}
+.lw-kasten[data-sonder] .lw-kasten-eintrag .lw-sb-sym{width:1.15em;height:1.15em;flex:none;color:var(--k-kopf)}
+.lw-kasten[data-sonder] .lw-kasten-eintrag-titel{font-size:var(--fs-klein);color:var(--text-2)}
+/* Zeitkopf: drei gleich breite Felder */
+.lw-kasten[data-sonder="zeitkopf"] .lw-kasten-liste{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:start}
+.lw-kasten[data-sonder="zeitkopf"] .lw-kasten-liste[data-liste="felder"] .lw-kasten-eintrag{align-items:flex-start}
+/* Band: Streifen, Feldnamen aus, Titel fett, Seite rechts */
+.lw-kasten[data-sonder="band"] .lw-kasten-liste div.lw-kasten-eintrag-titel,.lw-kasten[data-sonder="lzbar"] .lw-kasten-liste div.lw-kasten-eintrag-titel,.lw-kasten[data-sonder="weiterleiste"] .lw-kasten-liste div.lw-kasten-eintrag-titel{display:none}
+.lw-kasten[data-sonder="band"] .lw-kasten-kopf{text-transform:uppercase;letter-spacing:.04em}
+.lw-kasten[data-sonder="band"] .lw-kasten-eintrag[data-feld="titel"]{font-weight:600;flex:1 1 auto}
+.lw-kasten[data-sonder="band"] .lw-kasten-eintrag[data-feld="seite"]{margin-left:auto;color:var(--text-2)}
+.lw-kasten[data-sonder="band"] .lw-kasten-liste{flex-wrap:nowrap}
+/* Lernzielleiste: «LZ n» fett, K-Stufe als Marke, Text füllt den Rest */
+.lw-kasten[data-sonder="lzbar"] .lw-kasten-eintrag[data-feld="nummer"]{font-weight:600}
+.lw-kasten[data-sonder="lzbar"] .lw-kasten-eintrag[data-feld="text"]{flex:1 1 12em}
+.lw-sb-k{display:inline-block;border:1px solid var(--k-rand);border-radius:999px;padding:0 .55em;font-weight:600;font-size:var(--fs-klein)}
+.lw-sb-k[data-fehler]{border-style:dashed;color:var(--hinweis)}
+/* Weiter-Leiste: «Mehr dazu» links, «Weiter» rechts */
+.lw-kasten[data-sonder="weiterleiste"] .lw-kasten-liste{justify-content:space-between;flex-wrap:nowrap}
+/* PDF: Symbole sind dort kein Text; der Kasten-Kopf hat sie dort auch nicht */
+.lw-pdf-mess .lw-sb-sym{display:none !important}

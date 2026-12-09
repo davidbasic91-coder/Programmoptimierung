@@ -1,0 +1,77 @@
+/* == 60-absatzmarken.css == */
+/* == 60-absatzmarken.css: Überlagerung für «Formatierungszeichen anzeigen» (Davids Code, siehe LIZENZEN.md). Farbe über --am-farbe. == */
+:root {
+  --am-farbe: #2f7fd0;
+  --am-ebene-z: 2147483000;
+}
+
+.am-ebene {
+  position: fixed;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  overflow: visible;
+  z-index: var(--am-ebene-z);
+  pointer-events: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.am-ebene .am-marke {
+  position: absolute;
+  display: block;
+  box-sizing: content-box;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  overflow: visible;
+  color: var(--am-farbe);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+  font-weight: 400;
+  font-style: normal;
+  letter-spacing: 0;
+  text-indent: 0;
+  text-transform: none;
+  white-space: pre;
+  pointer-events: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+/* Das Zeichen entsteht nur hier: kein Textknoten, also nie mitkopiert. */
+.am-ebene .am-marke::after {
+  content: attr(data-am-zeichen);
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+
+/* Leerzeichen und Tabulator mittig im Platz des Zeichens. */
+.am-ebene .am-leer::after,
+.am-ebene .am-tab::after {
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.am-ebene .am-absatz::after,
+.am-ebene .am-umbruch::after {
+  left: 1px;
+}
+
+.am-ebene .am-rtl::after {
+  left: auto;
+  right: 1px;
+}
+
+@media print {
+  .am-ebene {
+    display: none !important;
+  }
+}
+
+/* Versteckte Marken im Vorrat (60-absatzmarken.js) */
+.am-ebene .am-marke.am-weg { display: none; }

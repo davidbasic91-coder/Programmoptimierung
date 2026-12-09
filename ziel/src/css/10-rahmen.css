@@ -1,0 +1,95 @@
+/* == 10-rahmen.css == */
+/* 10-rahmen: Grundgerüst und Lage aller Platten (docs/GLAS.md §2). Besitzer: Leitung.
+   Das Innere der Platten gehört den Paketen (11-kopf, 31-band, 32-seitenleiste, 33-flaeche, 34-panel, 50-ansichten, 52-export). */
+*{box-sizing:border-box;margin:0}
+html,body{height:100%}
+/* C1: Ist das Fenster kleiner als die Mindestgrösse (1080 × 620 px), scrollt die Seite in beiden Richtungen, statt abzuschneiden.
+   Im Normalfall ist body genau so hoch wie das Fenster: kein Rollbalken. body selbst scrollt nie (overflow:hidden), darum gibt es keinen zweiten. */
+html{overflow:auto;background:var(--raum-grund)}
+/* C11: Statuszeile 28 px, damit ihre Knöpfe 24 px hoch sein können (Wert in 00-werte.css: 22 px; Paket «kern» soll ihn dort nachziehen) */
+:root{--status-h:28px}
+body{overflow:hidden;min-width:720px;min-height:620px;font:var(--fett-grund) var(--fs)/var(--lh) var(--schrift);color:var(--text);-webkit-font-smoothing:antialiased}
+b,strong,h1,h2,h3{font-weight:var(--fett-titel)}
+button,input,textarea,select{font:inherit;color:inherit}
+button{background:none;border:0;cursor:pointer;padding:0}
+:focus-visible{outline:2px solid var(--fokus);outline-offset:2px}
+[hidden]{display:none!important}
+.lw-sym{flex:none;width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.lw-sym--gross{width:20px;height:20px}
+.lw-sym--schiene{width:23px;height:23px}
+.lw-sym--klein{width:14px;height:14px}
+.lw-nur-leser{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+
+/* ===== Raster: obere Leiste, Mitte, Statuszeile; 8 px zwischen den Platten ===== */
+#lw-app{height:100%;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:var(--kopf-h) minmax(0,1fr) var(--status-h);gap:var(--abstand);padding:8px 10px;transform-origin:50% 50%}
+
+.lw-sprung{position:fixed;left:96px;top:-80px;z-index:90;display:inline-flex;align-items:center;height:32px;padding:0 var(--a4);border-radius:var(--r-pille);background:rgb(var(--sand));color:var(--auf-sand);font-weight:650;text-decoration:none;box-shadow:var(--ring),var(--tiefe-3)}
+.lw-sprung:focus-visible{top:8px;outline-color:var(--fokus-auf-sand)}
+
+/* ===== obere Leiste: links Logo und Pfad, Mitte Umschalter, rechts Aktionen ===== */
+#lw-kopf{border-radius:var(--r-pille);display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:10px;padding:0 7px 0 8px;z-index:40;min-width:0}
+.lw-kopf-links{display:flex;align-items:center;gap:8px;min-width:0;overflow:hidden;white-space:nowrap}
+.lw-kopf-rechts{display:flex;justify-content:flex-end;align-items:center;gap:8px;min-width:0}
+#lw-kopf-werkzeug,#lw-kopf-aktion{display:flex;align-items:center;gap:8px;flex:none}
+#lw-kopf-werkzeug:empty,#lw-kopf-aktion:empty{display:none}
+.lw-marke{flex:none;display:flex;align-items:center}
+.lw-logo{display:block;width:32px;height:32px;border-radius:9px;box-shadow:0 0 0 1px rgba(230,211,181,.35),0 3px 8px rgba(0,0,0,.4)}
+
+/* ===== Mitte: linke Kapsel und Bühne ===== */
+#lw-mitte{display:flex;gap:var(--abstand);min-height:0;min-width:0;position:relative}
+#lw-leiste{align-self:center;height:min(460px,100%);border-radius:var(--r-kapsel);padding:8px 0 14px}
+#lw-leiste.lw-sb--breit{border-radius:32px}
+#lw-buehne{flex:1;min-width:0;min-height:0;position:relative}
+#lw-buehne>section,#lw-buehne>.lw-platte{position:absolute;inset:0;display:flex;flex-direction:column;min-width:0;min-height:0}
+/* Bibliothek, Funktionen, Export: eine Glasplatte, darin scrollt die Ansicht */
+.lw-platte{border-radius:var(--r-platte);overflow:hidden}
+#lw-buehne>.lw-platte:has(>section[hidden]){display:none}
+.lw-platte>section{flex:1;min-height:0;min-width:0;display:flex;flex-direction:column;overflow:auto}
+
+/* ===== Editor: Menüband, darunter Seitenbereich, Dokumentfläche, rechter Bereich ===== */
+#ansicht-editor{gap:var(--abstand);overflow:visible}
+#lw-band{flex:none;border-radius:var(--r-platte);z-index:35;min-width:0}
+.lw-ed-koerper{flex:1;display:flex;gap:var(--abstand);min-height:0;min-width:0;position:relative}
+.lw-ed-mitte{flex:1;min-width:0;min-height:0;position:relative;display:flex;flex-direction:column;border-radius:var(--r-platte);overflow:hidden;container-type:inline-size}
+#lw-arbeitsflaeche{flex:1;min-height:0;overflow:auto;position:relative}
+#lw-zoomleiste{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);z-index:6;display:flex;align-items:center;gap:2px;height:38px;padding:0 6px;border-radius:var(--r-pille);white-space:nowrap}
+#lw-zoom,#lw-zoom-extra{display:flex;align-items:center;gap:2px}
+
+/* ===== Statuszeile ===== */
+#lw-status{border-radius:var(--r-pille);display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:16px;padding:0 14px;font-size:var(--fs-klein);line-height:var(--lh-klein);white-space:nowrap;overflow:hidden;min-width:0}
+.lw-status-links{display:flex;align-items:center;gap:16px;min-width:0}
+.lw-status-mitte{display:flex;align-items:center;gap:16px}
+.lw-status-rechts{display:flex;align-items:center;justify-content:flex-end;gap:16px;min-width:0}
+
+/* ===== Ebenen über allem (leer, JS füllt) ===== */
+#lw-dialoge{position:fixed;inset:0;z-index:50;pointer-events:none}
+#lw-menues{position:fixed;inset:0;z-index:70;pointer-events:none}
+#lw-menues>*{pointer-events:auto}
+#lw-toasts{position:fixed;left:50%;bottom:calc(var(--status-h) + 24px);transform:translateX(-50%);z-index:80;display:flex;flex-direction:column;align-items:center;gap:var(--a2);pointer-events:none;max-width:calc(100vw - 64px)}
+body[data-ansicht="editor"] #lw-toasts{bottom:calc(var(--status-h) + 78px)}
+#lw-toasts>*{pointer-events:auto;flex:none}   /* Meldungen werden nie zusammengedrückt: mehrere stehen untereinander, jede in voller Höhe */
+
+/* ===== Modus Lernende ===== */
+body[data-modus="lernende"] #lw-band,
+body[data-modus="lernende"] #lw-panel,
+body[data-modus="lernende"] #lw-zone-rechts,
+body[data-modus="lernende"] #lw-seitenleiste-fuss{display:none}
+body:not([data-ansicht="editor"]) #lw-zone-rechts{display:none}
+
+@keyframes lw-ein{from{opacity:0}to{opacity:1}}
+@keyframes lw-hoch{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes lw-puls{from{opacity:1}to{opacity:.35}}
+
+body:not([data-modus="lernende"]) #lw-vorlesen-kopf{display:none}
+#lw-panel-inhalt[data-gesperrt]{opacity:var(--aus,.5)}
+
+/* ===== A7: Hinweisstreifen im Modus «Vorschau Lernende» (steht dort, wo sonst das Menüband ist) ===== */
+.lw-vorschau-streifen{flex:none;display:flex;align-items:center;justify-content:center;gap:var(--a3);min-height:40px;padding:var(--a1) var(--a2) var(--a1) var(--a4);border-radius:var(--r-pille);font-weight:var(--fett-grund)}
+body:not([data-modus="lernende"]) #lw-vorschau-streifen{display:none}
+.lw-vorschau-streifen .lw-knopf{flex:none}
+
+/* Runde 4 (Befund 2): Unter 1080 px Fensterbreite werden die fixierten Seitenbereiche schmaler, damit die Dokumentfläche Platz behält
+   (Mindestbreite von body jetzt 720 px; darunter scrollt html waagrecht ab dem linken Rand). */
+@media (max-width:1079px){
+  .lw-sb:not(.lw-frei){width:min(var(--b),210px)}
+}

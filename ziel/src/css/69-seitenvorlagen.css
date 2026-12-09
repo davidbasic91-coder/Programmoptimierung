@@ -1,0 +1,14 @@
+/* == 69-seitenvorlagen.css == */
+/* 69-seitenvorlagen: Dialog «Seitenvorlage» und die Ersatzschrift für «Century Gothic». Farben nur aus 00-werte.css. */
+/* Runde 3 (Paket editor): Die Ersatzschrift Inter für «Century Gothic» ist weg. Die echte Century Gothic steht als @font-face in rest/00-kopf.html. */
+
+.lw-dialog--vorlagen .lw-sv-liste{display:grid;grid-template-columns:1fr 1fr;gap:var(--a2);max-height:52vh;overflow:auto;padding:3px}
+.lw-sv-eintrag{display:grid;grid-template-columns:auto 1fr;column-gap:var(--a2);align-items:start;padding:var(--a2) var(--a3);border:0;border-radius:var(--r-karte);background-color:var(--kachel);box-shadow:var(--schatten-karte);color:var(--text);cursor:pointer;transition:background-color var(--dauer) ease,color var(--dauer) ease}
+.lw-sv-eintrag:hover{background-color:var(--flaeche-erhoeht)}
+.lw-sv-eintrag:has(input:checked){background-color:var(--sand-aktiv);color:var(--auf-sand);box-shadow:var(--ring),var(--schatten-karte)}
+.lw-sv-eintrag:has(input:checked) .lw-sv-text{color:var(--auf-sand)}
+.lw-sv-eintrag input{accent-color:var(--bordeaux)}
+.lw-sv-eintrag:has(input:focus-visible){outline:2px solid var(--fokus);outline-offset:2px}
+.lw-sv-eintrag input{margin-top:3px}
+.lw-sv-name{font-weight:600}
+.lw-sv-text{grid-column:2;font-size:max(var(--fs-klein),var(--fs-mini,12px));line-height:var(--lh-klein);color:var(--text-2)}

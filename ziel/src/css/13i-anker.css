@@ -1,0 +1,5 @@
+/* == 13i-anker.css: Ankerzeichen am Rand des Absatzes, an dem das gewählte Objekt hängt (13i-anker.js) == */
+.lw-anker-zeichen{pointer-events:none;z-index:4;width:calc(16px * var(--gz,1));height:calc(16px * var(--gz,1));color:var(--bordeaux)}
+.lw-anker-zeichen svg{display:block;width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+body[data-modus="lernende"] .lw-anker-zeichen{display:none}
+@media print{.lw-anker-zeichen{display:none !important}}

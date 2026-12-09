@@ -1,0 +1,88 @@
+/* == 40-seite.css == */
+/* 40-seite: die Seite/Folie und ihr Inhalt. Einheiten mm/pt, damit Druckmasse stimmen.
+   Formatvorlagen kommen als [data-vorlage="id"]{…} aus <style id="lw-vorlagen">; die Grundwerte hier sind mit :where() schwach,
+   damit die Vorlagen sie immer überschreiben. */
+.lw-seite{position:relative;flex:none;margin-left:auto;margin-right:auto;background:var(--weiss);color:#2C100E;font-family:var(--schrift);box-shadow:var(--schatten-seite);overflow:visible}
+/* Ferne Seiten (10c-ferne-seiten.js): der Browser rechnet und malt sie nicht; Breite und Höhe sind fest, die Grösse bleibt gleich. Beim Drucken nie. */
+.lw-seite.lw-fern{content-visibility:auto}
+.lw-seite.lw-fern.lw-misst{content-visibility:visible}   /* kurz während der Überlauf-Messung (10-editor.js, misseSeite) */
+@media print{.lw-seite.lw-fern{content-visibility:visible}}
+.lw-seite.ist-voll{box-shadow:0 0 0 2px var(--sperre),var(--schatten-seite)}
+.lw-ueberlauf{position:absolute;left:0;right:0;bottom:0;zoom:var(--gz,1);display:flex;align-items:center;gap:8px;height:24px;padding:0 12px;background:var(--sperre-f);color:var(--sperre);box-shadow:inset 0 2px 0 var(--sperre);font-size:14px;line-height:20px;font-weight:600;pointer-events:none}
+.lw-ring{animation:lw-ring 1500ms ease-out both}
+.lw-ring{box-shadow:0 0 0 3px var(--auswahl-strich),var(--schatten-seite)}
+@keyframes lw-ring{0%,70%{box-shadow:0 0 0 3px var(--auswahl-strich),var(--schatten-seite)}100%{box-shadow:0 0 0 3px transparent,var(--schatten-seite)}}
+
+/* ===== Rahmen ===== */
+.lw-rahmen{position:absolute;overflow:visible;outline:none;word-wrap:break-word;overflow-wrap:break-word}
+.lw-rahmen:focus,.lw-rahmen:focus-visible{outline:none}
+body:not([data-modus="lernende"]) .lw-rahmen:focus-within{outline:1px dashed var(--auswahl-strich);outline-offset:1mm}
+.lw-rahmen[data-leer="true"]::before{content:attr(data-platzhalter);color:#8A6F63;pointer-events:none;position:absolute;left:0;top:0}
+/* Runde 4: Hinweis am leeren Absatz: Grösse, Schrift, Farbe, Ausrichtung des Feldes (geerbt), nur abgeschwächt; lesbar auf hellen und dunklen Folien */
+.lw-b[data-leer="true"]:not([data-liste])::before{content:attr(data-platzhalter);color:inherit;opacity:.55;font-style:italic;pointer-events:none;position:absolute;left:0;right:0;top:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lw-rahmen[data-leer="true"]:has(> p.lw-b[data-leer="true"]:not([data-liste]))::before{content:none !important}
+.lw-b[data-leer="true"]{position:relative;min-height:1.4em}
+.lw-rahmen[data-rolle="titel"][data-leer="true"]:not([data-platzhalter])::before,.lw-rahmen[data-rolle="titel"] .lw-b[data-leer="true"]:not([data-platzhalter])::before{content:"Titel eingeben"}
+.lw-rahmen[data-rolle="inhalt"][data-leer="true"]:not([data-platzhalter])::before,.lw-rahmen[data-rolle="inhalt"] .lw-b[data-leer="true"]:not([data-platzhalter])::before{content:"Inhalt eingeben"}
+.lw-rahmen[data-rolle="haupt"][data-leer="true"]:not([data-platzhalter])::before,.lw-rahmen[data-rolle="haupt"] .lw-b[data-leer="true"]:not([data-platzhalter])::before{content:"Hier schreiben"}
+.lw-rahmen[data-rolle="frei"][data-leer="true"]:not([data-platzhalter])::before{content:"Text eingeben"}
+
+/* ===== Absätze ===== */
+:where(.lw-b){margin:0;font-family:var(--schrift);font-size:11pt;line-height:1.4;font-weight:400;color:#2C100E}
+.lw-b{counter-reset:lw-n0 lw-n1 lw-n2 lw-n3}
+[data-ausrichtung="links"]{text-align:left}
+[data-ausrichtung="mitte"]{text-align:center}
+[data-ausrichtung="rechts"]{text-align:right}
+[data-ausrichtung="block"]{text-align:justify;hyphens:auto}
+
+/* ===== Listen: flache Absätze, Zeichen und Nummern per Zähler. Einzug je Ebene 6 mm, Zeichen hängend ===== */
+p.lw-b[data-liste]{position:relative;counter-reset:none;padding-left:calc(6mm * (var(--e,0) + 1))}
+p.lw-b[data-liste][data-ebene="0"]{--e:0}
+p.lw-b[data-liste][data-ebene="1"]{--e:1}
+p.lw-b[data-liste][data-ebene="2"]{--e:2}
+p.lw-b[data-liste][data-ebene="3"]{--e:3}
+p.lw-b[data-liste]::before{position:absolute;left:calc(6mm * var(--e,0));width:6mm;box-sizing:border-box;padding-right:1.2mm;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+p.lw-b[data-liste="punkt"][data-ebene="0"]::before,p.lw-b[data-liste="punkt"][data-ebene="2"]::before{content:"\2022"}
+p.lw-b[data-liste="punkt"][data-ebene="1"]::before,p.lw-b[data-liste="punkt"][data-ebene="3"]::before{content:"\2013"}
+p.lw-b[data-liste="nummer"][data-ebene="0"]::before{content:counter(lw-n0,decimal) "."}
+p.lw-b[data-liste="nummer"][data-ebene="1"]::before{content:counter(lw-n1,lower-alpha) ")"}
+p.lw-b[data-liste="nummer"][data-ebene="2"]::before{content:counter(lw-n2,lower-roman) "."}
+p.lw-b[data-liste="nummer"][data-ebene="3"]::before{content:counter(lw-n3,decimal) ")"}
+/* Zähler: ein Absatz ohne Liste setzt zurück (oben); in Listen zählt die Ebene hoch und setzt tiefere Ebenen zurück */
+p.lw-b[data-liste][data-ebene="0"]{counter-increment:lw-n0;counter-reset:lw-n1 lw-n2 lw-n3}
+p.lw-b[data-liste][data-ebene="1"]{counter-increment:lw-n1;counter-reset:lw-n2 lw-n3}
+p.lw-b[data-liste][data-ebene="2"]{counter-increment:lw-n2;counter-reset:lw-n3}
+p.lw-b[data-liste][data-ebene="3"]{counter-increment:lw-n3}
+p.lw-b[data-liste="punkt"][data-ebene="0"]{counter-increment:none;counter-reset:lw-n1 lw-n2 lw-n3}
+p.lw-b[data-liste="punkt"][data-ebene="1"]{counter-increment:none;counter-reset:lw-n2 lw-n3}
+p.lw-b[data-liste="punkt"][data-ebene="2"]{counter-increment:none;counter-reset:lw-n3}
+p.lw-b[data-liste="punkt"][data-ebene="3"]{counter-increment:none}
+
+/* ===== Tabellen ===== */
+table.lw-tabelle{border-collapse:collapse;table-layout:fixed;width:100%;font-family:var(--schrift);font-size:10pt;line-height:1.35;color:#2C100E}
+.lw-tabelle th,.lw-tabelle td{border:0.5pt solid #8C6542;padding:1.5mm 2mm;vertical-align:top;text-align:left;overflow-wrap:anywhere;font-weight:400}
+.lw-tabelle th{font-weight:700;background:#EFE6D8}
+.lw-tabelle td:focus-visible,.lw-tabelle th:focus-visible{outline:none}
+/* Tabellenstile (Paket T): die Merkmale setzt 30-tabellen.js als data-zs an die Zellen; Farben nur aus den Variablen */
+.lw-tabelle td[data-zs~="fett"]{font-weight:700}
+.lw-tabelle [data-zs~="mitte"]{text-align:center}
+.lw-tabelle td[data-zs~="flaeche"]{background:var(--flaeche-erhoeht)}
+.lw-tabelle td[data-zs~="hoch"]{height:10mm}
+.lw-tabelle td[data-zs~="gestrichelt"]{border-style:dashed}
+.lw-tabelle td[data-ampel="gr"]{background:var(--mk-gruen)}
+.lw-tabelle td[data-ampel="ge"]{background:var(--mk-gelb)}
+.lw-tabelle td[data-ampel="or"]{background:var(--mk-orange)}
+.lw-tabelle td[data-ampel="ro"]{background:var(--mk-rosa)}
+.lw-rahmen[contenteditable="true"] .lw-tabelle td[data-ampel]::before{content:attr(data-ampel-text) " ";font-weight:700;user-select:none}
+.lw-tabelle .lw-ampel-marke{font-weight:700}
+
+/* ===== Marker und Suchtreffer ===== */
+mark[data-farbe]{color:inherit;padding:0;border-radius:.4mm}
+mark[data-farbe="gelb"]{background:var(--mk-gelb)}
+mark[data-farbe="gruen"]{background:var(--mk-gruen)}
+mark[data-farbe="blau"]{background:var(--mk-blau)}
+mark[data-farbe="rosa"]{background:var(--mk-rosa)}
+mark[data-farbe="orange"]{background:var(--mk-orange)}
+.lw-treffer{background:rgba(163,84,45,.22);color:inherit;box-shadow:inset 0 -0.5mm 0 var(--auswahl-strich);border-radius:.4mm}
+.lw-treffer--aktuell{background:var(--auswahl-strich);color:#FFFFFF;box-shadow:none;font-weight:600}
+.lw-b a{color:#8F3E2E;text-decoration:underline;text-underline-offset:.6mm}

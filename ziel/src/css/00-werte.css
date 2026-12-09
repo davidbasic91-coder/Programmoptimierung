@@ -1,0 +1,145 @@
+/* == 00-werte.css == */
+/* 00-werte: Farben, Schrift, Abstände, Radien, Bewegung. Glas-Design (docs/GLAS.md). Besitzer: Leitung.
+   Andere Dateien benutzen nur diese Variablen. Zwei Welten:
+   1. Oberfläche (dunkles Glas): gilt überall.
+   2. Papier (.lw-seite, .lw-hell): die alten hellen Werte, damit das Dokument und alles, was auf dem Blatt liegt,
+      genau so aussieht wie vor dem Umbau. */
+@font-face{font-family:"Inter";src:url("schriften/InterVariable.woff2") format("woff2");font-weight:100 900;font-style:normal;font-display:swap}
+@font-face{font-family:"Inter";src:url("schriften/InterVariable-Italic.woff2") format("woff2");font-weight:100 900;font-style:italic;font-display:swap}
+
+@property --m1{syntax:"<color>";inherits:true;initial-value:#9a6c4e}
+@property --m2{syntax:"<color>";inherits:true;initial-value:#857363}
+@property --m3{syntax:"<color>";inherits:true;initial-value:#996840}
+@property --m4{syntax:"<color>";inherits:true;initial-value:#645a52}
+@property --schein{syntax:"<number>";inherits:false;initial-value:0}
+/* Schein am Knopf (03-glas.js setzt --x/--y in % auf dem Knopf selbst, 05-glas.css liest sie dort): ohne Vererbung,
+   damit eine Mausbewegung nicht den Stil aller Kinder neu berechnen lässt (D9). --lx/--ly bleiben unregistriert:
+   .lw-glas::after liest sie, und ein Pseudo-Element erbt nur vererbbare Werte (mit inherits:false wäre das Licht weg). */
+@property --x{syntax:"<percentage>";inherits:false;initial-value:50%}
+@property --y{syntax:"<percentage>";inherits:false;initial-value:50%}
+
+:root{
+  color-scheme:dark;
+
+  /* ---------- Glas: Grundfarben als R,G,B (für rgba(var(--x),Deckkraft)) ---------- */
+  --aussen:61,31,18;        /* #3D1F12 äussere Bereiche: obere Leiste, linke Leiste, Statuszeile (40 %) */
+  --innen:74,47,36;         /* #4A2F24 innere Bereiche: Menüband, Seitenbereich, rechter Bereich (60 %) */
+  --sand:230,211,181;       /* #E6D3B5 warmer Sand: Schrift auf Braun und Akzentflächen */
+  --sand-farbe:#E6D3B5;
+  --auf-sand:#3D1F12;       /* Schrift auf Sandflächen */
+  --bordeaux:#5C2028;       /* zweiter Akzent, nur auf oder an Sandflächen */
+  --auf-bordeaux:#F2E6D0;
+  --deck-aussen:.50; --deck-innen:.60; --deck-tisch:.38; --deck-vorn-innen:.94; --deck-vorn-aussen:.76; --deck-fenster:.90;
+  --sand-knopf:rgba(var(--sand),.86);   /* «Prüfen und exportieren», Hauptknöpfe */
+  --sand-leiste:rgba(var(--sand),.90);  /* untere Leiste */
+  --sand-aktiv:rgba(var(--sand),.92);   /* aktive Einträge, gleitende Markierung */
+  --kachel:rgba(255,255,255,.04);       /* Kacheln im rechten Bereich und überall sonst */
+  --tief:rgba(18,8,3,.30);              /* eingelassene Flächen: Felder, Umschalter */
+  --ring:inset 0 0 0 1px rgba(92,32,40,.50);   /* feiner Bordeaux-Rand an Sandflächen */
+  --glanz:inset 0 1px 1px rgba(255,255,255,.52),inset 0 -1px 1px rgba(255,255,255,.14);
+  --trennstrich:linear-gradient(transparent,rgba(255,255,255,.18),transparent);  /* läuft oben und unten weich aus */
+  --trennstrich-quer:linear-gradient(90deg,transparent,rgba(255,255,255,.18),transparent);
+
+  /* ---------- die bisherigen Namen, neu auf dunklem Glas ---------- */
+  --rahmen:#3D1F12; --rahmen-2:rgba(255,255,255,.08); --rahmen-text:#E6D3B5; --rahmen-text-2:#E6D3B5;
+  --grund:#4A2F24;                       /* deckende Innenfarbe (Ersatz, wo kein Glas möglich ist) */
+  --buehne:rgba(var(--innen),.38);
+  --flaeche-erhoeht:rgba(255,255,255,.07);
+  --linie-leise:rgba(255,255,255,.10);
+  --linie:rgba(230,211,181,.60);         /* Ränder von Bedienelementen: mindestens 3 : 1 auf Braun */
+  --text:#E6D3B5; --text-2:#E6D3B5; --text-3:var(--text);
+  --akzent:rgba(var(--sand),.86); --akzent-hover:rgba(var(--sand),.96); --auf-akzent:#3D1F12;
+  --auswahl:rgba(var(--sand),.16);       /* leise Hervorhebung, Schrift bleibt Sand. Deutliche Sandfläche: --sand-aktiv mit color:var(--auf-sand) */
+  --auswahl-strich:#E6D3B5; --akzent-rahmen:#E6D3B5;
+  --fokus:#E6D3B5; --fokus-rahmen:#E6D3B5; --fokus-auf-sand:#5C2028;
+  --sperre:#FFD9CF; --sperre-f:rgba(92,32,40,.62);
+  --hinweis:#F3DDB0; --hinweis-f:rgba(255,255,255,.07);
+  --ok:#E6D3B5; --ok-f:rgba(255,255,255,.07);
+  --weiss:#FFFFFF;
+  --feld:rgba(18,8,3,.30); --feld-rand:rgba(255,255,255,.07); --feld-linie:rgba(230,211,181,.60); /* Rand von Eingabefeldern, mind. 3:1 (docs/KONTRAST-MESSUNG.md) */
+
+  /* Markerfarben auf der Seite */
+  --mk-gelb:#FFE066; --mk-gruen:#A9E5A0; --mk-blau:#A6D3F7; --mk-rosa:#F8B3D1; --mk-orange:#FFC078;
+
+  /* ---------- Schrift ---------- */
+  --schrift:"Inter",-apple-system,BlinkMacSystemFont,"SF Pro Display",system-ui,sans-serif;   /* Inter zuerst (D7), @font-face oben */
+  --fs:13px; --lh:18px; --fs-klein:12px; --lh-klein:15px; --fs-lead:14px; --lh-lead:20px; --fs-titel:18px; --lh-titel:24px;
+  --fett-grund:500; --fett-titel:700;
+  --fs-mini:12px;           /* kleinste erlaubte Schrift in der Oberfläche (C11), nicht im Papier */
+  /* ---------- Symbolgrössen (D6) ---------- */
+  --sym-s:14px; --sym-m:16px; --sym-l:20px;
+
+  /* ---------- Abstände (4-px-Raster) ---------- */
+  --a1:4px; --a2:8px; --a3:12px; --a4:16px; --a5:20px; --a6:24px; --a8:32px; --a10:40px; --a12:48px;
+  --abstand:8px;            /* zwischen den Platten */
+  /* ---------- Radien ---------- */
+  --r1:10px; --r2:14px; --r3:18px;
+  --r-pille:99px; --r-karte:18px; --r-platte:26px; --r-kapsel:36px; --r-fenster:36px;
+  /* --r-m (59-kasten.css) bleibt bewusst ungesetzt: der Kasten nutzt seinen Rückfallwert 6 px. Mit var(--r2) hätte er auf dem Papier
+     8 px und in der Vorführung 8 px statt 6 px bekommen; die Druckwelt bleibt unverändert (Gegenprüfung kern). */
+
+  /* ---------- Masse des Gerüsts ---------- */
+  --kopf-h:46px; --status-h:28px; --schiene-b:76px; --seitenleiste-b:210px; --panel-b:240px;
+  --knopf-h:32px; --knopf-klein-h:28px;
+
+  /* ---------- Tiefe: drei Ebenen ---------- */
+  --dicke:inset 0 1px 0 rgba(255,255,255,.50),inset 0 10px 18px -12px rgba(255,255,255,.30),
+    inset 0 0 0 4px rgba(255,255,255,.018),inset 0 -1px 0 rgba(255,225,196,.30),inset 0 -14px 22px -16px rgba(255,190,130,.42);
+  --tiefe-1:var(--dicke),0 8px 18px -12px rgba(0,0,0,.5);                              /* hinten: Dokumentfläche */
+  --tiefe-2:var(--dicke),0 2px 4px rgba(0,0,0,.14),0 18px 34px -18px rgba(0,0,0,.62);  /* Mitte: Leisten, Seitenbereiche */
+  --tiefe-3:var(--dicke),0 6px 12px rgba(0,0,0,.20),0 34px 64px -20px rgba(0,0,0,.72); /* vorne: untere Leiste, Aufgeklapptes, Fenster */
+  --schatten-seite:0 14px 40px rgba(8,3,1,.45);
+  --schatten-menue:var(--tiefe-3);
+  --schatten-dialog:var(--tiefe-3);
+  --schatten-toast:var(--tiefe-3);
+  --schatten-karte:inset 0 1px 0 rgba(255,255,255,.14),0 6px 14px -10px rgba(0,0,0,.5);
+  --schatten-knopf:0 3px 8px rgba(0,0,0,.35);   /* gedrückter Sandknopf (wie --t-an-rand in 20-teile.css) */
+  --schleier:transparent;   /* das Interface weicht zurück (body.lw-vorn), es wird nicht übermalt */
+
+  /* ---------- Bewegung ---------- */
+  --weich:cubic-bezier(.2,.8,.2,1);
+  --gleit:cubic-bezier(.32,.72,0,1);
+  --feder:cubic-bezier(.3,1.25,.5,1);
+  --dauer:450ms;            /* Farben und Flächen */
+  --dauer-feder:650ms;      /* Anheben, Gleiten */
+  --dauer-bereich:650ms;    /* Bereich fixieren oder zuklappen */
+  --t-schnell:180ms;        /* Hover, Menü zu, kleine Rückmeldungen (D6) */
+  --t-mittel:320ms;         /* Einblenden, Fortschritt */
+  --t-lang:450ms;           /* grössere Flächen */
+  /* ---------- Zustand «aus» (D5) ---------- */
+  --aus:.62;                /* Deckkraft für ausgeschaltete Teile, wo nicht die Schriftfarbe --t-aus (20-teile.css) gilt */
+  /* ---------- Ebenen (D6), Werte wie bisher in 10-rahmen.css und 05-glas.css ---------- */
+  --z-seite:2; --z-platte:30; --z-schwebe:40; --z-dialog:50; --z-fenster:50; --z-menue:70; --z-toast:80; --z-sprung:90;
+
+  /* ---------- Raum: Stimmung «Abend» (Start) ---------- */
+  --raum-grund:#35231a; --m1:#9a6c4e; --m2:#857363; --m3:#996840; --m4:#645a52;
+}
+@supports (animation-timing-function:linear(0,1)){
+  :root{--feder:linear(0,.006,.025 2.8%,.101 6.1%,.539 18.9%,.721 25.3%,.849 31.5%,.937 38.1%,.968 41.8%,.991 45.7%,1.006 50.1%,1.015 55%,1.017 63.9%,1.001 85%,1)}
+}
+body[data-stimmung="Kamin"]{--raum-grund:#2a130a;--m1:#a25833;--m2:#855041;--m3:#a6622e;--m4:#68392a}
+body[data-stimmung="Nebel"]{--raum-grund:#232628;--m1:#7b7571;--m2:#66747c;--m3:#847465;--m4:#4b5459}
+
+/* ---------- Papier: das Dokument behält seine eigenen Farben ----------
+   Alles innerhalb von .lw-seite (das weisse Blatt, auch in Miniaturen, Vorschauen und Messflächen) und innerhalb von
+   .lw-hell (für eigene helle Inseln, z. B. eine Vorschau in einem Dialog) rechnet mit den Werten von vor dem Umbau. */
+.lw-seite,.lw-hell{
+  color-scheme:light;
+  --rahmen:#38291C; --rahmen-2:#463423; --rahmen-text:#F2EBE2; --rahmen-text-2:#DBC9B0;
+  --grund:#F8F5F1; --buehne:#F0E9DF; --flaeche-erhoeht:#EBE1D4; --linie-leise:#E1D2BE; --linie:#8C6542;
+  --text:#2C100E; --text-2:#623D2E; --text-3:#68411D;
+  --akzent:#8F3E2E; --akzent-hover:#7A3527; --auf-akzent:#FFFFFF;
+  --auswahl:#EEE0D9; --auswahl-strich:#A3542D; --akzent-rahmen:#BA7F62;
+  --fokus:#8B5727; --fokus-rahmen:#BD9C6F;
+  --sperre:#431816; --sperre-f:#F2E8E6;
+  --hinweis:#764A21; --hinweis-f:#F0E7E0;
+  --ok:#4C3826; --ok-f:#EEE6DB;
+  --feld:#FFFFFF; --feld-rand:#8C6542; --feld-linie:#8C6542;
+  --kachel:#EBE1D4; --tief:#EBE1D4;
+  --schrift:"Inter",-apple-system,system-ui,sans-serif;
+  --fs:14px; --lh:20px; --fs-klein:13px; --lh-klein:16px; --fs-lead:15px; --lh-lead:22px; --fs-titel:20px; --lh-titel:28px;
+  --r1:4px; --r2:8px; --r3:12px;
+  --schatten-menue:0 12px 32px -8px rgba(56,41,28,.55);
+  --schatten-karte:0 2px 8px rgba(56,41,28,.14);
+  --dauer:120ms;
+}
