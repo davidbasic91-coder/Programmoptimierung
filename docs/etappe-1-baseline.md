@@ -136,6 +136,10 @@ Festgelegt von A, wie im Plan verlangt. Ein Paket besteht, wenn alle vier Punkte
 
 Begründung: Die Ladezeit streut hier zwischen 617 und 713 ms (rund 15 %). Eine engere Schwelle würde Zufall als Verschlechterung melden. Absolute Zeiten von anderen Maschinen sind nicht vergleichbar, deshalb immer vorher und nachher am selben Ort messen. Ein Paket, das bewusst mehr Grösse braucht (neue Funktion), nennt das im PR und braucht die Zustimmung des Auftraggebers.
 
+**Nachtrag 9.12.2026, Entscheid des Auftraggebers (Tor 1 und Rückfrage nach Prüfer #5):** Die vier Punkte sind bestätigt, reichen aber nicht. Der Massstab wird um Abläufe mit Datenwirkung erweitert: **Speichern und Laden, Rückgängig, Import, Export.** Grund (Fund TEST-04 von #5, von A am Text nachgeprüft): Ein Paket, das einen dieser Abläufe beschädigt, bestünde die vier Punkte oben. Die genauen Prüfungen und Schwellen legt B in Etappe 3 in `SPEC.md` fest, Vorschläge stehen im Rohbericht `docs/etappe-2-rohberichte/a-05-testluecken-sonnet.md`, Abschnitt 4. Bis dahin gilt: Die vier Punkte sind notwendig, nicht hinreichend.
+
+**Nachtrag 9.12.2026, Ruhemodus:** Alle Zeiten in Abschnitt 5 wurden im Ruhemodus gemessen (ohne Glas-Bewegung), weil das Programm sie unter einem Testbrowser abschaltet (`03-glas.js:27`, gemessen: `navigator.webdriver` ist `true`). Vergleich mit voller Bewegung: Abschnitt 5.4.
+
 ## 7. Ersatzprüfung für #15 (Verifizierer B) und für `/verify`
 
 `/verify` gibt es für B nicht, und das Programm hat keine Tests. Ersatz, läuft ganz in `ziel/`:
