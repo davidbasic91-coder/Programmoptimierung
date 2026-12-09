@@ -545,6 +545,45 @@ async function u4_6(browser, z) {
   } finally { await t.ctx.close(); }
 }
 
+/* ================= U4-6b ================= */
+// Nachtrag aus dem Review (#19, 9.12.2026): Die Markierung im Text geht als Abschnitt «AUSWAHL» mit. Sie darf keine Nur-Lehrperson-Stelle tragen.
+// Lage wie U4-6; markiert wird der ganze Absatz «Vorn NURLEHR hinten». Gemessen wird auch, ob die Markierung beim Klick auf «Senden …» noch gilt
+// (LW.editor.auswahl().text vor dem Füllen des Felds und danach). Gilt sie nicht mehr, ist die Zeile ROT mit «NICHT GEMESSEN».
+async function u4_6b(browser, z) {
+  const t = await oeffne(browser, z.url);
+  try {
+    const ids = await lage(t, { bloecke: [
+      { typ: 'absatz', html: 'SICHTBAR1' },
+      { typ: 'absatz', html: 'Vorn <span data-lw-fassung="lehr">NURLEHR</span> hinten' }
+    ] });
+    await oeffnePanel(t);
+    const markiere = () => t.lw(id => {
+      var el = document.querySelector('#lw-seiten [data-block="' + id + '"]'); if (!el) return null;
+      var r = document.createRange(); r.selectNodeContents(el); var s = window.getSelection(); s.removeAllRanges(); s.addRange(r);
+      document.dispatchEvent(new Event('selectionchange'));
+      return LW.editor.auswahl().text;
+    }, ids[1]);
+    const vorher = await markiere();
+    if (vorher === null) throw new Error('Lage nicht hergestellt: Block ' + ids[1] + ' nicht im Blatt.');
+    if (!/Vorn/.test(vorher)) throw new Error('Lage nicht hergestellt: Markierung ohne «Vorn» (' + JSON.stringify(vorher) + ').');
+    const f = await finde(t);
+    if (!f.feld || !f.senden) return { ok: false, text: 'NICHT GEMESSEN (' + FEHLT(f) + ')' };
+    await t.page.locator('[data-u4="feld"]').fill('Prüfe die Sprache');
+    const nachher = await t.lw(() => LW.editor.auswahl().text);
+    const r = await sendeAuftrag(t, 'Prüfe die Sprache');
+    if (!r.ok) return { ok: false, text: 'NICHT GEMESSEN (' + r.grund + ')' };
+    const gezeigt = r.dialog.gesendet + '\n' + r.dialog.auftrag;
+    await klickeSenden(t);
+    await t.warte(() => window.__claude.n >= 1, null, 8000).catch(() => {});
+    const raus = await t.lw(() => window.__claude.aufrufe.map(a => a.auftrag).join('\n'));
+    const alles = gezeigt + '\n' + raus;
+    const leck = alles.indexOf('NURLEHR') >= 0, abschnitt = /AUSWAHL/.test(alles), gilt = /Vorn/.test(nachher);
+    const ok = !leck && gilt && abschnitt && raus.length > 0;
+    return { ok, text: 'Markierung vor dem Füllen: «' + kurz(vorher, 40) + '»; beim Senden: «' + kurz(nachher, 40) + '»' + (gilt ? '' : ' (gilt NICHT mehr, Weg so nicht messbar)') +
+      '; Abschnitt «AUSWAHL» im Text: ' + (abschnitt ? 'ja' : 'NEIN') + '; «NURLEHR» im Sende-Dialog oder gesendeten Text: ' + (leck ? 'JA (Leck)' : 'nein') + ' (angezeigt ' + gezeigt.length + ' Zeichen, hinausgegangen ' + raus.length + ')' };
+  } finally { await t.ctx.close(); }
+}
+
 /* ================= U4-7 ================= */
 async function u4_7(browser, z) {
   const t = await oeffne(browser, z.url);
@@ -757,6 +796,7 @@ const KRITERIEN = [
   ['U4-4',  'SOLL-01       ', 'Antwort «Hallo»: klarer Hinweis, Dokument unverändert', u4_4],
   ['U4-5',  'IDEE-02       ', 'Kasten im Kontext (ABC), Lösung nicht (GEHEIM)', u4_5],
   ['U4-6',  'Entscheid #16 ', 'Nur-Lehrperson-Inhalt nicht im Kontext und nicht im Sende-Text', u4_6],
+  ['U4-6b', 'Entscheid #16 ', 'Markierung mit Nur-Lehrperson-Stelle: nicht im Sende-Text', u4_6b],
   ['U4-7',  'IDEE-02       ', 'Kasten-Änderung ABC→ABD, 1 Rückgängig; img maskiert', u4_7],
   ['U4-8',  'IDEE-01/02    ', 'Vorlage «Musterlösung»: nur Kasten ohne Lösung', u4_8],
   ['U4-9',  'UX-14 T2      ', 'Ohne Claude: Auftrag gesperrt mit Grund, manuelle Wege gehen', u4_9],
