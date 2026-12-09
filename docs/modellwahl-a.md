@@ -1,0 +1,68 @@
+# Modellwahl von Orchestrator A
+
+Nach Abschnitt 1a des Vorgehensplans: Für jeden Subagenten eine Zeile mit Aufgabe, Modell und Begründung. A selbst läuft als Leitung und macht keine Subagenten-Arbeit.
+
+## Etappe 1
+
+| # | Aufgabe | Modell | Warum dieses und kein günstigeres | Agenten-Datei |
+|---|---|---|---|---|
+| 1 | Struktur und Architektur kartieren (153 JS-Dateien gruppieren, Kernmechanismen, Abhängigkeiten) | Sonnet | Verlangt Code lesen und Zusammenhänge erkennen. Für Haiku zu viel Deutung. Opus nicht nötig: Es ist eine Karte, kein Entscheid, und A prüft Stichproben nach | `.claude/agents/a-karte-struktur.md` |
+| 2 | Datenmodell, Abläufe, Glossar | Sonnet | Wie #1: Abläufe über mehrere Dateien verfolgen. Kein Entscheid mit grossem Schaden bei Fehler | `.claude/agents/a-karte-ablaeufe.md` |
+| 3 | Befehle, Abhängigkeiten, Versionen auflisten | Haiku | Reines Auflisten und Abschreiben mit Fundstelle. A prüft jedes Ergebnis gegen | `.claude/agents/a-liste-befehle.md` |
+
+## Kosten und Kontrolle Etappe 1
+
+| # | Modell | Einsätze | Tokens des Subagenten | Werkzeugaufrufe | Dauer | Benutzte Werkzeuge laut Protokoll |
+|---|---|---|---|---|---|---|
+| 1 | Sonnet | 1 | 386 345 | 109 | 7 min 0 s | Read 46, Grep 61, Glob 2 |
+| 2 | Sonnet | 1 | 381 515 | 97 | 5 min 34 s | Read 63, Grep 32, Glob 1, **Bash 1** |
+| 3 | Haiku | 1 | 157 103 | 34 | 1 min 55 s | Read 18, Grep 9, Glob 7 |
+
+Summe: Sonnet 2 Einsätze (767 860 Tokens), Haiku 1 Einsatz (157 103 Tokens), Opus 0. Aufstufungen: keine. Die Tokenzahlen meldet die Laufumgebung je Subagent. Den Verbrauch der Leitung (A) selbst kann ich nicht ablesen.
+
+**Nachprüfung durch A:** 21 Aussagen der drei Berichte geprüft, 19 stimmen, 2 weichen ab (beide bei #1: eine unvollständige Liste, eine Zählung). Tabelle in `docs/etappe-1-karte.md`, Abschnitt 9. Kein Bericht fiel durch, deshalb keine Aufstufung auf Opus.
+
+**Zum Bash-Aufruf von #2:** Der Subagent meldet selbst einen einzelnen Aufruf `true`, der abgelehnt worden sei. Im Protokoll steht ein Bash-Aufruf (gemessen). Ob er ausgeführt oder abgelehnt wurde, habe ich nicht aus dem Protokoll gelesen. `git status` zeigte nach dem Lauf keine fremde Änderung (gemessen). Das zeigt: Die Beschränkung auf Lesen war eine Anweisung und keine technische Sperre (siehe `docs/etappe-1-baseline.md`, Abschnitt 11).
+
+## Was A selbst gemacht hat (kein Subagent)
+
+Secrets-Check, Bau, `pruefen.sh`, Browser-Rauchtest, Performance-Messung, globale Symbole, `npm audit`, Nachprüfung der Subagenten-Berichte, Schreiben von Karte und Baseline.
+
+## Etappe 2, Welle 1
+
+| # | Aufgabe | Modell | Warum dieses und kein günstigeres | Agenten-Datei |
+|---|---|---|---|---|
+| 4 | Sicherheit mit fester Checkliste über den ganzen Code | Sonnet, Effort `max` | Vom Plan so festgelegt. Fehlersuche im Code, für Haiku zu viel Deutung. Opus laut Regel 1a erst bei Funden «hoch» oder «kritisch», die es nicht gab | keine, `general-purpose` mit Leseverbot im Auftrag |
+| 5 | Testlücken | Sonnet | Code lesen und Risiken einordnen. Kein Entscheid mit grossem Schaden bei Fehler | keine, wie #4 |
+| 16 | Performance, lesend gegen die Baseline | Sonnet | Wie #5. Die teuren Aussagen misst A selbst nach | keine, wie #4 |
+
+## Kosten und Kontrolle Etappe 2, Welle 1
+
+| # | Modell | Einsätze | Tokens des Subagenten | Werkzeugaufrufe | Dauer |
+|---|---|---|---|---|---|
+| 4 | Sonnet (`max`) | 1 | 860 652 | 226 | 24 min 46 s |
+| 5 | Sonnet | 1 | 399 150 | 99 | 8 min 51 s |
+| 16 | Sonnet | 1 | 493 331 | 125 | 10 min 29 s |
+
+Summe Welle 1: Sonnet 3 Einsätze (1 753 133 Tokens), Haiku 0, Opus 0. Aufstufungen: keine. Summe A bisher (Etappe 1 und 2): Sonnet 5 Einsätze (2 520 993 Tokens), Haiku 1 (157 103), Opus 0. Den Verbrauch der Leitung selbst kann ich nicht ablesen.
+
+**Nachprüfung durch A:** 22 der 58 Funde an mindestens einer Stelle nachgeprüft. Kein Code-Zitat war falsch. Bei PERF-08 stimmt die geschätzte Schwere nicht (gemessen 72 bis 116 ms statt 0,3 bis 2 s). Tabelle in `docs/etappe-2-funde-a.md`, Abschnitt 4.
+
+**Leserechte:** Wieder nicht technisch erzwungen. Die Agenten-Dateien aus Etappe 1 waren in dieser Sitzung geladen, passen aber nur zu den Kartenaufträgen. `git status` zeigte nach jedem Lauf keine fremde Änderung (gemessen). #4 hat entgegen dem Auftrag ein Gedächtnis-Werkzeug lesend aufgerufen. #4 und #5 hängten einen Abschnitt «zum Speichern in die Notizen» an, A hat nichts davon gespeichert.
+
+**Was A selbst gemacht hat:** Nachmessung Ruhemodus gegen volle Bewegung, A/B-Messung zu PERF-01 und PERF-02, Rechtschreib-Ladezeit, Tippen mit 200 ms Abstand, Lesen und Ausführen der Tests im privaten Repo, Nachprüfung der Funde, Schreiben der Fundedatei.
+
+## Kosten und Kontrolle Etappe 2, zweiter Sicherheitsdurchgang (#4b)
+
+| Paket | Modell | Tokens des Subagenten | Werkzeugaufrufe | Dauer |
+|---|---|---|---|---|
+| 1 | Sonnet (`max`) | 720 406 | 107 | 21 min 2 s |
+| 2 | Sonnet (`max`) | 696 739 | 107 | 21 min 22 s |
+| 3 | Sonnet (`max`) | 786 228 | 149 | nicht sauber ablesbar (Neustart des Containers, Lauf fortgesetzt) |
+| 4 | Sonnet (`max`) | 610 517 | 113 | 19 min 15 s |
+
+Summe: Sonnet 4 Einsätze (2 813 890 Tokens), Haiku 0, Opus 0. Aufstufungen: keine, weil kein Fund «hoch» oder «kritisch» ist. Summe A bisher: Sonnet 9 Einsätze (5 334 883 Tokens), Haiku 1 (157 103), Opus 0.
+
+**Nachprüfung durch A:** bei 15 der 34 Funde mindestens ein Code-Zitat gelesen, alle stimmten. Keine Wirkung wurde ausgeführt. Tabelle in `docs/etappe-2-funde-a.md`, Abschnitt 4a.
+
+**Leserechte:** nur im Auftrag verlangt, nicht technisch erzwungen. `git status` zeigte nach Paket 3 keine fremde Änderung (gemessen).

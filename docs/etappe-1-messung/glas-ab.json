@@ -1,0 +1,158 @@
+[
+ {
+  "name": "ruhig",
+  "fpsBib": 62,
+  "rechtschreibungLadezeit": 89,
+  "ltNachOeffnen": [
+   230,
+   86,
+   80,
+   83
+  ],
+  "seiten": 10,
+  "fpsEditor": 62,
+  "tipp_d0_jeZeichen": 1.8,
+  "tipp_d0_longtasks": "0 (Summe 0 ms)",
+  "tipp_d0_eventMax": 72,
+  "tipp_d0_eventUeber16": 80,
+  "tipp_d200_jeZeichen": 6.7,
+  "tipp_d200_longtasks": "0 (Summe 0 ms)",
+  "tipp_d200_eventMax": 96,
+  "tipp_d200_eventUeber16": 80
+ },
+ {
+  "name": "voll",
+  "fpsBib": 16,
+  "rechtschreibungLadezeit": 72,
+  "ltNachOeffnen": [
+   240,
+   100,
+   51,
+   115,
+   52,
+   50,
+   58
+  ],
+  "seiten": 10,
+  "fpsEditor": 27,
+  "tipp_d0_jeZeichen": 1.6,
+  "tipp_d0_longtasks": "0 (Summe 0 ms)",
+  "tipp_d0_eventMax": 112,
+  "tipp_d0_eventUeber16": 80,
+  "tipp_d200_jeZeichen": 4.5,
+  "tipp_d200_longtasks": "0 (Summe 0 ms)",
+  "tipp_d200_eventMax": 208,
+  "tipp_d200_eventUeber16": 80
+ },
+ {
+  "name": "voll+still",
+  "fpsBib": 45,
+  "rechtschreibungLadezeit": 88,
+  "ltNachOeffnen": [
+   186,
+   78,
+   55,
+   98
+  ],
+  "seiten": 10,
+  "fpsEditor": 61
+ },
+ {
+  "name": "voll+deckend",
+  "fpsBib": 62,
+  "rechtschreibungLadezeit": 111,
+  "ltNachOeffnen": [
+   187,
+   75,
+   66,
+   109
+  ],
+  "seiten": 10,
+  "fpsEditor": 61,
+  "tipp_d0_jeZeichen": 2,
+  "tipp_d0_longtasks": "0 (Summe 0 ms)",
+  "tipp_d0_eventMax": 72,
+  "tipp_d0_eventUeber16": 80,
+  "tipp_d200_jeZeichen": 4.4,
+  "tipp_d200_longtasks": "0 (Summe 0 ms)",
+  "tipp_d200_eventMax": 64,
+  "tipp_d200_eventUeber16": 80
+ },
+ {
+  "name": "ruhig",
+  "fpsBib": 62,
+  "rechtschreibungLadezeit": 76,
+  "ltNachOeffnen": [
+   196,
+   78,
+   87,
+   60
+  ],
+  "seiten": 10,
+  "fpsEditor": 62,
+  "tipp_d0_jeZeichen": 2,
+  "tipp_d0_longtasks": "0 (Summe 0 ms)",
+  "tipp_d0_eventMax": 80,
+  "tipp_d0_eventUeber16": 80,
+  "tipp_d200_jeZeichen": 4.1,
+  "tipp_d200_longtasks": "0 (Summe 0 ms)",
+  "tipp_d200_eventMax": 88,
+  "tipp_d200_eventUeber16": 80
+ },
+ {
+  "name": "voll",
+  "fpsBib": 16,
+  "rechtschreibungLadezeit": 90,
+  "ltNachOeffnen": [
+   230,
+   81,
+   69,
+   74
+  ],
+  "seiten": 10,
+  "fpsEditor": 24,
+  "tipp_d0_jeZeichen": 1.6,
+  "tipp_d0_longtasks": "0 (Summe 0 ms)",
+  "tipp_d0_eventMax": 160,
+  "tipp_d0_eventUeber16": 80,
+  "tipp_d200_jeZeichen": 4.3,
+  "tipp_d200_longtasks": "0 (Summe 0 ms)",
+  "tipp_d200_eventMax": 208,
+  "tipp_d200_eventUeber16": 80
+ },
+ {
+  "name": "voll+still",
+  "fpsBib": 46,
+  "rechtschreibungLadezeit": 116,
+  "ltNachOeffnen": [
+   225,
+   73,
+   55,
+   86
+  ],
+  "seiten": 10,
+  "fpsEditor": 62
+ },
+ {
+  "name": "voll+deckend",
+  "fpsBib": 61,
+  "rechtschreibungLadezeit": 79,
+  "ltNachOeffnen": [
+   194,
+   74,
+   57,
+   86,
+   63
+  ],
+  "seiten": 10,
+  "fpsEditor": 59,
+  "tipp_d0_jeZeichen": 2.1,
+  "tipp_d0_longtasks": "0 (Summe 0 ms)",
+  "tipp_d0_eventMax": 48,
+  "tipp_d0_eventUeber16": 80,
+  "tipp_d200_jeZeichen": 4,
+  "tipp_d200_longtasks": "0 (Summe 0 ms)",
+  "tipp_d200_eventMax": 88,
+  "tipp_d200_eventUeber16": 80
+ }
+]
