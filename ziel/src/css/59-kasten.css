@@ -45,3 +45,6 @@
 .lw-kasten[data-art="schneller"],.lw-kasten[data-art="hilfe"]{padding:1.8mm 3mm;font-size:.95em}
 .lw-kasten[data-art="schneller"] .lw-kasten-kopf,.lw-kasten[data-art="hilfe"] .lw-kasten-kopf{display:inline-flex;margin:0 4px 0 0}
 .lw-kasten[data-art="schneller"] .lw-kasten-text,.lw-kasten[data-art="hilfe"] .lw-kasten-text{display:inline}
+/* U2b: Text oder Beschriftung direkt auf der Seite schreiben (59-kasten.js K.inline; das Feld der Formen nutzt dieselbe Klasse) */
+.lw-inline-feld{outline:2px solid var(--fokus);outline-offset:2px;border-radius:2px;cursor:text;min-height:1.25em;user-select:text;-webkit-user-select:text}
+.lw-kasten .lw-kasten-name.lw-inline-feld{display:inline-block;min-width:3em}

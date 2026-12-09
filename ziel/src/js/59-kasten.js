@@ -6,8 +6,9 @@
    Befehle: kasten.einfuegen (Argument = Art-Id, ohne Argument ein Menü), kasten.bearbeiten (Argument = Block-Id oder der gewählte Block).
    Kopieren: kasten.kopieren / kasten.ausschneiden / kasten.einfuegen-kopie und Strg/Cmd+C, X, V auf dem gewählten Baustein (eigene interne Ablage;
    in die System-Zwischenablage geht nur der Klartext ohne Lösung). Einfügen: nach dem gewählten Block, sonst an der Schreibmarke, neue Id.
-   Bedienung: Doppelklick oder Enter auf den gewählten Block öffnet den Dialog. Abweichung von Word/Studio: Der Text wird im Dialog bearbeitet,
-   nicht direkt auf der Seite (feste Blöcke sind im Editor nicht beschreibbar).
+   Bedienung (U2b, UX-12): Doppelklick auf Text oder Beschriftung schreibt direkt auf der Seite (K.inline, unten); Esc bricht ab, Verlassen
+   übernimmt (ein Schritt «Baustein ändern», wie der Dialog). Enter auf dem gewählten Block, Rechtsklick «Baustein bearbeiten …» und ein
+   Doppelklick auf Einträge oder Lösung öffnen den Dialog (Art, Einträge, Lösung). Die Lösung wird nie auf der Seite geschrieben.
    Lösung: nie in Lernenden-Ausgaben. Dafür umhüllt dieses Modul LW.fassung.filtere und LW.fassung.fuerExport (entfernt nur block.loesung). */
 (function () {
   'use strict';
@@ -98,7 +99,7 @@
       if (!a.teile || a.teile.text !== false) {
         var t = el('div', { class: 'lw-kasten-text' });
         htmlInto(t, p.text);
-        if (!nurText(p.text)) { t.setAttribute('data-leer', 'true'); t.setAttribute('data-platzhalter', 'Text im Dialog eingeben (Enter oder Doppelklick)'); }
+        if (!nurText(p.text)) { t.setAttribute('data-leer', 'true'); t.setAttribute('data-platzhalter', 'Doppelklick: Text hier schreiben'); }
         d.appendChild(t);
       }
       if (p.liste) {
@@ -249,7 +250,7 @@
   function waehleWieder(id) {
     setTimeout(function () {
       var e = document.querySelector('#lw-seiten [data-block="' + id + '"]');
-      if (!e || !e.parentNode || ui.dialogOffen()) return;
+      if (!e || !e.parentNode || ui.dialogOffen() || IN) return;   // U2b: inzwischen schon wieder ein Feld offen (rascher Doppelklick): nicht den Fokus nehmen
       var i = Array.prototype.indexOf.call(e.parentNode.childNodes, e), r = document.createRange();
       r.setStart(e.parentNode, i); r.setEnd(e.parentNode, i + 1);
       if (e.parentNode.focus) e.parentNode.focus({ preventScroll: true });
@@ -332,6 +333,208 @@
     if (!nb.length) nb.push(LW.neuerBlock(LW.rahmenVorlage(f.rahmen)));
     f.rahmen.bloecke = nb;
   }
+  /* ---------- Direkt auf der Seite schreiben (U2b, UX-12) ----------
+     Ein Doppelklick auf Text oder Beschriftung eines Kastens (und, über 62-formen.js, auf eine Form mit Textfläche) macht genau dieses Feld
+     beschreibbar: contenteditable="true" innerhalb des festen Blocks. 10-editor.js bleibt unverändert. Die Hörer hier hängen an document in der
+     Capture-Phase und kommen vor denen des Editors (#lw-seiten, Bubble) und der Objekte (#lw-seiten, Capture); Ereignisse aus dem Feld erreichen
+     beide nicht. Sonst sähe der Editor getippten Text in einem festen Block, den er beim nächsten Neuzeichnen aus dem Modell überschreibt.
+     Verlassen (Klick daneben, Tab, Fokus weg) übernimmt mit genau einem Schritt über LW.aendern (Name wie im Dialog). Esc bricht ab.
+     Bevor etwas anderes das Dokument ändert, zurücknimmt, wiederholt oder den Stand des Editors liest, wird zuerst übernommen: Hüllen um
+     LW.aendern, LW.rueckgaengig, LW.wiederholen und LW.editor.syncAusDom (Moduswechsel, Ansichtswechsel, Verlassen der Seite).
+     Reihenfolge der Hüllen: Kommentare (96) und Schutz (97) umhüllen später, also aussen; diese Hülle übernimmt vor dem Kern, ihr eigener
+     Schritt geht wieder ganz aussen herum (Schutz und Kommentare prüfen ihn wie jeden anderen; test-u2b.js «Hüllen»).
+     K.inline.starte(def): def = { art, id, feld, punkt?{x,y}, zone?, reich, einzeilig, beschriftung, lies(feld), schreibe(wert) -> bool,
+     danach?() (nach Tab, Enter in einer Zeile und Esc), aufraeumen?(zurueck) }. */
+  var IN = null, planTimer = null;
+  var I = K.inline = {};
+  function imFeld(n) { return !!(IN && n && (n === IN.feld || IN.feld.contains(n))); }
+  /* Nur <b> <i> <u> <br>, ohne Attribute (eingefügter Text bringt style, class, Farben mit) */
+  function nurBIU(html) {
+    var t = document.createElement('template'); t.innerHTML = rein(html);
+    Array.prototype.forEach.call(t.content.querySelectorAll('*'), function (n) { while (n.attributes.length) n.removeAttribute(n.attributes[0].name); });
+    var d = document.createElement('div'); d.appendChild(t.content); return d.innerHTML;
+  }
+  K.nurBIU = nurBIU;
+  I.offen = function () { return IN ? { art: IN.art, id: IN.id } : null; };
+  I.starte = function (def) {
+    if (IN) I.uebernehmen();
+    var f = def.feld;
+    if (!f || !f.isConnected) return false;
+    var alt = {}; ['contenteditable', 'role', 'aria-hidden', 'aria-label', 'aria-multiline', 'data-leer'].forEach(function (a) { alt[a] = f.getAttribute(a); });
+    alt.html = f.innerHTML;
+    IN = def; IN.alt = alt; IN.doc = LW.zustand.doc;
+    IN.start = def.lies(f);
+    f.removeAttribute('aria-hidden'); f.removeAttribute('data-leer');
+    f.setAttribute('contenteditable', 'true'); f.setAttribute('role', 'textbox'); f.setAttribute('aria-label', def.beschriftung || 'Text');
+    if (def.einzeilig) f.removeAttribute('aria-multiline'); else f.setAttribute('aria-multiline', 'true');
+    f.classList.add('lw-inline-feld');
+    f.focus({ preventScroll: true });
+    var r = def.punkt && document.caretRangeFromPoint ? document.caretRangeFromPoint(def.punkt.x, def.punkt.y) : null;
+    if (!r || !imFeld(r.startContainer)) { r = document.createRange(); r.selectNodeContents(f); r.collapse(false); }
+    var s = window.getSelection(); s.removeAllRanges(); s.addRange(r);
+    return true;
+  };
+  /* Feld wieder fest machen. zurueck: den Inhalt von vorher zeigen (Esc, nichts geändert, Übernehmen ging nicht) */
+  function schliesse(zurueck) {
+    var x = IN; IN = null; clearTimeout(planTimer);
+    var f = x.feld, a = x.alt;
+    if (zurueck) f.innerHTML = a.html;
+    ['contenteditable', 'role', 'aria-hidden', 'aria-label', 'aria-multiline', 'data-leer'].forEach(function (n) { if (a[n] == null) f.removeAttribute(n); else f.setAttribute(n, a[n]); });
+    f.classList.remove('lw-inline-feld');
+    if (x.aufraeumen) { try { x.aufraeumen(zurueck); } catch (e) { console.error('LW Inline', e); } }
+    return x;
+  }
+  /* -> true, wenn ein Schritt entstand. mitDanach: danach() aufrufen (Tab, Enter in einer Zeile) */
+  I.uebernehmen = function (mitDanach) {
+    if (!IN) return false;
+    var x = IN, wert = x.lies(x.feld);
+    var gleich = wert === x.start || LW.zustand.doc !== x.doc;
+    schliesse(gleich);
+    var ok = false;
+    if (!gleich) {
+      try { ok = !!x.schreibe(wert); } catch (e) { console.error('LW Inline', e); ok = false; }
+      if (!ok && x.feld.isConnected) x.feld.innerHTML = x.alt.html;   // Modell unverändert: die Seite zeigt wieder den alten Text
+    }
+    if (mitDanach && x.danach) x.danach();
+    return ok;
+  };
+  I.abbrechen = function () {
+    if (!IN) return false;
+    var x = schliesse(true);
+    if (x.danach) x.danach();
+    return true;
+  };
+  function plane() { clearTimeout(planTimer); planTimer = setTimeout(function () { I.uebernehmen(); }, 0); }
+  /* Einfügen an der Schreibmarke im Feld (ersetzt eine Markierung) */
+  function fuegeInsFeld(frag) {
+    var s = window.getSelection(), r = s.rangeCount ? s.getRangeAt(0) : null;
+    if (!r || !imFeld(r.startContainer) || !imFeld(r.endContainer)) { r = document.createRange(); r.selectNodeContents(IN.feld); r.collapse(false); }
+    r.deleteContents();
+    var letzter = frag.lastChild;
+    r.insertNode(frag);
+    if (letzter) { r.setStartAfter(letzter); r.collapse(true); }
+    s.removeAllRanges(); s.addRange(r);
+  }
+  function textFragment(text, einzeilig) {
+    var z = String(text || '').replace(/\r\n?/g, '\n').split('\n'), frag = document.createDocumentFragment();
+    if (einzeilig) z = [z.join(' ')];
+    z.forEach(function (zeile, i) { if (i) frag.appendChild(document.createElement('br')); if (zeile) frag.appendChild(document.createTextNode(zeile)); });
+    return frag;
+  }
+  function neueZeile() {
+    var br = document.createElement('br'), frag = document.createDocumentFragment(); frag.appendChild(br);
+    fuegeInsFeld(frag);
+    if (!br.nextSibling || (br.nextSibling.nodeType === 3 && !br.nextSibling.nodeValue && !br.nextSibling.nextSibling)) {   // am Ende: Platzhalter, sonst zeigt der Browser die neue Zeile nicht
+      br.parentNode.appendChild(document.createElement('br'));
+      var r = document.createRange(); r.setStartAfter(br); r.collapse(true); var s = window.getSelection(); s.removeAllRanges(); s.addRange(r);
+    }
+  }
+  /* ⌘Z im offenen Feld: zurück zum Text beim Öffnen (der Verlauf des Dokuments bleibt unberührt) */
+  function zurueckImFeld() {
+    IN.feld.innerHTML = IN.alt.html;
+    var r = document.createRange(); r.selectNodeContents(IN.feld); r.collapse(false);
+    var s = window.getSelection(); s.removeAllRanges(); s.addRange(r);
+  }
+  /* Maus: im Feld gehört sie dem Browser (Schreibmarke, Markierung); daneben übernimmt sie */
+  document.addEventListener('mousedown', function (e) {
+    if (!IN) return;
+    if (imFeld(e.target)) { e.stopPropagation(); return; }
+    if (IN.zone && IN.zone.contains(e.target)) { e.preventDefault(); e.stopPropagation(); IN.feld.focus({ preventScroll: true }); return; }
+    if (e.target && e.target.closest && e.target.closest('#lw-seiten')) plane();   // erst nach dem Klick: die Schreibmarke landet dort, wo geklickt wurde
+    else I.uebernehmen();   // Band, Leisten: vor dem Befehl übernehmen
+  }, true);
+  ['pointerdown', 'pointerup', 'mouseup', 'click', 'auxclick', 'contextmenu', 'input', 'beforeinput', 'compositionstart', 'compositionupdate', 'compositionend', 'cut', 'copy', 'dragstart', 'keyup', 'keypress'].forEach(function (typ) {
+    document.addEventListener(typ, function (e) { if (IN && imFeld(e.target)) e.stopImmediatePropagation(); }, true);
+  });
+  document.addEventListener('dblclick', function (e) { if (IN && imFeld(e.target)) e.stopImmediatePropagation(); }, true);   // Wort markieren: Browser
+  ['drop', 'dragover'].forEach(function (typ) { document.addEventListener(typ, function (e) { if (IN && imFeld(e.target)) { e.preventDefault(); e.stopImmediatePropagation(); } }, true); });
+  document.addEventListener('focusout', function (e) {
+    if (!IN || e.target !== IN.feld || (e.relatedTarget && imFeld(e.relatedTarget))) return;
+    if (!document.hasFocus()) return;   // nur das Fenster verliert den Fokus (anderes Programm): weiterschreiben, wenn man zurückkommt
+    plane();
+  }, true);
+  document.addEventListener('keydown', function (e) {
+    if (!IN || !imFeld(e.target)) return;
+    var mod = e.metaKey || e.ctrlKey, k = String(e.key || '').toLowerCase();
+    if (e.isComposing || e.keyCode === 229) { e.stopImmediatePropagation(); return; }
+    if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); I.abbrechen(); return; }
+    if (e.key === 'Tab' && !mod && !e.altKey) { e.preventDefault(); e.stopImmediatePropagation(); I.uebernehmen(true); return; }
+    if (e.key === 'Enter' && !mod && !e.altKey) {
+      e.preventDefault(); e.stopImmediatePropagation();
+      if (IN.einzeilig) I.uebernehmen(true);
+      else if (IN.reich) document.execCommand('insertLineBreak');
+      else neueZeile();   // reiner Text (Form): <br> selbst setzen, insertLineBreak verliert in white-space:pre-wrap die Schreibmarke (gemessen)
+      return;
+    }
+    if (mod && !e.altKey && !e.shiftKey && (k === 'b' || k === 'i' || k === 'u')) {
+      e.preventDefault(); e.stopImmediatePropagation();
+      if (IN.reich) document.execCommand({ b: 'bold', i: 'italic', u: 'underline' }[k]);
+      return;
+    }
+    if (mod && !e.altKey && (k === 'z' || k === 'y')) { e.preventDefault(); e.stopImmediatePropagation(); if (k === 'z' && !e.shiftKey) zurueckImFeld(); return; }
+    if (mod && !e.altKey && k.length === 1 && !(/^[acvx]$/.test(k) && !e.shiftKey)) { I.uebernehmen(); return; }   // ⌘S, ⇧⌘E, ⌘K …: erst übernehmen, dann durchlassen
+    e.stopImmediatePropagation();   // Tippen, Pfeile, Löschen, ⌘A/C/V/X: Browser im Feld
+  }, true);
+  document.addEventListener('paste', function (e) {
+    if (!IN || !imFeld(e.target)) return;
+    e.preventDefault(); e.stopImmediatePropagation();
+    var cd = e.clipboardData, html = IN.reich && cd ? cd.getData('text/html') : '', text = cd ? cd.getData('text/plain') : '';
+    var frag;
+    if (html && nurText(html)) { var t = document.createElement('template'); t.innerHTML = nurBIU(html); frag = t.content; }
+    else frag = textFragment(text, IN.einzeilig);
+    fuegeInsFeld(frag);
+  }, true);
+  window.addEventListener('pagehide', function () { I.uebernehmen(); }, true);
+  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') I.uebernehmen(); }, true);
+  LW.an('doc-geladen', function () { if (IN) { IN = null; clearTimeout(planTimer); } });   // die Seite ist schon neu gezeichnet
+  function huelle(obj, name) {
+    var kern = obj && obj[name];
+    if (typeof kern !== 'function') return;
+    obj[name] = function () { if (IN) I.uebernehmen(); return kern.apply(this, arguments); };
+  }
+  huelle(LW, 'aendern'); huelle(LW, 'rueckgaengig'); huelle(LW, 'wiederholen'); huelle(LW, 'setzeModus');
+  /* syncAusDom: Das automatische Speichern ruft es aus einem Zeitgeber auf (16-rahmen.js, 1,5 s nach jeder Änderung). Schlösse das das Feld,
+     flöge man mitten im Tippen hinaus (gemessen: nach « X» landete «YZ» im Absatz darunter). Darum ohne laufendes Ereignis (Zeitgeber)
+     und mit der Schreibmarke im Feld: offen lassen. Der Text kommt beim Verlassen als ein Schritt ins Modell und wird dann gespeichert. */
+  (function () {
+    var kern = E.syncAusDom; if (typeof kern !== 'function') return;
+    E.syncAusDom = function () {
+      if (IN && !(window.event === undefined && IN.feld.contains(document.activeElement))) I.uebernehmen();
+      return kern.apply(this, arguments);
+    };
+  })();
+
+  /* Kasten: Doppelklick auf Text oder Beschriftung. Einträge, Lösung, Sonderdarstellungen und unbekannte Arten: weiter der Dialog */
+  function starteKasten(id, teil, punkt) {
+    if (LW.gesperrt() || ui.dialogOffen()) return false;
+    var f = finde(LW.zustand.doc, id); if (!f || f.block.typ !== 'kasten') return false;
+    var a = K.art(f.block.art); if (!a || a.sonder) return false;
+    var titel = teil === 'titel';
+    if (!titel && a.teile && a.teile.text === false) return false;
+    var feld = document.querySelector('#lw-seiten .lw-fest[data-block="' + CSS.escape(id) + '"] ' + (titel ? '.lw-kasten-name' : '.lw-kasten-text'));
+    if (!feld || !feld.closest('.lw-rahmen[contenteditable="true"]')) return false;
+    return I.starte({ art: 'kasten', id: id, feld: feld, punkt: punkt, reich: !titel, einzeilig: titel,
+      beschriftung: titel ? 'Beschriftung des Bausteins' : 'Text des Bausteins',
+      lies: titel ? function (x) { return x.textContent.replace(/\s+/g, ' ').trim(); } : function (x) { return nurBIU(x.innerHTML); },
+      schreibe: function (wert) {
+        return LW.aendern('Baustein ändern', function (d) {
+          var h = finde(d, id); if (!h) throw new Error('Diesen Baustein gibt es nicht mehr.');
+          if (!titel) h.block.text = wert;
+          else if (wert && wert !== a.beschriftung) h.block.titel = wert.slice(0, 120);
+          else delete h.block.titel;
+        });
+      },
+      danach: function () { waehleWieder(id); } });
+  }
+  document.addEventListener('dblclick', function (e) {
+    if (IN && imFeld(e.target)) return;
+    var t = e.target && e.target.closest ? e.target : null;
+    var teil = t && t.closest('.lw-kasten-text, .lw-kasten-name'), b = teil && teil.closest('.lw-fest.lw-kasten[data-block]');
+    if (!b || !b.closest('#lw-seiten')) return;
+    if (IN) I.uebernehmen();
+    if (starteKasten(b.getAttribute('data-block'), teil.classList.contains('lw-kasten-name') ? 'titel' : 'text', { x: e.clientX, y: e.clientY })) { e.preventDefault(); e.stopImmediatePropagation(); }
+  }, true);
+
   /* ---------- Kopieren, Ausschneiden, Einfügen (eigene interne Zwischenablage) ----------
      Die Lösung geht nie in die System-Zwischenablage: dorthin nur der Klartext ohne Lösung. Einfügen holt den Block aus der internen Ablage. */
   var ablage = null, sysText = null;
@@ -401,7 +604,7 @@
   });
   /* Strg+V an der Schreibmarke: stammt der Text aus unserem Kopieren, kommt der ganze Baustein */
   document.addEventListener('paste', function (e) {
-    if (!ablage || sysText == null || LW.gesperrt() || e.defaultPrevented) return;
+    if (!ablage || sysText == null || LW.gesperrt() || e.defaultPrevented || imFeld(e.target)) return;   // U2b: im offenen Feld entscheidet das Feld
     var t = e.clipboardData ? e.clipboardData.getData('text/plain') : '';
     if (!t || t !== sysText || (e.clipboardData.getData('text/html') || '')) return;
     var r = e.target && e.target.closest ? e.target.closest('#lw-seiten') : null; if (!r) return;

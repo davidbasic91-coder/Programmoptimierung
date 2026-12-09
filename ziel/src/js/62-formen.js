@@ -1,7 +1,8 @@
 /* == 62-formen.js: Formen, Linien, Pfeile (P7). Besitzer: Paket B ==
    Rahmentyp 'form' nach AUFBAU §16: { form, fuellung, linie, linienbreite (pt), text, textfarbe, textgroesse (pt), fett }, 21 Formnamen.
    LW.formen.pfad(form, b, h, linienbreite) liefert die Geometrie (SVG-Pfaddaten in mm) für die Anzeige (SVG) und für male() (Path2D auf Leinwand).
-   Befehle: form.einfuegen (arg: Formname, sonst Galerie), form.eigenschaften (Dialog). Nicht gebaut: Punkte der Form ziehen, Verlauf, Schatten, Text neben der Mitte. */
+   Befehle: form.einfuegen (arg: Formname, sonst Galerie), form.eigenschaften (Dialog). Doppelklick auf eine Form mit Textfläche: Text direkt
+   in der Form schreiben (U2b, unten bei «Text direkt in der Form schreiben»). Nicht gebaut: Punkte der Form ziehen, Verlauf, Schatten, Text neben der Mitte. */
 (function () {
   'use strict';
   var LW = window.LW, el = LW.ui.el, ui = LW.ui, O = LW.objekte;
@@ -522,8 +523,9 @@
     return { form: def(r.form) ? r.form : 'rechteck', lin: lin, lw: lw, strich: strich, fuell: lin ? null : LW.farbe(doc, r.fuellung, null),
       text: lin ? '' : String(r.text || ''), tfarbe: LW.farbe(doc, r.textfarbe, '#2C100E'), tgr: sz, fett: !!r.fett };
   }
-  function ladeSchrift() {
-    if (document.fonts && document.fonts.load) { try { document.fonts.load('400 12px Inter'); document.fonts.load('700 12px Inter'); } catch (e) { /* egal */ } }
+  function ladeSchrift() {   /* U2b: fehlt die Schrift (BUG-36), lehnt fonts.load ab; ohne .catch gäbe das je Form einen Seitenfehler */
+    function still(p) { if (p && p.catch) p.catch(function () { /* egal: dann zeichnet die Ersatzschrift */ }); }
+    if (document.fonts && document.fonts.load) { try { still(document.fonts.load('400 12px Inter')); still(document.fonts.load('700 12px Inter')); } catch (e) { /* egal */ } }
   }
 
   /* ---------- Anzeige (SVG + Text) ---------- */
@@ -550,13 +552,13 @@
     var wrap = el('div', { class: 'lw-form', data: { form: w.form }, role: 'img',
       'aria-label': (r.alt ? r.alt : (def(w.form).name + (w.text ? ': ' + w.text.replace(/\n/g, ' ') : ''))) });
     wrap.appendChild(svgPfade(g, w, r.b, r.h));
-    if (w.text && g.text) {
-      var tx = el('div', { class: 'lw-form-text', 'aria-hidden': 'true', style: {
-        left: (g.text.x / r.b * 100) + '%', top: (g.text.y / r.h * 100) + '%', width: (g.text.b / r.b * 100) + '%', height: (g.text.h / r.h * 100) + '%',
-        fontSize: w.tgr + 'pt', fontWeight: w.fett ? '700' : '400', color: w.tfarbe } });
-      tx.textContent = w.text; wrap.appendChild(tx);
-    }
+    if (w.text && g.text) { var tx = textFlaeche(r, w, g); tx.textContent = w.text; wrap.appendChild(tx); }
     return wrap;
+  }
+  function textFlaeche(r, w, g) {
+    return el('div', { class: 'lw-form-text', 'aria-hidden': 'true', style: {
+      left: (g.text.x / r.b * 100) + '%', top: (g.text.y / r.h * 100) + '%', width: (g.text.b / r.b * 100) + '%', height: (g.text.h / r.h * 100) + '%',
+      fontSize: w.tgr + 'pt', fontWeight: w.fett ? '700' : '400', color: w.tfarbe } });
   }
 
   /* ---------- Leinwand (für Exporte) ---------- */
@@ -866,6 +868,65 @@
     return galerie();
   } });
   LW.befehl('form.eigenschaften', { titel: 'Form bearbeiten (Text, Farben, Linie)', aktiv: aktivEigenschaften, ausfuehren: eigenschaften });
+  /* ---------- Text direkt in der Form schreiben (U2b, UX-12) ----------
+     Doppelklick auf eine Form mit Textfläche (auch gefüllte Blockpfeile wie pfeil-rechts; Entscheid des Auftraggebers 9.12.2026) schreibt
+     den Text direkt in der Form: reiner Text, einfarbig, Enter gibt eine neue Zeile. Esc bricht ab, Verlassen übernimmt mit einem Schritt
+     «Form ändern» (wie der Dialog). Linien und Linien mit Pfeilspitze (ohne Textfläche), Enter auf der gewählten Form, mehrere gewählte Formen,
+     gesperrte Formen und «Form bearbeiten …» im Kontextmenü öffnen weiter den Dialog. Das Feld selbst führt LW.kasten.inline (59-kasten.js). */
+  function leseFormText(f) {
+    var out = '';
+    (function lauf(n) {
+      Array.prototype.forEach.call(n.childNodes, function (k) {
+        if (k.nodeType === 3) out += k.nodeValue;
+        else if (k.nodeName === 'BR') out += '\n';
+        else if (k.nodeType === 1) { if (/^(DIV|P)$/.test(k.nodeName) && out && out.slice(-1) !== '\n') out += '\n'; lauf(k); }
+      });
+    })(f);
+    if (f.lastChild && f.lastChild.nodeName === 'BR') out = out.replace(/\n$/, '');   // Platzhalter des Browsers für die leere letzte Zeile
+    return out.replace(/\u00a0/g, ' ').replace(/\r/g, '');
+  }
+  function starteForm(id, punkt) {
+    var IL = LW.kasten && LW.kasten.inline; if (!IL) return false;
+    if (IL.offen()) IL.uebernehmen();
+    var fd = O.finde(id); if (!fd || fd.rahmen.typ !== 'form' || fd.rahmen.gesperrt) return false;
+    var r = fd.rahmen, w = werte(r, LW.zustand.doc);
+    if (w.lin) return false;
+    var g = pfad(w.form, r.b, r.h, w.lw); if (!g.text) return false;
+    var wrap = document.querySelector('#lw-seiten .lw-rahmen[data-rahmen="' + CSS.escape(id) + '"] .lw-form'); if (!wrap) return false;
+    O.abwaehlen();   // die Griffe liegen über der Form
+    var tx = wrap.querySelector('.lw-form-text'), neu = !tx;
+    if (neu) { tx = textFlaeche(r, w, g); wrap.appendChild(tx); }
+    /* Die Textfläche ist ein Flex-Kasten (Mitte); geschrieben wird in einem Block darin, damit Zeilenumbrüche wirken */
+    var feld = el('div', { class: 'lw-form-eingabe' }); feld.textContent = w.text;
+    tx.textContent = ''; tx.appendChild(feld);
+    var rolle = wrap.getAttribute('role'), txHidden = tx.getAttribute('aria-hidden');
+    wrap.removeAttribute('role'); tx.removeAttribute('aria-hidden'); wrap.classList.add('lw-form-schreibt');
+    return IL.starte({ art: 'form', id: id, feld: feld, zone: tx, punkt: punkt, reich: false, einzeilig: false, beschriftung: 'Text in der Form',
+      lies: leseFormText,
+      schreibe: function (wert) {
+        return O.aendere('Form ändern', function (rl) { rl.forEach(function (x) { if (x.typ === 'form' && !istLinie(x.form)) x.text = wert; }); }, [id]);
+      },
+      aufraeumen: function (zurueck) {
+        wrap.classList.remove('lw-form-schreibt');
+        if (rolle) wrap.setAttribute('role', rolle);
+        if (txHidden) tx.setAttribute('aria-hidden', txHidden);
+        if (!zurueck) return;
+        if (neu) tx.remove(); else tx.textContent = w.text;
+      },
+      danach: function () { if (O.finde(id)) O.waehle([id]); } });
+  }
+  document.addEventListener('dblclick', function (e) {
+    var IL = LW.kasten && LW.kasten.inline;
+    var t = e.target && e.target.closest ? e.target : null;
+    if (!IL || !t || !t.closest('#lw-seiten') || (IL.offen() && t.closest('.lw-inline-feld'))) return;
+    var gk = t.closest('.lw-griff-kasten'), obj = t.closest('.lw-rahmen.lw-objekt:not(.lw-master)');
+    var id = gk ? gk.getAttribute('data-objekt') : obj ? obj.getAttribute('data-rahmen') : null;
+    if (!id || O.grund() !== true) return;
+    var fd = O.finde(id); if (!fd || fd.rahmen.typ !== 'form') return;
+    var wahl = O.gewaehlt();
+    if (wahl.length > 1 || (wahl.length === 1 && wahl[0] !== id)) return;   // Gruppe oder mehrere gewählt: wie bisher (13-objekte.js)
+    if (starteForm(id, { x: e.clientX, y: e.clientY })) { e.preventDefault(); e.stopImmediatePropagation(); }
+  }, true);
   LW.an('objekt-doppelklick', function (e) {
     if (!e || e.typ !== 'form') return;
     if (O.gewaehlt().indexOf(e.rahmenId) < 0) O.waehle([e.rahmenId]);

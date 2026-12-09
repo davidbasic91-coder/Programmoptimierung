@@ -30,3 +30,6 @@
 .lw-aus-gruppe h3{margin:0;font-size:var(--fs);line-height:var(--lh);font-weight:var(--fett-titel)}
 .lw-aus-reihe{display:flex;flex-wrap:wrap;gap:var(--a2)}
 .lw-aus-dialog [hidden]{display:none !important}
+/* U2b: Text direkt in der Form schreiben (62-formen.js starteForm): Fläche und Feld nehmen Maus und Schreibmarke an */
+.lw-form-schreibt .lw-form-text{pointer-events:auto;cursor:text}
+.lw-form-eingabe{width:100%;max-height:100%;overflow:hidden;white-space:pre-wrap;pointer-events:auto;user-select:text;-webkit-user-select:text}
