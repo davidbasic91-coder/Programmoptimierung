@@ -28,3 +28,8 @@ Ein Messdokument aus reinem Text besteht die Grenze von 50 ms also schon heute u
 ## Nicht hier
 
 `BUG-01` (0 Seiten nach Neuöffnen): C hat die Nachstellung schon (`docs/etappe-2-gegenpruefung-b.md`, IDEE-C2) und bringt sie mit Paket `T1` oder `K1` ein. A baut sie nicht doppelt.
+
+## `alle-abnahmen.sh` (alle `pruef-*.js` nacheinander)
+
+- Aufruf: `sh alle-abnahmen.sh <pfad>/neu/index.html [paket ...]` (ohne Paketliste alle, Paketname z. B. `u2c`). Setzt `LW_KEIN_BAU=1` und, falls leer, `NODE_PATH=/opt/node-tools/node_modules`. `tippen-gross.js` läuft nicht mit.
+- Volle Ausgabe je Paket in `$LW_LOGS/<paket>.log` (Standard: mktemp-Ordner), dazu eine Übersichtszeile (grün/rot, Zahl `ok`- und `ROT`/`FEHLER`-Zeilen, Laufzeit, Exit-Code). Zeitgrenze je Paket 600 s (`LW_ZEITGRENZE`), nur mit vorhandenem `timeout`. Exit 0 nur, wenn alle Pakete grün sind.
