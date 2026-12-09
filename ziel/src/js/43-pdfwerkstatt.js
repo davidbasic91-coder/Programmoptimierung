@@ -2,7 +2,7 @@
    Fremde PDFs ansehen und bearbeiten, nur im Browser. Das Fenster hat links die Liste der geöffneten PDFs, in der Mitte die Seiten, rechts die Reiter
    Eigenschaften, Lesezeichen, Felder und Text samt Suche. Jede Änderung gibt eine NEUE Datei in der Liste (das Original bleibt unverändert,
    «neue Datei, nie überschreiben»); «Speichern» lädt sie herunter. Rechnen: 43-pdfwerkstatt-kern.js, Vorschau: 43-pdfwerkstatt-renderer.js.
-   Befehl «pdfwerkstatt.zeigen»; LW.pdfwerkstatt.oeffne(). Die Liste lebt nur im Arbeitsspeicher (beim Neuladen der Seite ist sie weg). */
+   Befehl «pdfwerkstatt.zeigen»; LW.pdfwerkstatt.oeffne(dateien) (auch bei offenem Fenster: die Dateien kommen in die Liste). Die Liste lebt nur im Arbeitsspeicher (beim Neuladen der Seite ist sie weg). */
 (function () {
   'use strict';
   var LW = window.LW, W = LW.pdfwerkstatt = LW.pdfwerkstatt || {}, K = W.kern, R = W.renderer, ui = LW.ui, el = ui.el;
@@ -390,7 +390,7 @@
 
   /* ---------- Fenster ---------- */
   W.oeffne = function (dateien) {
-    if (api) { return api; }
+    if (api) { if (dateien && dateien.length) dateienLesen(dateien); return api; }   // U1b: bei offenem Fenster kommen die Dateien in die Liste (Voraussetzung für U1c)
     Z = { dateien: [], aktiv: null, auswahl: [1], seite: 1, dok: null, reiter: 'eigenschaften', zug: 0 };
     var wurzel = baue();
     api = ui.dialog({ titel: T.titel, breite: 1240, klasse: 'lw-glas lw-glas--fenster lw-dialog--pw', inhalt: wurzel, fest: true, ohneEnter: true, knoepfe: [{ text: 'Schliessen', art: 'ghost' }],
