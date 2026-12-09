@@ -407,8 +407,14 @@
     }
     var a = svg.attrs;
     ['viewbox', 'fill', 'stroke', 'stroke-width', 'stroke-linecap', 'stroke-linejoin'].forEach(function (k) { if (!hat(a, k)) throw new Error("KeyError: '" + k + "'"); });
-    var datei = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="' + a.viewbox + '" fill="' + a.fill + '" stroke="' + a.stroke + '" stroke-width="' + a['stroke-width'] +
-      '" stroke-linecap="' + a['stroke-linecap'] + '" stroke-linejoin="' + a['stroke-linejoin'] + '">' + innerGen + '</svg>\n';
+    /* SEC-04: Werte der Wurzel als Attributwert maskiert (ein «"» bricht nicht aus); SONST-02 (#8): das ganze Symbol durch die gemeinsame
+       Positivliste (LW.svgBereinige, 00-kern.js), damit auch an Kindelementen keine Ereignisse und keine fremden Adressen bleiben. */
+    var w = function (k) { return String(a[k]).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); };
+    var roh = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="' + w('viewbox') + '" fill="' + w('fill') + '" stroke="' + w('stroke') + '" stroke-width="' + w('stroke-width') +
+      '" stroke-linecap="' + w('stroke-linecap') + '" stroke-linejoin="' + w('stroke-linejoin') + '">' + innerGen + '</svg>';
+    var sauber = LW.svgBereinige(roh);
+    if (sauber === null) throw V('Symbol ist kein gültiges SVG: ' + innerGen.slice(0, 60));
+    var datei = sauber + '\n';
     return { quelle: 'dossier', name: name, asset: this.assets.add(utf8(datei)) };
   };
 

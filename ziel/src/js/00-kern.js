@@ -125,6 +125,11 @@
   var UMBENENNEN = { STRONG: 'B', EM: 'I', STRIKE: 'S', DEL: 'S', INS: 'U' };
   var WEG = { SCRIPT: 1, STYLE: 1, TEMPLATE: 1, IFRAME: 1, OBJECT: 1, EMBED: 1, NOSCRIPT: 1, TITLE: 1, META: 1, LINK: 1, HEAD: 1 };
   LW.MARKERFARBEN = ['gelb', 'gruen', 'blau', 'rosa', 'orange'];
+  /* SEC-05: interne Merkmale an <span> im Text, die das Säubern stehen lässt (data-fmt läuft eigens über fmtLesen/fmtSetzen).
+     lw-ref/lw-form Querverweis, lw-fn Fussnote, lw-ix Stichwort, lw-kommentar Kommentar, lw-fassung/lw-luecke Fassungen, zv Zeichenvorlage,
+     lp Lauf im Lernpfad-Absatz (59-lp-export.js), fehlt Verweis ohne Ziel (07-dossier.js). Neue Merkmale hier eintragen. */
+  var DATA_INTERN = { 'data-lw-ref': 1, 'data-lw-form': 1, 'data-lw-fn': 1, 'data-lw-ix': 1, 'data-lw-kommentar': 1, 'data-lw-fassung': 1, 'data-lw-luecke': 1,
+    'data-zv': 1, 'data-lp': 1, 'data-fehlt': 1 };
   /* Direkte Formatierung (Schrift, Grösse, Farbe) als <span data-fmt="1" style="…">. Nur diese drei Eigenschaften, Werte geprüft und neu geschrieben.
      stile: 'alle' (Laden, eigene Quellen; wie 'eigene' nur Spans mit data-fmt, damit Chrome-Reste nicht als direkte Formatierung hängen bleiben) | 'eigene' (Einfügen: nur Spans mit data-fmt) | 'word' (Einfügen aus Word: auch fremde Spans, Schrift nur aus der Liste). */
   var stileModus = 'alle';
@@ -188,7 +193,8 @@
         } else if (name === 'SPAN') {
           var behalten = false;
           Array.prototype.forEach.call(k.attributes, function (a) {
-            if (/^data-/.test(a.name) && a.name !== 'data-fmt') { neu.setAttribute(a.name, a.value); behalten = true; }
+            if (DATA_INTERN[a.name] !== 1) return;   // SEC-05: nur die Positivliste interner Merkmale, keine fremden data-*
+            try { neu.setAttribute(a.name, a.value); behalten = true; } catch (e) { /* ungültiger Name: weglassen */ }
           });
           var fmt = stileModus !== 'word' && !k.hasAttribute('data-fmt') ? null : fmtLesen(k);
           if (fmt) { fmtSetzen(neu, fmt); behalten = true; }
@@ -254,6 +260,101 @@
       break;
     }
     return ziel.innerHTML;
+  };
+
+  /* ---------- SVG bereinigen (S1: SEC-04, SONST-02, SEC-07; eine Bereinigung für alle Wege) ----------
+     Positivliste für Elemente und Attribute. Gilt für SVG-Symbole beim Import eines Lernpfad-Dossiers (48-lp-import.js), die Mermaid-Vorschau
+     (84b-mermaid.js) und SVG-Medien aus Projektdateien (34-fassungen.js, nach K2). Was nicht auf der Liste steht, fällt weg (Elemente mit Inhalt).
+     Adressen (href) nur im selben Bild (#…) oder als data:-Rasterbild; Stilwerte ohne url() nach aussen, ohne @import und ohne expression().
+       LW.svgBereinige(text, opt?)          -> sauberer SVG-Text (XML) oder null (kein gültiges SVG)
+       LW.svgBereinigeKnoten(svgElement, opt?) -> bereinigt einen SVG-Baum an Ort und Stelle (auch SVG in HTML), gibt ihn zurück
+     opt.stil: true lässt <style> im SVG zu (geprüft wie oben). Nur für SVG, das als Bild (<img>) gezeigt wird, nie für Inline-SVG. */
+  var SVG_NS = 'http://www.w3.org/2000/svg', XLINK_NS = 'http://www.w3.org/1999/xlink';
+  var SVG_ELEMENTE = {};
+  ('svg g switch defs symbol use title desc path circle ellipse line polyline polygon rect text tspan textPath linearGradient radialGradient stop ' +
+    'clipPath mask pattern marker image filter feGaussianBlur feOffset feBlend feFlood feComposite feMerge feMergeNode feColorMatrix feDropShadow feMorphology')
+    .split(' ').forEach(function (n) { SVG_ELEMENTE[n.toLowerCase()] = 1; });
+  var SVG_ATTRIBUTE = {};
+  ('id class name style transform transform-origin x y x1 x2 y1 y2 cx cy r rx ry fx fy width height d points pathLength viewBox preserveAspectRatio ' +
+    'fill fill-opacity fill-rule stroke stroke-width stroke-linecap stroke-linejoin stroke-dasharray stroke-dashoffset stroke-miterlimit stroke-opacity ' +
+    'opacity clip-path clip-rule clipPathUnits mask maskUnits maskContentUnits marker-start marker-mid marker-end markerWidth markerHeight markerUnits refX refY orient ' +
+    'gradientUnits gradientTransform spreadMethod offset stop-color stop-opacity patternUnits patternContentUnits patternTransform ' +
+    'font-family font-size font-weight font-style font-variant text-anchor dominant-baseline alignment-baseline baseline-shift letter-spacing word-spacing ' +
+    'text-decoration dx dy rotate textLength lengthAdjust startOffset display visibility color overflow vector-effect paint-order shape-rendering text-rendering ' +
+    'filter filterUnits primitiveUnits in in2 result stdDeviation mode operator k1 k2 k3 k4 values type flood-color flood-opacity radius ' +
+    'xmlns xmlns:xlink version role focusable href xlink:href xml:space')
+    .split(' ').forEach(function (n) { SVG_ATTRIBUTE[n.toLowerCase()] = 1; });
+  /* Stilwert (Attribut style, Farbe, <style>): true, wenn er etwas lädt oder ausführt. Erlaubt ist url(#…) und url(data:image/…). */
+  function svgStilKlartext(css) {
+    return String(css).replace(/\/\*[^]*?(?:\*\/|$)/g, ' ').replace(/\\([0-9a-fA-F]{1,6})\s?/g, function (m, h) { var c = parseInt(h, 16); return c > 0 && c <= 0x10ffff ? String.fromCodePoint(c) : ''; }).replace(/\\(.)/g, '$1');
+  }
+  /* Korrekturrunde 1 und 2 (Review A, PR #30): Inline-SVG darf sich nicht über das Werkzeug legen. Positivliste statt Sperrliste,
+     denn position:var(--p), inherit usw. können zu fixed werden. true, wenn eine position-Angabe nicht static, relative oder absolute ist. */
+  var POSITION_ERLAUBT = { 'static': 1, relative: 1, absolute: 1 };
+  function svgStilUeberdeckt(css) {
+    var k = svgStilKlartext(css), re = /(?:^|[^a-z0-9_-])position\s*:\s*([^;}]*)/gi, m;
+    while ((m = re.exec(k))) if (!POSITION_ERLAUBT[m[1].replace(/!\s*important\s*$/i, '').trim().toLowerCase()]) return true;
+    return false;
+  }
+  LW.cssPositionUeberdeckt = svgStilUeberdeckt;
+  function svgStilGefaehrlich(css) {
+    var k = svgStilKlartext(css);
+    if (/@import|expression\s*\(|image-set\s*\(|(?:^|[^a-z-])src\s*\(|behavio[u]?r\s*:|-moz-binding|javascript:/i.test(k)) return true;
+    var re = /url\s*\(\s*(?:"([^"]*)"|'([^']*)'|([^)]*))\)?/gi, m;
+    while ((m = re.exec(k))) {
+      var z = (m[1] != null ? m[1] : m[2] != null ? m[2] : m[3] || '').replace(/[\u0000- ]/g, '');
+      if (!(z.charAt(0) === '#' || /^data:image\/(png|jpeg|gif|webp);/i.test(z))) return true;
+    }
+    return false;
+  }
+  function svgAdresseOk(w) { var s = String(w).replace(/[\u0000- ]/g, ''); return s.charAt(0) === '#' || /^data:image\/(png|jpeg|gif|webp);base64,/i.test(s); }
+  function svgDataOk(n) { return /^data-[a-z0-9][a-z0-9_.-]*$/.test(n) && !/^data-(lw-|block$|rahmen$|seite$)/.test(n); }
+  LW.svgBereinigeKnoten = function (wurzel, opt) {
+    var stil = !!(opt && opt.stil);
+    (function geh(n) {
+      Array.prototype.slice.call(n.children || []).forEach(function (k) {
+        var name = String(k.localName || '').toLowerCase();
+        if (k.namespaceURI !== SVG_NS || !(SVG_ELEMENTE[name] || (stil && name === 'style'))) { k.remove(); return; }
+        if (name === 'style') {
+          if (k.attributes.length) Array.prototype.slice.call(k.attributes).forEach(function (a) { if (a.name !== 'type') k.removeAttribute(a.name); });
+          if (k.children.length || svgStilGefaehrlich(k.textContent || '') || svgStilUeberdeckt(k.textContent || '')) k.remove();
+          return;
+        }
+        svgAttributeBereinigen(k, name);
+        geh(k);
+      });
+    })(wurzel);
+    if (wurzel.nodeType === 1) svgAttributeBereinigen(wurzel, 'svg');
+    return wurzel;
+  };
+  function svgAttributeBereinigen(k, name) {
+    Array.prototype.slice.call(k.attributes).forEach(function (a) {
+      var n = a.name.toLowerCase(), w = a.value, weg = false;
+      if (n.indexOf('aria-') === 0 || svgDataOk(n)) weg = false;
+      else if (!SVG_ATTRIBUTE[n]) weg = true;
+      else if (n === 'href' || n === 'xlink:href') weg = !svgAdresseOk(w) || (name === 'image') !== /^data:/i.test(String(w).replace(/[\u0000-\u0020]/g, ''));   // Bild: nur data:, sonst nur #…
+      else if (n === 'id' && /^lw-/i.test(w)) weg = true;
+      else if (n === 'class' && /(^|\s)lw-/i.test(w)) { k.setAttribute('class', w.split(/\s+/).filter(function (c) { return c && !/^lw-/i.test(c); }).join(' ')); return; }
+      else if (n === 'style') weg = svgStilGefaehrlich(w) || svgStilUeberdeckt(w);
+      else if (n === 'style' || n === 'fill' || n === 'stroke' || n === 'filter' || n === 'mask' || n === 'clip-path' || /^marker-/.test(n)) weg = svgStilGefaehrlich(w);
+      if (weg) { try { k.removeAttributeNode(a); } catch (e) { k.removeAttribute(a.name); } }
+    });
+  }
+  LW.svgBereinige = function (text, opt) {
+    if (typeof text !== 'string' || !text.trim()) return null;
+    try {
+      var d = new DOMParser().parseFromString(text, 'image/svg+xml'), svg = d.documentElement;
+      if (!svg || d.getElementsByTagName('parsererror').length || svg.namespaceURI !== SVG_NS || svg.localName !== 'svg') return null;
+      LW.svgBereinigeKnoten(svg, opt);
+      return new XMLSerializer().serializeToString(svg);
+    } catch (e) { return null; }
+  };
+
+  /* ---------- Kennungen aus fremden Dateien (S1: SEC-06, SEC-62) ----------
+     LW.idGueltig(id): true für Kennungen, die das Werkzeug ohne Gefahr übernimmt: 1 bis 64 Zeichen aus Buchstaben, Ziffern, «_» und «-»,
+     nicht mit «lw-» (Kennungen der Oberfläche, z. B. #lw-dialoge) und kein Name aus Object.prototype (__proto__, constructor …). */
+  LW.idGueltig = function (id) {
+    return typeof id === 'string' && /^[\w-]{1,64}$/.test(id) && !/^lw-/i.test(id) && !(id in Object.prototype) && id !== '__proto__' && id !== 'prototype';
   };
 
   /* ---------- Dokument-Zugriff ---------- */

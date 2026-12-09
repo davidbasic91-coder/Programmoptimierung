@@ -1,9 +1,9 @@
 /* test-s1.js (Charakterisierungstest für Paket S1, docs/SPEC.md Abschnitt 3): hält das HEUTIGE Verhalten bei präparierten Eingaben fest.
    Jede Nutzlast prüft nur, ob JS ausgeführt wird (setzt window.__lwBoom = 1). Nichts geht nach aussen, es gibt keine Anfragen mit Nutzlast.
-   Ist ein Fund heute da, steht die Prüfung als t.bekannt('<FUND-ID>', …) (grün im Lauf, sichtbar in der Ausgabe); das Paket S1 macht daraus t.pruefe.
-   Schutz, der heute schon wirkt und bleiben muss, ist t.pruefe.
-   Gemessen am 9.12.2026 (siehe Bericht): Der Zeichner entschärft html_legacy beim Anzeigen schon heute (SEC-03 zeigt sich nur noch im gespeicherten Modell);
-   der Mermaid-Test setzt eine kleine Ersatz-Bibliothek ein (window.mermaid), weil lib/mermaid.min.js heute fehlt (BUG-03, Paket F2).
+   Die Funde standen hier zuerst als t.bekannt('<FUND-ID>', …); Paket S1 hat sie behoben, seither sind es feste Prüfungen (t.pruefe, die Fund-ID steht vorn).
+   Gemessen am 9.12.2026: Der Zeichner entschärfte html_legacy beim Anzeigen schon vor S1 (SEC-03 zeigte sich nur im gespeicherten Modell).
+   Der Mermaid-Teil setzt eine kleine Ersatz-Bibliothek ein (window.mermaid), damit die Nutzlast im SVG genau bekannt ist; die echte Bibliothek
+   (lib/mermaid.min.js, seit F2) prüft test-s1-lib.js. Weitere Prüfungen zu den Ja/Nein-Kriterien von S1: test-s1-mehr.js.
    Aufruf (in ziel/tests): node browser/test-s1.js */
 'use strict';
 const H = require('../hilfen'), fs = require('fs'), path = require('path');
@@ -27,7 +27,7 @@ H.fuehreAus(async t => {
       fs.readFileSync(f, 'utf8').split('\n').forEach((z, i) => { if (z.includes('/Users/davidbasic')) treffer.push(path.relative(ZIEL, f) + ':' + (i + 1)); });
     });
   })(path.join(ZIEL, 'src'));
-  t.bekannt('SEC-12', 'Quelltext: «/Users/davidbasic» kommt in ziel/src/ nicht vor (0 Treffer)', treffer.length === 0, treffer);
+  t.pruefe('SEC-12: Quelltext: «/Users/davidbasic» kommt in ziel/src/ nicht vor (0 Treffer)', treffer.length === 0, treffer);
 
   /* ---------- SEC-04 / SONST-02 (#8): SVG-Symbole beim Import eines Lernpfad-Dossiers ---------- */
   const faelle = {
@@ -52,10 +52,10 @@ H.fuehreAus(async t => {
   }
   const sauber = e => !!e && (e.abgelehnt !== undefined || (Array.isArray(e.boese) && e.boese.length === 0));
   t.pruefe('SVG-Import: ein normales Symbol wird übernommen (Asset ist gültiges SVG ohne Ereignis-Attribute)', await t.lw(async h => { const r = LW.lpImport.liesSync(h, 'x.html'); const a = Object.keys(r.assets).filter(k => /\.svg$/.test(k)); return a.length === 1 && !/ on\w+=/i.test(atob(r.assets[a[0]].b64)); }, dossier(SVG())));
-  t.bekannt('SEC-04', 'SVG-Import: «"»-Ausbruch im viewBox-Attribut der Wurzel schleust kein Attribut ein', sauber(svgErgebnis.wurzelViewbox), svgErgebnis.wurzelViewbox);
-  t.bekannt('SEC-04', 'SVG-Import: «"»-Ausbruch im fill-Attribut der Wurzel schleust kein Attribut ein', sauber(svgErgebnis.wurzelFill), svgErgebnis.wurzelFill);
-  t.bekannt('SONST-02 (#8)', 'SVG-Import: Ereignis-Attribut an einem Kindelement bleibt nicht im gespeicherten SVG', sauber(svgErgebnis.kindEreignis), svgErgebnis.kindEreignis);
-  t.bekannt('SONST-02 (#8)', 'SVG-Import: href="javascript:…" an einem Kindelement bleibt nicht im gespeicherten SVG', sauber(svgErgebnis.kindHref), svgErgebnis.kindHref);
+  t.pruefe('SEC-04: SVG-Import: «"»-Ausbruch im viewBox-Attribut der Wurzel schleust kein Attribut ein', sauber(svgErgebnis.wurzelViewbox), svgErgebnis.wurzelViewbox);
+  t.pruefe('SEC-04: SVG-Import: «"»-Ausbruch im fill-Attribut der Wurzel schleust kein Attribut ein', sauber(svgErgebnis.wurzelFill), svgErgebnis.wurzelFill);
+  t.pruefe('SONST-02 (#8): SVG-Import: Ereignis-Attribut an einem Kindelement bleibt nicht im gespeicherten SVG', sauber(svgErgebnis.kindEreignis), svgErgebnis.kindEreignis);
+  t.pruefe('SONST-02 (#8): SVG-Import: href="javascript:…" an einem Kindelement bleibt nicht im gespeicherten SVG', sauber(svgErgebnis.kindHref), svgErgebnis.kindHref);
 
   /* ---------- SEC-05: LW.saeubern und data-*-Attribute ---------- */
   const sae = await t.lw(() => {
@@ -67,9 +67,9 @@ H.fuehreAus(async t => {
   t.pruefe('Säubern: ungültiger data-Attributname lässt LW.saeubern nicht abstürzen', !/^WIRFT/.test(sae.ungueltig), sae.ungueltig);
   t.pruefe('Säubern: onclick-Attribut und <script> werden entfernt', !/onclick|<script/i.test(sae.skript), sae.skript);
   t.pruefe('Säubern: das interne data-lw-ref bleibt erhalten (Verweise im Text)', /data-lw-ref="ziel1"/.test(sae.intern), sae.intern);
-  t.bekannt('SEC-05', 'Säubern: nur eine Positivliste interner data-*-Attribute überlebt (kein data-fremd, kein data-onclick, kein «"» im Namen)', !/data-fremd|data-onclick|data-a"b/.test(sae.fremd + sae.ereignis + sae.ungueltig), sae);
+  t.pruefe('SEC-05: Säubern: nur eine Positivliste interner data-*-Attribute überlebt (kein data-fremd, kein data-onclick, kein «"» im Namen)', !/data-fremd|data-onclick|data-a"b/.test(sae.fremd + sae.ereignis + sae.ungueltig), sae);
 
-  /* ---------- SEC-07: Mermaid-Vorschau (mit Ersatz-Bibliothek, weil lib/mermaid.min.js fehlt, BUG-03) ---------- */
+  /* ---------- SEC-07: Mermaid-Vorschau (mit Ersatz-Bibliothek; echte Bibliothek: test-s1-lib.js) ---------- */
   await H.neuesDokumentUeberOberflaeche(t, 'S1-Mermaid');
   await t.lw(() => {
     window.mermaid = { initialize() {}, parse: async () => true, render: async (id) => ({ svg: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 10" width="20" height="10" id="' + id + '"><rect width="20" height="10" fill="#ccc"/><g onclick="window.__lwBoom=1"><text x="1" y="8">A</text></g></svg>' }) };
@@ -78,10 +78,10 @@ H.fuehreAus(async t => {
   await t.warte(() => document.querySelector('.lw-dialog--mermaid .lw-mm-vorschau svg, .lw-dialog--mermaid .lw-mm-vorschau img'), null, 30000);
   const mm = await t.lw(() => { const v = document.querySelector('.lw-dialog--mermaid .lw-mm-vorschau'); return { svg: v.querySelectorAll('svg').length, img: v.querySelectorAll('img').length, handler: v.querySelectorAll('[onclick]').length }; });
   t.pruefe('Mermaid: der Dialog öffnet und zeigt eine Vorschau (Grafik vorhanden)', mm.svg + mm.img >= 1, mm);
-  t.bekannt('SEC-07', 'Mermaid-Vorschau zeigt ein <img> statt eines Inline-<svg> im DOM', mm.img === 1 && mm.svg === 0, mm);
+  t.pruefe('SEC-07: Mermaid-Vorschau zeigt ein <img> statt eines Inline-<svg> im DOM', mm.img === 1 && mm.svg === 0, mm);
   await t.lw(() => { const g = document.querySelector('.lw-dialog--mermaid .lw-mm-vorschau g'); if (g) g.dispatchEvent(new MouseEvent('click', { bubbles: true })); });
-  t.bekannt('SEC-07', 'Mermaid-Vorschau: ein Ereignis-Attribut im SVG führt beim Klick keinen Code aus', (await t.lw(() => window.__lwBoom)) === undefined, { handlerImDom: mm.handler });
-  /* Der Klick hat (heute) die Nutzlast des Ersatz-SVG ausgeführt. Das ist oben gemeldet; die Marke wird zurückgesetzt, damit die späteren Prüfungen eigenständig sind. */
+  t.pruefe('SEC-07: Mermaid-Vorschau: ein Ereignis-Attribut im SVG führt beim Klick keinen Code aus', (await t.lw(() => window.__lwBoom)) === undefined, { handlerImDom: mm.handler });
+  /* Vor S1 führte der Klick die Nutzlast des Ersatz-SVG aus. Die Marke wird zurückgesetzt, damit die späteren Prüfungen eigenständig sind. */
   await t.lw(() => { delete window.__lwBoom; delete window.mermaid; });
   await t.page.keyboard.press('Escape');
   await t.warte(() => !document.querySelector('.lw-dialog--mermaid'), null, 10000);
@@ -99,7 +99,7 @@ H.fuehreAus(async t => {
   await t.warte(() => window.speechSynthesis.gesprochen.length > 0 && LW.vorlesen.zustand(), null, 15000);
   const vo = await t.lw(() => ({ z: LW.vorlesen.zustand(), gesprochen: window.speechSynthesis.gesprochen }));
   t.pruefe('Vorlesen: liest den Absatztext vor (Zustand «liest», Text an speak übergeben)', vo.z.zustand === 'liest' && vo.gesprochen[0].text === 'Dies ist ein Vorlesetext.', vo);
-  t.bekannt('SEC-10', 'Vorlesen: bei verfügbarer lokaler Stimme wird nie eine Stimme mit localService === false als Standard gewählt', vo.gesprochen[0].lokal === true, vo.gesprochen[0]);
+  t.pruefe('SEC-10: Vorlesen: bei verfügbarer lokaler Stimme wird nie eine Stimme mit localService === false als Standard gewählt', vo.gesprochen[0].lokal === true, vo.gesprochen[0]);
   await t.lw(() => LW.fuehreAus('vorlesen.stopp'));
 
   /* ---------- SEC-03: Projektdatei mit präpariertem html_legacy ---------- */
@@ -130,7 +130,7 @@ H.fuehreAus(async t => {
   t.pruefe('html_legacy: keine JS-Ausführung (window.__lwBoom bleibt ungesetzt)', lg.boom === undefined, lg);
   t.pruefe('html_legacy: im gezeichneten DOM bleiben keine Ereignis-Attribute und keine javascript:-Adressen', lg.gezeichnetGefaehrlich === 0, lg);
   t.pruefe('html_legacy: das Werkzeug bleibt sichtbar, es gibt genau einen #lw-dialoge', lg.dialoge === 1 && lg.bodyAnzeige !== 'none' && lg.appAnzeige !== 'none', lg);
-  t.bekannt('SEC-03', 'html_legacy: auch das gespeicherte Modell nach dem Projekt-Import ist gesäubert (kein onerror/onload/javascript:/<script>/<style>)', lg.gespeichertGefaehrlich === 0, { gefaehrlichGespeichert: lg.gespeichertGefaehrlich, von: lg.bloecke });
+  t.pruefe('SEC-03: html_legacy: auch das gespeicherte Modell nach dem Projekt-Import ist gesäubert (kein onerror/onload/javascript:/<script>/<style>)', lg.gespeichertGefaehrlich === 0, { gefaehrlichGespeichert: lg.gespeichertGefaehrlich, von: lg.bloecke });
 
   /* ---------- SEC-06 / SEC-62: Kennungen aus fremden Projektdateien ---------- */
   const idDatei = (titel, ids, seitenId) => projekt('ids-' + titel, async ([titel, ids, seitenId]) => {
@@ -160,11 +160,11 @@ H.fuehreAus(async t => {
   t.pruefe('Kennungen: Projektdatei mit id «lw-dialoge» (Seite/Block) und ungültigem data-Attribut öffnet', true);
   t.pruefe('Kennungen: genau ein #lw-dialoge, und ein geöffneter Dialog ist nicht verdeckt', ids.dialogeDa === 1 && verdeckt === false, { ids: ids.dialogeDa, verdeckt });
   t.pruefe('Kennungen: keine JS-Ausführung (window.__lwBoom bleibt ungesetzt)', (await t.lw(() => window.__lwBoom)) === undefined);
-  t.bekannt('SEC-06', 'Kennungen: Seiten-, Rahmen- und Block-Kennungen mit «lw-»-Vorsilbe werden beim Laden ersetzt', ids.mitLwVorsilbe.length === 0, ids.mitLwVorsilbe);
-  t.bekannt('SEC-62', 'Kennungen: springeZu mit «"]» in der Block-Kennung wirft nicht (CSS.escape)', !/^WIRFT/.test(String(ids.sprung)), ids.sprung);
+  t.pruefe('SEC-06: Kennungen: Seiten-, Rahmen- und Block-Kennungen mit «lw-»-Vorsilbe werden beim Laden ersetzt', ids.mitLwVorsilbe.length === 0, ids.mitLwVorsilbe);
+  t.pruefe('SEC-62: Kennungen: springeZu mit «"]» in der Block-Kennung wirft nicht (CSS.escape)', !/^WIRFT/.test(String(ids.sprung)), ids.sprung);
 
-  /* Prototyp-Name als Block-Kennung: löst heute einen JS-Fehler (pageerror) aus. Das ist der Fund (SEC-06), kein Zufall:
-     Die Fehler nach dem Öffnen werden gezählt, als bekannt gemeldet und danach aus der Liste genommen, damit der Lauf nicht zusätzlich rot wird. */
+  /* Prototyp-Name als Block-Kennung: löste vor S1 einen JS-Fehler (pageerror) aus (SEC-06). Seit S1 werden solche Kennungen beim Laden ersetzt;
+     ein Fehler macht diesen Lauf jetzt rot (keine Ausnahme mehr für pageerror oder «LW Fluss»). */
   const jsVorher = t.jsFehler.length, konsoleVorher = t.konsole.length;
   await t.lw(() => { window.__fz = 0; window.addEventListener('error', () => { window.__fz++; }); });
   await neuDok('S1-Basis2');
@@ -174,11 +174,8 @@ H.fuehreAus(async t => {
   await t.lw(() => new Promise(f => requestAnimationFrame(() => requestAnimationFrame(f))));
   await t.warte(() => window.__fz > 0, null, 4000).catch(() => {});   // der Fehler kommt zeitversetzt (Zeitgeber der Seite); höchstens 4 s warten
   const neuJs = t.jsFehler.slice(jsVorher), neuKonsole = t.konsole.slice(konsoleVorher);
-  t.bekannt('SEC-06', 'Kennungen: Prototyp-Namen («__proto__») als Block-Kennung lösen keinen JS-Fehler aus', neuJs.length === 0 && (await t.lw(() => window.__fz)) === 0 && !neuKonsole.some(k => /^LW Fluss/.test(k)), { pageerror: neuJs.map(x => x.slice(0, 120)), konsole: neuKonsole.map(x => x.slice(0, 80)) });
-  t.jsFehler.splice(jsVorher);
-  t.erwarteKonsole(/^LW Fluss TypeError/);
+  t.pruefe('SEC-06: Kennungen: Prototyp-Namen («__proto__») als Block-Kennung lösen keinen JS-Fehler aus', neuJs.length === 0 && (await t.lw(() => window.__fz)) === 0 && !neuKonsole.some(k => /^LW Fluss/.test(k)), { pageerror: neuJs.map(x => x.slice(0, 120)), konsole: neuKonsole.map(x => x.slice(0, 80)) });
 
   t.pruefe('Am Ende: keine der Nutzlasten hat JS ausgeführt (window.__lwBoom)', (await t.lw(() => window.__lwBoom)) === undefined);
-  t.jsFehler.splice(jsVorher);   // spät eintreffende Fehler derselben Ursache (SEC-06, oben gemeldet)
   fs.rmSync(ordner, { recursive: true, force: true });
 }, 'S1 Charakterisierung (Sicherheit und Eingabe-Härtung)');

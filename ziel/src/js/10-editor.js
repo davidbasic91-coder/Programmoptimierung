@@ -252,7 +252,7 @@
   function bearbeitbar() { return !!LW.zustand.doc && !LW.gesperrt(); }
   E.zeichneBlock = function (b, eintraege, i, kontext) { return zeichneBlock(b, eintraege, i, kontext); };   // K-02b: 10d-fluss.js misst damit
   E.zeichneSeiteNeu = function (id) { zeichneSeiteNeu(id); };
-  E.seiteEl = function (id) { var b = seitenBehaelter(); return b ? b.querySelector('.lw-seite[data-seite="' + id + '"]') : null; };
+  E.seiteEl = function (id) { var b = seitenBehaelter(); return b ? b.querySelector('.lw-seite[data-seite="' + CSS.escape(String(id)) + '"]') : null; };
 
   function setzeVorlagenCss() {
     var st = document.getElementById('lw-vorlagen');
@@ -313,7 +313,7 @@
   }
   function punktAus(ort) {
     if (!ort) return null;
-    var b = seitenBehaelter().querySelector('[data-block="' + ort.block + '"]');
+    var b = seitenBehaelter().querySelector('[data-block="' + CSS.escape(String(ort.block)) + '"]');
     if (!b) return null;
     var behaelter = b;
     if (ort.zelle && b.tagName === 'TABLE') {
@@ -565,7 +565,7 @@
         if (!s || !sEl) return;
         s.rahmen.forEach(function (r) {
           if (r.typ !== 'text') return;
-          var rEl = sEl.querySelector('.lw-rahmen[data-rahmen="' + r.id + '"]');
+          var rEl = sEl.querySelector('.lw-rahmen[data-rahmen="' + CSS.escape(String(r.id)) + '"]');
           if (rEl) leseRahmen(rEl, r);
         });
         if (titel || unsauber(sEl)) neuZeichnen.push(id);
@@ -650,7 +650,7 @@
     if (fern) sEl.classList.add('lw-misst');
     try {
       s.rahmen.forEach(function (r) {
-        var rEl = sEl.querySelector('.lw-rahmen[data-rahmen="' + r.id + '"]');
+        var rEl = sEl.querySelector('.lw-rahmen[data-rahmen="' + CSS.escape(String(r.id)) + '"]');
         if (!rEl || !rEl.clientHeight) return;
         if (r.story && LW.story && LW.story.ist(doc, r)) return;   /* K-02b: verkettete Rahmen laufen nie über; ihren Übersatz meldet 10d-fluss.js */
         if (rEl.getAttribute('data-leer') === 'true') return;   /* Runde 4: ein leeres Feld hat keinen Inhalt, der überläuft; sein Hinweis darf keinen Streifen auslösen */
@@ -769,7 +769,7 @@
     var s = LW.seite(seitenId || LW.zustand.seitenId), sEl = s && E.seiteEl(s.id);
     if (!s || !sEl) return false;
     var r = s.rahmen.filter(function (x) { return x.rolle === 'haupt'; })[0];
-    var rEl = r && sEl.querySelector('.lw-rahmen[data-rahmen="' + r.id + '"]');
+    var rEl = r && sEl.querySelector('.lw-rahmen[data-rahmen="' + CSS.escape(String(r.id)) + '"]');
     if (!rEl) return false;
     var doc0 = LW.zustand.doc, hs = LW.story && LW.story.hauptstory ? LW.story.hauptstory(doc0) : null;
     var imFluss = !!(hs && doc0.fluss === 'an' && r.story === hs.id && LW.story.ist(doc0, r));   // K-03d: Textfluss
@@ -809,7 +809,7 @@
   E.zeige = function (seitenId, blockId) {
     var sEl = E.seiteEl(seitenId); if (!sEl) return false;
     LW.zustand.seitenId = seitenId;
-    var ziel = blockId ? sEl.querySelector('[data-block="' + blockId + '"]') : null;
+    var ziel = blockId ? sEl.querySelector('[data-block="' + CSS.escape(String(blockId)) + '"]') : null;   // SEC-62: Kennung aus fremder Datei
     (ziel || sEl).scrollIntoView({ block: ziel ? 'center' : 'start', behavior: 'auto' });
     var ring = ziel || sEl;
     ring.classList.add('lw-ring');

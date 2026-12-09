@@ -2,7 +2,8 @@
    Aufbau der Datei: 1. Gemeinsames (Gerät, Einstellungen)  2. Vorlesen  3. Platz für «Diktieren» (noch nicht gebaut).
    Das Vorlesen ändert das Dokument nie: Es liest Modell und Anzeige nur, die Hervorhebung läuft über die
    CSS Custom Highlight API (Text) oder ein Merkmal an festen Teilen der Anzeige (Bild, Feld), nie im Modell.
-   Durch dieses Modul geht nichts ins Netz. == */
+   Durch dieses Modul geht nichts ins Netz: Die Vorgabe ist immer eine Stimme des Geräts; eine Stimme «aus dem Netz» (localService false)
+   spricht nur, wenn man sie selbst wählt (SEC-10). == */
 (function () {
   'use strict';
   var LW = window.LW, E = LW.editor, ui = LW.ui, el = ui.el;
@@ -49,19 +50,24 @@
   /* ---------- Stimmen ---------- */
   function sprache(v) { return String((v && v.lang) || '').replace('_', '-').toLowerCase(); }
   function rang(v) { var l = sprache(v); return l === 'de-ch' ? 0 : l === 'de-de' ? 1 : (l === 'de' || l.indexOf('de-') === 0) ? 2 : 3; }
+  /* SEC-10: Eine Stimme mit localService === false spricht über einen Dienst im Netz (der Text geht an dessen Anbieter). Sie ist nie die Vorgabe;
+     wer sie will, wählt sie selbst. Fehlt die Angabe, gilt die Stimme als Stimme des Geräts. */
+  function lokal(v) { return !!v && v.localService !== false; }
   function stimmen() {
     var s = geraet(), liste = [];
     try { liste = s ? Array.prototype.slice.call(s.getVoices() || []) : []; } catch (e) { liste = []; }
     return liste.map(function (v, i) { return { v: v, i: i }; }).sort(function (a, b) {
-      return rang(a.v) - rang(b.v) || String(a.v.name).localeCompare(String(b.v.name), 'de') || a.i - b.i;
+      return rang(a.v) - rang(b.v) || (lokal(b.v) - lokal(a.v)) || String(a.v.name).localeCompare(String(b.v.name), 'de') || a.i - b.i;
     }).map(function (x) { return x.v; });
   }
   function kennung(v) { return v ? String(v.voiceURI || v.name || '') : ''; }
-  /* Gemerkte Stimme, sonst de-CH, sonst de-DE, sonst andere deutsche, sonst die Vorgabe des Geräts. */
+  /* Gemerkte Stimme (selbst gewählt), sonst unter den Stimmen des Geräts: de-CH, sonst de-DE, sonst andere deutsche, sonst die Vorgabe des Geräts.
+     Gibt es keine Stimme des Geräts: null (Netzstimmen nur, wenn man sie selbst wählt, SEC-10). */
   function waehleStimme(liste) {
     var i;
     if (EINST.stimme) for (i = 0; i < liste.length; i++) if (kennung(liste[i]) === EINST.stimme) return liste[i];
     if (EINST.stimmeName) for (i = 0; i < liste.length; i++) if (liste[i].name === EINST.stimmeName) return liste[i];
+    liste = liste.filter(lokal);
     if (liste.length && rang(liste[0]) < 3) return liste[0];
     for (i = 0; i < liste.length; i++) if (liste[i].default) return liste[i];
     return liste[0] || null;
@@ -268,6 +274,10 @@
     clearTimeout(Z.wartet); clearTimeout(Z.wache);
     var s = geraet();
     if (!s) { ui.toast(OHNE_STIMME, 'hinweis'); beende(true); return; }
+    if (!Z.stimme && Z.stimmen.length && !Z.stimmen.some(lokal)) {   // nur Netzstimmen: nicht still eine wählen (auch nicht die Vorgabe des Browsers)
+      Z.ohneWahl = true; netzHinweis();
+      halt(); return;
+    }
     var u = Z.liste[Z.i];
     if (!u) { fertig(); return; }
     var teile = teileVon(u);
@@ -389,13 +399,22 @@
     var liste = stimmen(), gew = waehleStimme(liste);
     Z.stimmen = liste; Z.stimme = gew;
     Z.wahl.textContent = '';
+    if (!gew && liste.length) Z.wahl.appendChild(el('option', { value: '', text: 'Stimme wählen …', selected: 'selected', disabled: 'disabled' }));
     liste.forEach(function (v, i) {
-      var o = el('option', { value: String(i), text: v.name + (v.lang ? ' (' + String(v.lang).replace('_', '-') + ')' : '') });
+      var o = el('option', { value: String(i), text: v.name + (v.lang ? ' (' + String(v.lang).replace('_', '-') + ')' : '') + (lokal(v) ? '' : ' · aus dem Netz') });
       if (v === gew) o.selected = true;
       Z.wahl.appendChild(o);
     });
     var deutsch = liste.some(function (v) { return rang(v) < 3; });
     Z.fremd.hidden = deutsch || !liste.length;
+    netzHinweis();
+  }
+  /* Hinweis unter der Wahl: gewählte Netzstimme, oder nur Netzstimmen und noch keine gewählt (SEC-10) */
+  function netzHinweis() {
+    if (!Z || !Z.netz) return;
+    var t = Z.stimme ? (lokal(Z.stimme) ? '' : 'Diese Stimme kommt aus dem Netz: Der Text geht zum Vorlesen an ihren Anbieter.')
+      : (Z.stimmen.length ? 'Auf diesem Gerät gibt es nur Stimmen aus dem Netz. Sie schicken den Text an ihren Anbieter. Wähle oben eine, wenn das in Ordnung ist.' : '');
+    Z.netz.textContent = t; Z.netz.hidden = !t;
   }
   function zeigeStand() {
     if (!Z || !Z.leiste) return;
@@ -430,6 +449,8 @@
     Z.wahl = el('select', { class: 'lw-auswahl lw-auswahl--klein', id: 'lw-vl-stimme' });
     Z.fremd = el('p', { class: 'lw-vl-klein', hidden: 'hidden', text: 'Dieses Gerät hat keine deutsche Stimme. Der Text klingt darum fremd.' });
     Z.fremd.hidden = true;
+    Z.netz = el('p', { class: 'lw-vl-klein', hidden: 'hidden' });
+    Z.netz.hidden = true;
     Z.tempo.addEventListener('input', function () {
       EINST.tempo = tempoOk(Z.tempo.value);
       Z.tempoZahl.value = String(EINST.tempo); Z.tempo.setAttribute('aria-valuetext', tempoText(EINST.tempo));
@@ -439,14 +460,16 @@
     Z.wahl.addEventListener('change', function () {
       var v = Z.stimmen[Number(Z.wahl.value)]; if (!v) return;
       Z.stimme = v; EINST.stimme = kennung(v); EINST.stimmeName = v.name || null;
-      merkeEinst(); neuAnsetzen();
+      netzHinweis();
+      merkeEinst();
+      if (Z.ohneWahl) { Z.ohneWahl = false; weiter(); } else neuAnsetzen();
     });
     Z.leiste = el('div', { class: 'lw-vorlesen lw-glas lw-glas--vorn', role: 'group', 'aria-label': 'Vorlesen' }, [
       el('div', { class: 'lw-vl-zeile' }, [zur, Z.knSpiel, vor, aus, Z.stand]),
       el('div', { class: 'lw-vl-zeile' }, [el('label', { 'for': 'lw-vl-tempo', text: 'Tempo' }), Z.tempo, Z.tempoZahl, Z.tempoText]),
       el('div', { class: 'lw-vl-zeile' }, [el('label', { 'for': 'lw-vl-stimme', text: 'Stimme' }), Z.wahl]),
       el('p', { class: 'lw-vl-klein', text: 'Stimme des Geräts' }),
-      Z.fremd
+      Z.fremd, Z.netz
     ]);
     Z.halter = el('div', { class: 'lw-vorlesen-halter' }, Z.leiste);
     var fl = document.getElementById('lw-arbeitsflaeche');

@@ -364,6 +364,30 @@
     return { v: 1, art: typeof m.art === 'string' && (m.art === 'eigen' || vorlageVon(m.art)) ? m.art : artAus(text, null), text: text, altAuto: typeof m.altAuto === 'string' ? m.altAuto : null };
   }
 
+  /* ---------- Vorschau im Dialog als Bild (S1, SEC-07) ----------
+     Das SVG von Mermaid kommt nie lebendig ins DOM: gemeinsame Positivliste (LW.svgBereinige, 00-kern.js; <style> erlaubt, weil es nur im Bild wirkt),
+     dann als <img src="data:image/svg+xml;…">. Darin läuft kein Code und nichts wird nachgeladen. Inter kommt wie im PNG als eingebettete Schrift dazu,
+     sonst zeichnete das Bild die Beschriftung in einer Ersatzschrift (Schrift der Seite gilt im Bild nicht). */
+  function vorschauBild(svgText, schrift) {
+    var sauber = LW.svgBereinige(svgText, { stil: true });
+    if (!sauber) return null;
+    var d = new DOMParser().parseFromString(sauber, 'image/svg+xml'), svg = d.documentElement;
+    var vb = (svg.getAttribute('viewBox') || '').split(/[\s,]+/).map(parseFloat);
+    var b = vb.length === 4 && vb[2] > 0 ? vb[2] : parseFloat(svg.getAttribute('width')), h = vb.length === 4 && vb[3] > 0 ? vb[3] : parseFloat(svg.getAttribute('height'));
+    svg.removeAttribute('style');
+    if (b > 0 && h > 0) { svg.setAttribute('width', String(b)); svg.setAttribute('height', String(h)); }
+    if (schrift) {   // eigene, feste Regel nach dem Bereinigen (data:font ist in der Positivliste der Stilwerte nicht vorgesehen)
+      var st = d.createElementNS('http://www.w3.org/2000/svg', 'style');
+      st.textContent = '@font-face{font-family:"Inter";src:url(' + schrift + ') format("woff2");font-weight:100 900;font-style:normal}';
+      svg.insertBefore(st, svg.firstChild);
+    }
+    var img = document.createElement('img');
+    img.alt = ''; img.className = 'lw-mm-bild'; img.style.maxWidth = '100%'; img.style.height = 'auto';
+    if (b > 0) img.width = Math.round(b);
+    img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(new XMLSerializer().serializeToString(svg));
+    return img;
+  }
+
   /* ---------- Kleine Vorschau-Zeichnung (für Vorlagenliste und Material-Fenster), ohne Bibliothek ---------- */
   function mini(v, px, titel) {
     var huelle = document.createElement('div');
@@ -437,12 +461,12 @@
       if (altFolgt) fAlt.placeholder = text.trim() ? altText(artJetzt, text) : '';
       if (!text.trim()) { buehne.textContent = ''; stelle.hidden = true; stand.textContent = 'Wähle links eine Vorlage oder schreibe den Text des Diagramms ins Feld.'; return; }
       stand.textContent = 'Die Vorschau wird gezeichnet …';
-      zeichneSvg(text, doc).then(function (svgText) {
+      Promise.all([zeichneSvg(text, doc), schriftUrl()]).then(function (r) {
         if (zu || meiner !== lauf) return;
-        var d = new DOMParser().parseFromString(svgText, 'image/svg+xml'), svg = d.documentElement;
         buehne.textContent = '';
-        if (svg && svg.nodeName.toLowerCase() === 'svg') { svg.removeAttribute('style'); buehne.appendChild(document.importNode(svg, true)); }
-        stand.textContent = ''; stelle.hidden = true;
+        var bild = vorschauBild(r[0], r[1]);
+        if (bild) buehne.appendChild(bild);
+        stand.textContent = bild ? '' : 'Die Vorschau lässt sich nicht zeigen.'; stelle.hidden = true;
       }, function (e) {
         if (zu || meiner !== lauf) return;
         buehne.textContent = '';

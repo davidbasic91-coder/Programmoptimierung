@@ -179,7 +179,8 @@
     if (haupt) {
       var sv = Z().SEITENVORLAGEN[seite.lp.vorlage] || { klasse: 'page' };
       sv.klasse.split(' ').forEach(function (c) { haupt.classList.add(c); });
-      haupt.id = seite.lp.id || seite.id;
+      var hid = seite.lp.id || seite.id;
+      if (LW.idGueltig(hid)) haupt.id = hid; else haupt.removeAttribute('id');   // SEC-06 (Review A, PR #30): Studio-Kennung wie «lw-dialoge» nie ins DOM
       haupt.setAttribute('data-lp-seite', seite.lp.id || seite.id);
       haupt.style.left = '0'; haupt.style.top = '0'; haupt.style.width = doc.format.b + 'mm'; haupt.style.height = doc.format.h + 'mm';
     }

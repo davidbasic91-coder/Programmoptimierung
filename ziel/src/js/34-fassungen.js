@@ -318,14 +318,45 @@
     // Inhalt aus Dateien nie ungeprüft: Inline-HTML säubern, fehlende IDs ergänzen
     doc.id = LW.neueId('d');
     doc.titel = typeof doc.titel === 'string' && doc.titel.trim() ? doc.titel.slice(0, 200) : 'Ohne Titel';
+    /* SEC-06/SEC-62: Kennungen aus der Datei nur, wenn LW.idGueltig (00-kern.js); sonst neu. Verweise im Text (data-lw-ref, href="#…") und Ketten folgen. */
+    var neueIds = new Map();
+    function sichereId(alt, praefix) {
+      if (LW.idGueltig(alt)) return alt;
+      var neu = LW.neueId(praefix);
+      if (typeof alt === 'string') neueIds.set(alt, neu);
+      return neu;
+    }
     doc.seiten.forEach(function (s) {
-      if (typeof s.id !== 'string') s.id = LW.neueId('s');
-      s.rahmen.forEach(function (r) { if (typeof r.id !== 'string') r.id = LW.neueId('r'); });
+      s.id = sichereId(s.id, 's');
+      s.rahmen.forEach(function (r) {
+        var alt = r.id; r.id = sichereId(r.id, 'r');
+        if (alt !== r.id && doc.stories && typeof r.story === 'string' && Object.prototype.hasOwnProperty.call(doc.stories, r.story)) {
+          var st = doc.stories[r.story]; st.rahmen = st.rahmen.map(function (x) { return x === alt ? r.id : x; });
+        }
+      });
+    });
+    if (doc.stories && typeof doc.stories === 'object') Object.keys(doc.stories).forEach(function (k) {   // Schlüssel der Ketten
+      if (LW.idGueltig(k)) return;
+      var neu = LW.neueId('k'); doc.stories[neu] = doc.stories[k]; delete doc.stories[k];
+      doc.seiten.forEach(function (s) { s.rahmen.forEach(function (r) { if (r.story === k) r.story = neu; }); });
     });
     LW.dossier.jederBlockAlle(doc, function (b) {   // auch der Text der Ketten (X-06c)
-      if (typeof b.id !== 'string') b.id = LW.neueId('b');
+      b.id = sichereId(b.id, 'b');
       if (b.typ === 'absatz') b.html = LW.saeubern(typeof b.html === 'string' ? b.html : '');
       else if (b.typ === 'tabelle') b.zeilen.forEach(function (z) { z.forEach(function (c) { if (c && !c.weg) c.html = LW.saeubern(typeof c.html === 'string' ? c.html : ''); }); });
+      /* SEC-03: starre Bausteine eines Lernpfads (typ 'lp', art 'html_legacy') schon im Modell säubern, nicht erst beim Zeichnen */
+      else if (b.typ === 'lp' && b.art === 'html_legacy' && b.props && typeof b.props === 'object') b.props.html = LW.lpZeichner ? LW.lpZeichner.legacyHtml(b.props.html) : '';
+    });
+    if (neueIds.size) LW.dossier.jederBlockAlle(doc, function (b) {
+      function zielNeu(h) {
+        if (typeof h !== 'string' || (h.indexOf('data-lw-ref') < 0 && h.indexOf('href="#') < 0)) return h;
+        var t = document.createElement('template'); t.innerHTML = h;
+        t.content.querySelectorAll('span[data-lw-ref]').forEach(function (e) { var z = e.getAttribute('data-lw-ref'); if (neueIds.has(z)) e.setAttribute('data-lw-ref', neueIds.get(z)); });
+        t.content.querySelectorAll('a[href^="#"]').forEach(function (e) { var z = e.getAttribute('href').slice(1); if (neueIds.has(z)) e.setAttribute('href', '#' + neueIds.get(z)); });
+        return t.innerHTML;
+      }
+      if (b.typ === 'absatz') b.html = zielNeu(b.html);
+      else if (b.typ === 'tabelle') b.zeilen.forEach(function (z) { z.forEach(function (c) { if (c && !c.weg) c.html = zielNeu(c.html); }); });
     });
     // Bilder, Filme und Ton aus der Datei: nur sauber geformte Einträge mit bekanntem Typ (Film und Ton seit Etappe 5)
     var medien = {};
