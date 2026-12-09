@@ -11,6 +11,7 @@
 (function () {
   'use strict';
   var LW = window.LW, E = LW.ebenen = {};
+  LW.felder.registriereRahmen(['ebene', 'verborgen']);   // Standardfelder dieses Moduls: gelten für die Bildwerkzeuge (60-bilder.js) nicht als Fremddaten (F1)
   var aktivId = null;   // Ziel für neue Objekte (nur im Speicher)
 
   function hat(doc) { return !!(doc && Array.isArray(doc.ebenen) && doc.ebenen.length); }

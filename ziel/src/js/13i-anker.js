@@ -24,6 +24,7 @@
 (function () {
   'use strict';
   var LW = window.LW, V = LW.verankerung = {};
+  LW.felder.registriereRahmen(['anker']);   // Standardfelder dieses Moduls: gelten für die Bildwerkzeuge (60-bilder.js) nicht als Fremddaten (F1)
   var LUECKE = 2;          // mm Abstand unter einem Objekt «über dem Text»
   var NAH = 25;            // mm: Weiter als das weg von jedem Absatz löst Ziehen den Anker
   var PX_MM = 25.4 / 96;   // mm je CSS-Pixel

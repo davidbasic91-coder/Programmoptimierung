@@ -8,13 +8,17 @@
   'use strict';
   var LW = window.LW, E = LW.editor, O = LW.objekte, el = LW.ui.el, ui = LW.ui;
   var B = LW.bilder = {};
+  /* Grundfelder eines Bildes; dazu kommen die Standardfelder der anderen Module aus LW.felder (00-kern.js: stil, umfluss, ebene, vonMuster, umbruch …).
+     Fremd ist nur, was kein Modul als Standardfeld gemeldet hat (diagramm, formel, schaubild, mermaid, symbol …). */
   var RAHMEN_BEKANNT = { id: 1, typ: 1, platzhalter: 1, rolle: 1, bloecke: 1, x: 1, y: 1, b: 1, h: 1, drehung: 1, alt: 1, link: 1, fassung: 1, medienId: 1, dekorativ: 1, material: 1, quelle: 1 };
   var BLOCK_BEKANNT = { id: 1, typ: 1, medienId: 1, alt: 1, dekorativ: 1, b: 1, v: 1, ausrichtung: 1, beschriftung: 1, fassung: 1, material: 1, quelle: 1 };
   var NICHTS_GEWAEHLT = 'Wähle zuerst ein Bild: Klicke es an. Ein Bild im Text ist gewählt, wenn es einen Rahmen hat.';
 
   /* ---------- Hilfen ---------- */
-  function fremdFeld(obj, bekannt) { for (var k in obj) if (!bekannt[k] && obj[k] != null) return k; return null; }
-  B.fremd = function (rahmenOderBlock, istBlock) { return rahmenOderBlock ? fremdFeld(rahmenOderBlock, istBlock ? BLOCK_BEKANNT : RAHMEN_BEKANNT) : null; };
+  function fremdFeld(obj, grund, register) { for (var k in obj) if (!grund[k] && !register[k] && obj[k] != null) return k; return null; }
+  B.fremd = function (rahmenOderBlock, istBlock) {
+    return rahmenOderBlock ? fremdFeld(rahmenOderBlock, istBlock ? BLOCK_BEKANNT : RAHMEN_BEKANNT, istBlock ? LW.felder.bekanntBlock() : LW.felder.bekanntRahmen()) : null;
+  };
   function findeBlockIn(doc, id) {
     var out = null;
     doc.seiten.forEach(function (s) { (s.rahmen || []).forEach(function (r) { (r.bloecke || []).forEach(function (b) { if (b && b.id === id) out = { block: b, rahmen: r, seite: s }; }); }); });

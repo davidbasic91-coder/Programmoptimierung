@@ -14,6 +14,7 @@
 (function () {
   'use strict';
   var LW = window.LW, M = LW.muster = {};
+  LW.felder.registriereRahmen(['vonMuster', 'eigen', 'geloest']);   // Standardfelder dieses Moduls: gelten für die Bildwerkzeuge (60-bilder.js) nicht als Fremddaten (F1)
   var STANDARD = 'standard';
 
   function klon(x) { return x === undefined ? undefined : JSON.parse(JSON.stringify(x)); }
