@@ -9,8 +9,49 @@
 
   /* ---------- Ereignisse ---------- */
   var hoerer = {};
-  LW.an = function (name, fn) { (hoerer[name] = hoerer[name] || []).push(fn); };
-  LW.anZuerst = function (name, fn) { (hoerer[name] = hoerer[name] || []).unshift(fn); };   // vor allen anderen Hörern (z. B. Zwischenspeicher verwerfen)
+  /* P1 (PERF-07/ARCH-04): LW.an und LW.anZuerst geben eine Abmeldefunktion zurück. Sie nimmt genau diese Anmeldung wieder weg
+     (mehrfaches Aufrufen schadet nicht). Wer Hörer für einen Dialog anmeldet, meldet sie beim Schliessen damit ab. */
+  function abmelder(name, fn) {
+    var weg = false;
+    return function () {
+      if (weg) return; weg = true;
+      var l = hoerer[name], i = l ? l.indexOf(fn) : -1;
+      if (i >= 0) l.splice(i, 1);
+    };
+  }
+  LW.an = function (name, fn) { (hoerer[name] = hoerer[name] || []).push(fn); return abmelder(name, fn); };
+  LW.anZuerst = function (name, fn) { (hoerer[name] = hoerer[name] || []).unshift(fn); return abmelder(name, fn); };   // vor allen anderen Hörern (z. B. Zwischenspeicher verwerfen)
+  LW.hoererZahl = function (name) { return (hoerer[name] || []).length; };   // für Prüfungen (Lecks)
+
+  /* P1 (PERF-07): Ein gemeinsamer MutationObserver auf #lw-seiten (childList, subtree) statt einem je Modul (72-uebergaenge, 73-animationen,
+     77-aufnahme). Jeder Hörer bekommt dieselbe Liste der Änderungen wie bisher sein eigener Beobachter. 97-schutz.js behält seinen eigenen:
+     Er verwirft mit takeRecords() die Änderungen, die er selbst macht; bei einem gemeinsamen Beobachter gingen sie auch den anderen verloren.
+     Rückgabe false: kein
+     #lw-seiten oder kein MutationObserver (dann wie bisher nichts beobachten). LW.seitenBeobachter.hoerer: Zahl der Hörer (für Prüfungen). */
+  var seitenBeob = null, seitenHoerer = [];
+  LW.beobachteSeiten = function (fn) {
+    if (typeof document === 'undefined' || typeof MutationObserver !== 'function') return false;
+    if (!seitenBeob) {
+      var b = document.getElementById('lw-seiten'); if (!b) return false;
+      seitenBeob = new MutationObserver(function (liste) {
+        seitenHoerer.slice().forEach(function (f) { try { f(liste); } catch (e) { console.error('LW Seiten-Beobachter', e); } });
+      });
+      seitenBeob.observe(b, { childList: true, subtree: true });
+    }
+    seitenHoerer.push(fn);
+    LW.seitenBeobachter.hoerer = seitenHoerer.length;
+    return true;
+  };
+  LW.seitenBeobachter = { hoerer: 0 };
+  /* Betrifft eine der Änderungen die Seiten selbst (Seite kam, ging oder wurde ersetzt; ein direktes Kind einer Seite kam oder ging)?
+     Getipptes und alles andere in den Rahmen nicht. Für Zeichen, die direkt an der Seite hängen. */
+  LW.seitenEbene = function (liste) {
+    for (var i = 0; i < liste.length; i++) {
+      var t = liste[i].target;
+      if (t && t.nodeType === 1 && (t.id === 'lw-seiten' || t.classList.contains('lw-seite'))) return true;
+    }
+    return false;
+  };
   LW.melde = function (name, daten) {
     (hoerer[name] || []).slice().forEach(function (fn) {
       try { fn(daten); } catch (e) { console.error('LW Ereignis ' + name, e); }

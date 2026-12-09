@@ -381,8 +381,8 @@
     });
   }
   function planeMarke() { clearTimeout(markeTimer); markeTimer = setTimeout(markiere, 40); }
-  var beh = document.getElementById('lw-seiten');
-  if (beh && window.MutationObserver) new MutationObserver(planeMarke).observe(beh, { childList: true, subtree: true });
+  /* P1 (PERF-07): gemeinsamer Beobachter (00-kern.js); das Zeichen hängt direkt an der Seite, darum nur Änderungen auf Seitenebene, nicht jedes Tippen */
+  LW.beobachteSeiten(function (liste) { if (LW.seitenEbene(liste)) planeMarke(); });
   ['doc-geaendert', 'doc-geladen', 'modus', 'ansicht'].forEach(function (e) { LW.an(e, planeMarke); });
 
   /* ---------- Dialoge ---------- */

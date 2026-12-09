@@ -271,8 +271,8 @@
         if (haupt) { haupt.textContent = korr.length ? 'Alle korrigieren (' + korr.length + ')' : 'Alle korrigieren'; if (!korr.length || grund) haupt.setAttribute('aria-disabled', 'true'); else haupt.removeAttribute('aria-disabled'); }
       }
       var beiAenderung = function () { if (offen) { E.syncAusDom(); alle = S.finde(null, null); zeichne(); } };
-      LW.an('doc-geaendert', beiAenderung);
-      dlg = ui.dialog({ titel: 'Stilsuche', breite: 720, beimSchliessen: function () { offen = false; },
+      var abmelden = LW.an('doc-geaendert', beiAenderung);   // P1 (BUG-15): beim Schliessen wieder abmelden, sonst bleibt je Öffnen ein Hörer
+      dlg = ui.dialog({ titel: 'Stilsuche', breite: 720, beimSchliessen: function () { offen = false; abmelden(); },
         inhalt: el('div', { class: 'lw-feldgruppe' }, [
           el('p', { class: 'lw-text-leise', text: 'Sucht in Text und Tabellen nach Dingen, die in der Schweiz anders geschrieben werden oder die man nicht sieht. Markierungen und Formate bleiben beim Korrigieren erhalten.' }),
           arten, stand, halter]),
