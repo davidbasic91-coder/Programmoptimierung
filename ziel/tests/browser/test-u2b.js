@@ -11,12 +11,11 @@
    K8   Linie mit Pfeil: Dialog «Form bearbeiten»; Blockpfeil pfeil-rechts: direkt schreibbar
    K9   PDF mit inline geändertem Kasten enthält den neuen Text; Formtext im Modell (im PDF steht er als Bild)
    K10  Zahl der Schaltflächen im Band unverändert; git diff an 10-editor.js leer
-   Dazu: Titel, Tab, Enter (Zeilenumbruch), Fett im Band, Moduswechsel von aussen, ⌘S, Kommentare, Schutz, keine Seitenfehler (ladeSchrift).
+   Dazu: Titel, Tab, Enter (Zeilenumbruch), Feld bleibt beim automatischen Speichern offen, rascher zweiter Doppelklick, Fett im Band, Moduswechsel von aussen, ⌘S, Kommentare, Schutz, keine Seitenfehler (ladeSchrift).
    Aufruf (in ziel/tests): node browser/test-u2b.js */
 'use strict';
 const H = require('../hilfen'), path = require('path');
 const { execFileSync } = require('child_process');
-const FUND = 'UX-12';
 
 /* ---------- Hilfen in der Seite ---------- */
 const schritte = t => t.lw(() => LW.verlaufStand().rueck);
@@ -122,29 +121,29 @@ H.fuehreAus(async t => {
   let id = await kastenAnlegen(t);
   let f = await doppelklick(t, kastenText(id), id, true);
   let d = await dialoge(t);
-  t.bekannt(FUND, 'K1 Doppelklick auf den Kastentext öffnet keinen Dialog', d.length === 0, d);
-  t.bekannt(FUND, 'K1 Textfeld des Kastens ist contenteditable="true" und hat den Fokus', f.da && f.fokus, f);
-  t.bekannt(FUND, 'K1 das Feld ist der Text (.lw-kasten-text), nicht die Lösung', /lw-kasten-text/.test(f.klasse), f.klasse);
+  t.pruefe('K1 Doppelklick auf den Kastentext öffnet keinen Dialog', d.length === 0, d);
+  t.pruefe('K1 Textfeld des Kastens ist contenteditable="true" und hat den Fokus', f.da && f.fokus, f);
+  t.pruefe('K1 das Feld ist der Text (.lw-kasten-text), nicht die Lösung', /lw-kasten-text/.test(f.klasse), f.klasse);
   let vor = await schritte(t);
   if (f.da && f.fokus) {
     await tippe(t, ' XYZ');
     await klickDaneben(t);
-    t.bekannt(FUND, 'K2 Verlassen schliesst das Feld', await zu(t, id, true));
+    t.pruefe('K2 Verlassen schliesst das Feld', await zu(t, id, true));
     await t.warte(v => LW.verlaufStand().rueck > v, vor, 5000).catch(() => {});
   } else await schliesseDialoge(t);
   let m = await kastenModell(t, id);
-  t.bekannt(FUND, 'K2 block.text enthält «XYZ»', /XYZ/.test(m.text), m.text);
-  t.bekannt(FUND, 'K2 genau 1 neuer Rückgängig-Schritt', (await schritte(t)) - vor === 1, (await schritte(t)) - vor);
-  t.bekannt(FUND, 'K2 Name des Schritts wie über den Dialog («Baustein ändern»)', (await letzterSchritt(t)) === 'Baustein ändern', await letzterSchritt(t));
+  t.pruefe('K2 block.text enthält «XYZ»', /XYZ/.test(m.text), m.text);
+  t.pruefe('K2 genau 1 neuer Rückgängig-Schritt', (await schritte(t)) - vor === 1, (await schritte(t)) - vor);
+  t.pruefe('K2 Name des Schritts wie über den Dialog («Baustein ändern»)', (await letzterSchritt(t)) === 'Baustein ändern', await letzterSchritt(t));
   await p.keyboard.press(RUECK);
   const weg = await t.warte(i => { var r = null; LW.zustand.doc.seiten.forEach(s => s.rahmen.forEach(x => (x.bloecke || []).forEach(b => { if (b.id === i) r = b; }))); return r && !/XYZ/.test(r.text) && LW.verlaufStand().vor > 0; }, id, 3000).then(() => true, () => false);
-  t.bekannt(FUND, 'K2 1 × ⌘Z entfernt «XYZ», der Ausgangstext ist wieder da', /XYZ/.test(m.text) && weg && (await kastenModell(t, id)).text === 'Ausgangstext', (await kastenModell(t, id)).text);
-  if (!/XYZ/.test(m.text)) await t.lw(() => LW.wiederholen());   // heute: ⌘Z nahm «Probe: Kasten füllen» zurück
+  t.pruefe('K2 1 × ⌘Z entfernt «XYZ», der Ausgangstext ist wieder da', /XYZ/.test(m.text) && weg && (await kastenModell(t, id)).text === 'Ausgangstext', (await kastenModell(t, id)).text);
+  if (!/XYZ/.test(m.text)) await t.lw(() => LW.wiederholen());   // nur falls K2 scheitert: ⌘Z nahm dann «Probe: Kasten füllen» zurück
 
   /* ================= Titel: Doppelklick auf die Beschriftung, Enter übernimmt ================= */
   vor = await schritte(t);
   f = await doppelklick(t, '#lw-seiten [data-block="' + id + '"] .lw-kasten-name', id, true);
-  t.bekannt(FUND, 'Titel: Doppelklick auf die Beschriftung macht sie beschreibbar (kein Dialog)', f.da && f.fokus && /lw-kasten-name/.test(f.klasse) && !(await dialoge(t)).length, f);
+  t.pruefe('Titel: Doppelklick auf die Beschriftung macht sie beschreibbar (kein Dialog)', f.da && f.fokus && /lw-kasten-name/.test(f.klasse) && !(await dialoge(t)).length, f);
   if (f.da && f.fokus) {
     await t.lw(() => { var a = document.activeElement; var s = getSelection(); s.selectAllChildren(a); });
     await p.keyboard.type('Mein Titel');
@@ -152,7 +151,7 @@ H.fuehreAus(async t => {
     await zu(t, id, true);
   } else await schliesseDialoge(t);
   m = await kastenModell(t, id);
-  t.bekannt(FUND, 'Titel: Enter übernimmt die Beschriftung (block.titel), 1 Schritt', m.titel === 'Mein Titel' && (await schritte(t)) - vor === 1, { titel: m.titel, n: (await schritte(t)) - vor });
+  t.pruefe('Titel: Enter übernimmt die Beschriftung (block.titel), 1 Schritt', m.titel === 'Mein Titel' && (await schritte(t)) - vor === 1, { titel: m.titel, n: (await schritte(t)) - vor });
 
   /* ================= Enter im Text: Zeilenumbruch, Tab übernimmt und wählt den Kasten ================= */
   vor = await schritte(t);
@@ -162,13 +161,35 @@ H.fuehreAus(async t => {
     await p.keyboard.press('Enter');
     await p.keyboard.type('Z2');
     const zwischen = await feld(t, id, true);
-    t.bekannt(FUND, 'Enter im Kastentext bleibt im Feld (Zeilenumbruch, kein neuer Absatz)', zwischen.da && /Z1/.test(zwischen.text) && /Z2/.test(zwischen.text), zwischen);
+    t.pruefe('Enter im Kastentext bleibt im Feld (Zeilenumbruch, kein neuer Absatz)', zwischen.da && /Z1/.test(zwischen.text) && /Z2/.test(zwischen.text), zwischen);
     await p.keyboard.press('Tab');
     await zu(t, id, true);
-  } else { t.bekannt(FUND, 'Enter im Kastentext bleibt im Feld (Zeilenumbruch, kein neuer Absatz)', false); await schliesseDialoge(t); }
+  } else { t.pruefe('Enter im Kastentext bleibt im Feld (Zeilenumbruch, kein neuer Absatz)', false); await schliesseDialoge(t); }
   m = await kastenModell(t, id);
-  t.bekannt(FUND, 'Tab übernimmt: Text mit <br> im Modell, 1 Schritt', /Z1<br>Z2/.test(m.text) && (await schritte(t)) - vor === 1, { text: m.text, n: (await schritte(t)) - vor });
-  t.bekannt(FUND, 'Tab: danach ist der Kasten wieder gewählt', f.da && await t.warte(i => LW.editor.festGewaehlt() === i, id, 3000).then(() => true, () => false));
+  t.pruefe('Tab übernimmt: Text mit <br> im Modell, 1 Schritt', /Z1<br>Z2/.test(m.text) && (await schritte(t)) - vor === 1, { text: m.text, n: (await schritte(t)) - vor });
+  t.pruefe('Tab: danach ist der Kasten wieder gewählt', f.da && await t.warte(i => LW.editor.festGewaehlt() === i, id, 3000).then(() => true, () => false));
+
+  /* ================= Rascher zweiter Doppelklick und automatisches Speichern =================
+     Gemessen vor der Behebung: (a) waehleWieder nahm 60 ms nach dem Schliessen einem gleich wieder geöffneten Feld den Fokus,
+     (b) das automatische Speichern (1,5 s nach einer Änderung) schloss das Feld mitten im Tippen. Tab hat eben geändert, das Speichern steht an. */
+  vor = await schritte(t);
+  f = await doppelklick(t, kastenText(id), id, true);
+  let rasch = false, gespeichert = false, offenDanach = null;
+  if (f.da && f.fokus) {
+    const t0 = await t.lw(() => performance.now());
+    await t.warte(x => performance.now() - x > 200, t0, 3000).catch(() => {});
+    rasch = (await feld(t, id, true)).fokus;
+    await tippe(t, ' A');
+    gespeichert = await t.warte(() => LW.zustand.speicher === 'gespeichert', null, 6000).then(() => true, () => false);
+    offenDanach = await feld(t, id, true);
+    await p.keyboard.type('B');
+    await klickDaneben(t); await zu(t, id, true);
+    await t.warte(v => LW.verlaufStand().rueck > v, vor, 5000).catch(() => {});
+  } else await schliesseDialoge(t);
+  t.pruefe('Rascher zweiter Doppelklick: das Feld behält den Fokus (kein späteres Wiederwählen)', rasch, f);
+  t.pruefe('Automatisches Speichern bei offenem Feld: Feld bleibt offen mit Fokus', gespeichert && !!offenDanach && offenDanach.da && offenDanach.fokus, { gespeichert, offenDanach });
+  m = await kastenModell(t, id);
+  t.pruefe('Automatisches Speichern: « AB» ganz im Modell, 1 Schritt', / AB$/.test(m.text) && (await schritte(t)) - vor === 1, { text: m.text, n: (await schritte(t)) - vor });
 
   /* ================= K3: Esc ================= */
   vor = await schritte(t);
@@ -176,7 +197,7 @@ H.fuehreAus(async t => {
   f = await doppelklick(t, kastenText(id), id, true);
   if (f.da && f.fokus) {
     await tippe(t, ' ABC');
-    t.bekannt(FUND, 'K3 getippter Text steht im Feld', /ABC/.test((await feld(t, id, true)).text));
+    t.pruefe('K3 getippter Text steht im Feld', /ABC/.test((await feld(t, id, true)).text));
     await p.keyboard.press('Escape');
     await zu(t, id, true);
   } else await schliesseDialoge(t);
@@ -185,7 +206,7 @@ H.fuehreAus(async t => {
   t.pruefe('K3 Esc: Modell unverändert', JSON.stringify(m) === JSON.stringify(m0), m);
   t.pruefe('K3 Esc: kein neuer Rückgängig-Schritt', (await schritte(t)) === vor, (await schritte(t)) - vor);
   t.pruefe('K3 Esc: «ABC» ist nicht auf der Seite', !/ABC/.test(domText || ''), domText);
-  t.bekannt(FUND, 'K3 Esc: danach ist der Kasten wieder gewählt (Fokus nicht in der Statusleiste)', f.da && await t.warte(i => LW.editor.festGewaehlt() === i, id, 3000).then(() => true, () => false));
+  t.pruefe('K3 Esc: danach ist der Kasten wieder gewählt (Fokus nicht in der Statusleiste)', f.da && await t.warte(i => LW.editor.festGewaehlt() === i, id, 3000).then(() => true, () => false));
 
   /* ================= ⌘Z im Feld: nimmt nur das Getippte im Feld zurück ================= */
   vor = await schritte(t);
@@ -194,9 +215,9 @@ H.fuehreAus(async t => {
     await tippe(t, ' QQQ');
     await p.keyboard.press(RUECK);
     const nachZ = await feld(t, id, true);
-    t.bekannt(FUND, '⌘Z im offenen Feld: Feld bleibt offen, «QQQ» weg, Modell und Verlauf unverändert', nachZ.da && !/QQQ/.test(nachZ.text) && (await schritte(t)) === vor && (await t.lw(() => LW.verlaufStand().vor)) === 0, nachZ);
+    t.pruefe('⌘Z im offenen Feld: Feld bleibt offen, «QQQ» weg, Modell und Verlauf unverändert', nachZ.da && !/QQQ/.test(nachZ.text) && (await schritte(t)) === vor && (await t.lw(() => LW.verlaufStand().vor)) === 0, nachZ);
     await p.keyboard.press('Escape'); await zu(t, id, true);
-  } else { t.bekannt(FUND, '⌘Z im offenen Feld: Feld bleibt offen, «QQQ» weg, Modell und Verlauf unverändert', false); await schliesseDialoge(t); }
+  } else { t.pruefe('⌘Z im offenen Feld: Feld bleibt offen, «QQQ» weg, Modell und Verlauf unverändert', false); await schliesseDialoge(t); }
 
   /* ================= K4: Einfügen ================= */
   f = await doppelklick(t, kastenText(id), id, true);
@@ -208,7 +229,7 @@ H.fuehreAus(async t => {
       var dt = new DataTransfer(); dt.setData('text/html', '<b style="color:red;font-size:30px">FETT</b> <font color="red" face="Arial">FONT</font><div class="x">ZEILE</div>'); dt.setData('text/plain', 'FETT FONT');
       var ev = new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true }); fe.dispatchEvent(ev); return ev.defaultPrevented;
     }, id);
-    t.bekannt(FUND, 'K4 Einfügen im Feld wird vom Feld behandelt (kein zweiter Kasten, kein Browser-Standard)', verhindert);
+    t.pruefe('K4 Einfügen im Feld wird vom Feld behandelt (kein zweiter Kasten, kein Browser-Standard)', verhindert);
     await klickDaneben(t); await zu(t, id, true);
     einf = await t.lw(i => {
       var e = document.querySelector('#lw-seiten [data-block="' + i + '"] .lw-kasten-text'), r = null;
@@ -218,8 +239,8 @@ H.fuehreAus(async t => {
       return { html: e.innerHTML, modell: r, tags: Object.keys(tags), kaesten };
     }, id);
   } else await schliesseDialoge(t);
-  t.bekannt(FUND, 'K4 eingefügter Text steht im Modell', !!einf && /FETT/.test(einf.modell) && /FONT/.test(einf.modell) && /ZEILE/.test(einf.modell), einf);
-  t.bekannt(FUND, 'K4 <b> bleibt, kein style, kein <font>, nur b/i/u/br', !!einf && /<b>FETT<\/b>/.test(einf.modell) && !/style|<font/i.test(einf.html + einf.modell) && einf.tags.every(x => /^(b|i|u|br)$/.test(x)), einf);
+  t.pruefe('K4 eingefügter Text steht im Modell', !!einf && /FETT/.test(einf.modell) && /FONT/.test(einf.modell) && /ZEILE/.test(einf.modell), einf);
+  t.pruefe('K4 <b> bleibt, kein style, kein <font>, nur b/i/u/br', !!einf && /<b>FETT<\/b>/.test(einf.modell) && !/style|<font/i.test(einf.html + einf.modell) && einf.tags.every(x => /^(b|i|u|br)$/.test(x)), einf);
   t.pruefe('K4 es entsteht kein zweiter Kasten', !einf || einf.kaesten === 1, einf);
 
   /* ================= Fett im Band bei offener Markierung im Feld: schliesst ohne Verlust (Entscheid A, Punkt 4) ================= */
@@ -233,7 +254,7 @@ H.fuehreAus(async t => {
     await zu(t, id, true);
   } else await schliesseDialoge(t);
   m = await kastenModell(t, id);
-  t.bekannt(FUND, 'Fett im Band: Feld zu, Text übernommen, genau 1 Schritt', /BANDFETT/.test(m.text) && (await schritte(t)) - vor === 1, { text: m.text, n: (await schritte(t)) - vor });
+  t.pruefe('Fett im Band: Feld zu, Text übernommen, genau 1 Schritt', /BANDFETT/.test(m.text) && (await schritte(t)) - vor === 1, { text: m.text, n: (await schritte(t)) - vor });
 
   /* ================= Moduswechsel von aussen und ⌘S bei offenem Feld ================= */
   vor = await schritte(t);
@@ -243,7 +264,7 @@ H.fuehreAus(async t => {
     await modus(t, 'lernende'); await modus(t, 'bearbeiten');
   } else await schliesseDialoge(t);
   m = await kastenModell(t, id);
-  t.bekannt(FUND, 'LW.setzeModus bei offenem Feld: Text übernommen, 1 Schritt, Feld zu', /MODUS/.test(m.text) && (await schritte(t)) - vor === 1 && !(await feld(t, id, true)).da, { text: m.text, n: (await schritte(t)) - vor });
+  t.pruefe('LW.setzeModus bei offenem Feld: Text übernommen, 1 Schritt, Feld zu', /MODUS/.test(m.text) && (await schritte(t)) - vor === 1 && !(await feld(t, id, true)).da, { text: m.text, n: (await schritte(t)) - vor });
   f = await doppelklick(t, kastenText(id), id, true);
   if (f.da && f.fokus) {
     await tippe(t, ' SICHERN');
@@ -252,7 +273,7 @@ H.fuehreAus(async t => {
   } else await schliesseDialoge(t);
   m = await kastenModell(t, id);
   const gesp = await t.lw(i => { var k = Object.keys(localStorage).filter(x => localStorage.getItem(x).indexOf('SICHERN') >= 0); return k.length; }, id);
-  t.bekannt(FUND, '⌘S bei offenem Feld: zuerst übernommen, dann gespeichert', /SICHERN/.test(m.text) && gesp > 0, { text: m.text, gesp });
+  t.pruefe('⌘S bei offenem Feld: zuerst übernommen, dann gespeichert', /SICHERN/.test(m.text) && gesp > 0, { text: m.text, gesp });
 
   /* ================= K5: Dialog bleibt über Rechtsklick und Enter ================= */
   const kopf = '#lw-seiten [data-block="' + id + '"] .lw-kasten-kopf';
@@ -292,14 +313,14 @@ H.fuehreAus(async t => {
   } else await schliesseDialoge(t);
   t.pruefe('K6 bei offenem Feld ist die Lösung nicht beschreibbar', !loesOffen);
   m = await kastenModell(t, id);
-  t.bekannt(FUND, 'K6 Inline-Änderung im Modell, Lösung bleibt erhalten', /NEU/.test(m.text) && m.loesung === 'GEHEIM', m);
+  t.pruefe('K6 Inline-Änderung im Modell, Lösung bleibt erhalten', /NEU/.test(m.text) && m.loesung === 'GEHEIM', m);
   await modus(t, 'lernende');
   const lernNach = await t.lw(SEITENTEXT);
   const pdfLern = await pdfText(t);
   await modus(t, 'bearbeiten');
   t.pruefe('K6 Lernende nach der Änderung: kein GEHEIM', !/GEHEIM/.test(lernNach));
   t.pruefe('K6 PDF Lernende: kein GEHEIM', !/GEHEIM/.test(pdfLern), pdfLern.slice(0, 200));
-  t.bekannt(FUND, 'K6 Kontrolle: PDF Lernende enthält den neuen Text', /NEU/.test(pdfLern), pdfLern.slice(0, 200));
+  t.pruefe('K6 Kontrolle: PDF Lernende enthält den neuen Text', /NEU/.test(pdfLern), pdfLern.slice(0, 200));
 
   /* ================= K7: Rechteck ================= */
   await neuesDok(t, 'U2b Form');
@@ -307,28 +328,28 @@ H.fuehreAus(async t => {
   vor = await schritte(t);
   f = await doppelklick(t, formSel(fid), fid, false);
   d = await dialoge(t);
-  t.bekannt(FUND, 'K7 Doppelklick auf ein Rechteck: Feld in der Form beschreibbar mit Fokus, kein Dialog', f.da && f.fokus && d.length === 0, { f, d });
+  t.pruefe('K7 Doppelklick auf ein Rechteck: Feld in der Form beschreibbar mit Fokus, kein Dialog', f.da && f.fokus && d.length === 0, { f, d });
   if (f.da && f.fokus) {
     await tippe(t, 'Hallo');
     await klickDaneben(t); await zu(t, fid, false);
     await t.warte(v => LW.verlaufStand().rueck > v, vor, 5000).catch(() => {});
   } else await schliesseDialoge(t);
   let fm = await formModell(t, fid);
-  t.bekannt(FUND, 'K7 rahmen.text === «Hallo», 1 Schritt «Form ändern»', fm.text === 'Hallo' && (await schritte(t)) - vor === 1 && (await letzterSchritt(t)) === 'Form ändern', { text: fm.text, n: (await schritte(t)) - vor, s: await letzterSchritt(t) });
-  t.bekannt(FUND, 'K7 der Text steht danach in der Form auf der Seite', await t.lw(i => /Hallo/.test((document.querySelector('#lw-seiten .lw-rahmen[data-rahmen="' + i + '"] .lw-form-text') || {}).textContent || ''), fid));
+  t.pruefe('K7 rahmen.text === «Hallo», 1 Schritt «Form ändern»', fm.text === 'Hallo' && (await schritte(t)) - vor === 1 && (await letzterSchritt(t)) === 'Form ändern', { text: fm.text, n: (await schritte(t)) - vor, s: await letzterSchritt(t) });
+  t.pruefe('K7 der Text steht danach in der Form auf der Seite', await t.lw(i => /Hallo/.test((document.querySelector('#lw-seiten .lw-rahmen[data-rahmen="' + i + '"] .lw-form-text') || {}).textContent || ''), fid));
   /* Esc in der Form: Text bleibt, keine Änderung, Form wieder gewählt */
   vor = await schritte(t);
   f = await doppelklick(t, formSel(fid), fid, false);
   if (f.da && f.fokus) { await tippe(t, 'XX'); await p.keyboard.press('Escape'); await zu(t, fid, false); } else await schliesseDialoge(t);
   fm = await formModell(t, fid);
   t.pruefe('Form Esc: Modell unverändert, kein Schritt', fm.text === (f.da ? 'Hallo' : fm.text) && (await schritte(t)) === vor, { text: fm.text, n: (await schritte(t)) - vor });
-  t.bekannt(FUND, 'Form Esc: Form danach wieder gewählt, «XX» nicht auf der Seite', f.da && (await t.lw(i => LW.objekte.gewaehlt().join() === i, fid)) && !(await t.lw(i => /XX/.test(document.querySelector('#lw-seiten .lw-rahmen[data-rahmen="' + i + '"]').textContent), fid)));
+  t.pruefe('Form Esc: Form danach wieder gewählt, «XX» nicht auf der Seite', f.da && (await t.lw(i => LW.objekte.gewaehlt().join() === i, fid)) && !(await t.lw(i => /XX/.test(document.querySelector('#lw-seiten .lw-rahmen[data-rahmen="' + i + '"]').textContent), fid)));
   /* mehrzeilig mit Enter */
   vor = await schritte(t);
   f = await doppelklick(t, formSel(fid), fid, false);
   if (f.da && f.fokus) { await tippe(t, ''); await p.keyboard.press('Enter'); await p.keyboard.type('Welt'); await klickDaneben(t); await zu(t, fid, false); } else await schliesseDialoge(t);
   fm = await formModell(t, fid);
-  t.bekannt(FUND, 'Form: Enter gibt eine neue Zeile («Hallo\\nWelt»)', fm.text === 'Hallo\nWelt', fm.text);
+  t.pruefe('Form: Enter gibt eine neue Zeile («Hallo\\nWelt»)', fm.text === 'Hallo\nWelt', fm.text);
   /* «Form bearbeiten …» im Kontextmenü öffnet weiter den Dialog */
   await t.lw(i => LW.objekte.waehle([i]), fid);
   q = await mitte(t, formSel(fid));
@@ -355,7 +376,7 @@ H.fuehreAus(async t => {
   const pid = await formAnlegen(t, 'pfeil-rechts', 'Weiter');
   f = await doppelklick(t, formSel(pid), pid, false);
   d = await dialoge(t);
-  t.bekannt(FUND, 'K8 Blockpfeil pfeil-rechts: direkt beschreibbar (Feld mit Fokus), kein Dialog', f.da && f.fokus && !d.length && f.text === 'Weiter', { d, f });
+  t.pruefe('K8 Blockpfeil pfeil-rechts: direkt beschreibbar (Feld mit Fokus), kein Dialog', f.da && f.fokus && !d.length && f.text === 'Weiter', { d, f });
   if (f.da) { await p.keyboard.press('Escape'); await zu(t, pid, false); } else await schliesseDialoge(t);
 
   /* ================= K9: PDF ================= */
@@ -367,8 +388,8 @@ H.fuehreAus(async t => {
   f = await doppelklick(t, formSel(fid), fid, false);
   if (f.da && f.fokus) { await tippe(t, 'FORMNEU'); await klickDaneben(t); await zu(t, fid, false); } else await schliesseDialoge(t);
   const pdf = await pdfText(t);
-  t.bekannt(FUND, 'K9 PDF-Textauszug enthält den inline geänderten Kastentext', rk.ok && /KASTENNEU/.test(pdf), pdf.slice(0, 200));
-  t.bekannt(FUND, 'K9 der inline geänderte Formtext steht im Modell (das PDF zeichnet ihn als Bild daraus)', (await formModell(t, fid)).text === 'FORMNEU', (await formModell(t, fid)).text);
+  t.pruefe('K9 PDF-Textauszug enthält den inline geänderten Kastentext', rk.ok && /KASTENNEU/.test(pdf), pdf.slice(0, 200));
+  t.pruefe('K9 der inline geänderte Formtext steht im Modell (das PDF zeichnet ihn als Bild daraus)', (await formModell(t, fid)).text === 'FORMNEU', (await formModell(t, fid)).text);
 
   /* ================= K10: Band, 10-editor.js ================= */
   await t.lw(() => LW.objekte.abwaehlen());
@@ -405,7 +426,7 @@ H.fuehreAus(async t => {
   const mk0 = await marke();
   const rkm = await kastenInline(t, id, ' KOMM');
   const mk1 = await marke();
-  t.bekannt(FUND, 'Hüllen mit Kommentar: Inline-Änderung übernommen, 1 Schritt, Kommentar und Marke bleiben', rkm.ok && /KOMM/.test((await kastenModell(t, id)).text) && rkm.nach - rkm.vor === 1 && mk1.n === mk0.n && mk1.n > 0 && mk1.liste === mk0.liste, { mk0, mk1, n: rkm.nach - rkm.vor });
+  t.pruefe('Hüllen mit Kommentar: Inline-Änderung übernommen, 1 Schritt, Kommentar und Marke bleiben', rkm.ok && /KOMM/.test((await kastenModell(t, id)).text) && rkm.nach - rkm.vor === 1 && mk1.n === mk0.n && mk1.n > 0 && mk1.liste === mk0.liste, { mk0, mk1, n: rkm.nach - rkm.vor });
   await p.keyboard.press(RUECK);
   await t.warte(i => { var r = null; LW.dossier.jederBlock(LW.zustand.doc, b => { if (b.id === i) r = b; }); return r && !/KOMM/.test(r.text); }, id, 3000).catch(() => {});
   t.pruefe('Hüllen mit Kommentar: ⌘Z nimmt nur die Inline-Änderung zurück, Kommentar bleibt', !/KOMM/.test((await kastenModell(t, id)).text) && (await marke()).n === mk0.n, await marke());
@@ -419,7 +440,7 @@ H.fuehreAus(async t => {
     await zu(t, id, true);
   } else await schliesseDialoge(t);
   m = await kastenModell(t, id);
-  t.bekannt(FUND, 'Hüllen mit Schutz: Schutz setzen bei offenem Feld übernimmt zuerst den Text (2 Schritte)', schutz === true && /VORSCHUTZ/.test(m.text) && (await schritte(t)) - vor === 2, { schutz, text: m.text, n: (await schritte(t)) - vor });
+  t.pruefe('Hüllen mit Schutz: Schutz setzen bei offenem Feld übernimmt zuerst den Text (2 Schritte)', schutz === true && /VORSCHUTZ/.test(m.text) && (await schritte(t)) - vor === 2, { schutz, text: m.text, n: (await schritte(t)) - vor });
   if (!(await t.lw(() => !!LW.zustand.doc.schutz))) await t.lw(() => LW.schutz.setzen('alles'));
   await t.warte(() => !!LW.zustand.doc.schutz);
   vor = await schritte(t);
@@ -431,6 +452,5 @@ H.fuehreAus(async t => {
 
   /* ================= Seitenfehler beim Einfügen einer Form (ladeSchrift, BUG-36-Folge) ================= */
   const netz = t.jsFehler.filter(e => /A network error occurred/.test(e));
-  t.bekannt('U2b-Schrift', 'Formen erzeugen keinen Seitenfehler «A network error occurred.» (ladeSchrift ohne .catch)', netz.length === 0, netz.length);
-  t.jsFehler = t.jsFehler.filter(e => !/A network error occurred/.test(e));
+  t.pruefe('Formen erzeugen keinen Seitenfehler «A network error occurred.» (ladeSchrift mit .catch)', netz.length === 0, netz.length);
 }, 'test-u2b');
