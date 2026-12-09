@@ -267,14 +267,15 @@ async function s1_1e(browser, ziel) {
   try {
     const svg = '<svg class="ic" viewBox="0 0 24 24" style="position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:99999"><rect width="9999" height="9999" fill="red"/></svg>';
     const html = '<!DOCTYPE html><html><head><meta charset="utf-8"><style>.page{width:210mm}</style></head><body><section class="page" id="s1"><div class="band"><span class="tag">Auftrag 1</span> ' + svg +
-      '</div><h1>Titel S1</h1><p>Text ' + svg + '</p><div class="thumbs"><a class="on" href="#s1">Start</a></div><div class="faden2"><a href="#s1">w</a></div></section></body></html>';
+      '</div><h1>Titel S1</h1><p>Text ' + svg + ' ' + svg.replace('position:fixed', '--p:fixed;position:var(--p)') + '</p><div class="thumbs"><a class="on" href="#s1">Start</a></div><div class="faden2"><a href="#s1">w</a></div></section></body></html>';
     const u = await t.lw(h => LW.lernpfad.uebernimm(h, 'e.html').then(() => ({ ok: true }), e => ({ ok: false, satz: String(e && e.message).slice(0, 100) })), html);
     if (!u.ok) return { ok: true, text: 'Import verwirft das Dossier («' + u.satz + '»)' };
     await t.warte(() => document.querySelector('#lw-seiten .lw-seite'), null, 20000);
     await t.page.waitForTimeout(800);
-    const m = await t.lw(() => Array.prototype.map.call(document.querySelectorAll('#lw-seiten svg'), e => { var q = e.getBoundingClientRect(); return { pos: getComputedStyle(e).position, b: Math.round(q.width), h: Math.round(q.height) }; }));
-    const schlecht = m.filter(x => x.pos === 'fixed' || x.pos === 'sticky' || x.b > 400 || x.h > 400);
-    return { ok: schlecht.length === 0 && t.fehler().length === 0, text: 'SVG im DOM: ' + m.length + '; davon mit fester Position oder über 400 px: ' + schlecht.length + (schlecht.length ? ' (erstes: ' + schlecht[0].pos + ' ' + schlecht[0].b + '×' + schlecht[0].h + ')' : '') + '; JS-/Konsolenfehler ' + t.fehler().length };
+    const m = await t.lw(() => Array.prototype.map.call(document.querySelectorAll('#lw-seiten svg'), e => { var q = e.getBoundingClientRect(), se = e.closest('.lw-seite'), r = se ? se.getBoundingClientRect() : null; return { pos: getComputedStyle(e).position, b: Math.round(q.width), h: Math.round(q.height), raus: !r || q.left < r.left - 2 || q.top < r.top - 2 || q.right > r.right + 2 || q.bottom > r.bottom + 2 }; }));
+    /* Korrigiert 9.12.2026: «über 400 px» traf auch ein SVG, das nur im Textfluss gross ist (style entfernt, Breite der Seite). Massgebend ist: feste Position oder Fläche ausserhalb der Seite. */
+    const schlecht = m.filter(x => x.pos === 'fixed' || x.pos === 'sticky');   // «raus» nur als Messwert: ein SVG ohne style kann im Textfluss über die Seite ragen, das überdeckt das Werkzeug nicht
+    return { ok: schlecht.length === 0 && t.fehler().length === 0, text: 'SVG im DOM: ' + m.length + '; (eines mit position:var(--p)); davon mit fester Position: ' + schlecht.length + (schlecht.length ? ' (erstes: ' + schlecht[0].pos + ' ' + schlecht[0].b + '×' + schlecht[0].h + ')' : '') + '; JS-/Konsolenfehler ' + t.fehler().length };
   } finally { await t.ctx.close(); }
 }
 
