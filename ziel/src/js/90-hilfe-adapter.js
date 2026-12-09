@@ -407,8 +407,8 @@
       zeige();
       ui.dialog({ titel: 'Claude-Hilfen', breite: 520,
         inhalt: el('div', { class: 'lw-feldgruppe' }, [
-          el('label', { class: 'lw-schalter-zeile' }, [c, 'Grammatik, Synonyme und Übersetzen mit Claude erlauben']),
-          el('p', { class: 'lw-text-leise', text: 'Diese drei Hilfen senden Text an Claude (Anthropic). Vor jeder Anfrage siehst du den Text und musst das Senden bestätigen. Rechtschreibung, Silbentrennung, Lesbarkeit und Autokorrektur laufen ohne Claude und ohne Internet.' }),
+          el('label', { class: 'lw-schalter-zeile' }, [c, 'Grammatik, Synonyme, Übersetzen und Aufträge mit Claude erlauben']),
+          el('p', { class: 'lw-text-leise', text: 'Diese Hilfen senden Text an Claude (Anthropic). Vor jeder Anfrage siehst du den Text und musst das Senden bestätigen. Rechtschreibung, Silbentrennung, Lesbarkeit und Autokorrektur laufen ohne Claude und ohne Internet.' }),
           stand]),
         knoepfe: [{ text: 'Schliessen', art: 'ghost' }] });
       return true;
