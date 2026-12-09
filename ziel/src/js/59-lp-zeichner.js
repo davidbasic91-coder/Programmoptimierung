@@ -219,7 +219,7 @@
         || (/^data-[a-z0-9][a-z0-9_.-]*$/.test(n) && !/^data-(lw-|block$|rahmen$|art$|text$)/.test(n))
         || (n === 'name' && LEGACY_NAME.has(name)) || (n === 'src' && name === 'img') || (n === 'href' && name === 'a');
       if (ok && n === 'id') ok = !/^lw-/i.test(w);
-      if (ok && n === 'style') ok = !/position\s*:\s*(fixed|sticky)/i.test(cssKlartext(w));   // nichts über das Werkzeug legen
+      if (ok && n === 'style') ok = !LW.cssPositionUeberdeckt(w);   // nichts über das Werkzeug legen (Positivliste, 00-kern.js)
       if (ok && n === 'class' && /(^|\s)lw-/i.test(w)) { e.setAttribute('class', w.split(/\s+/).filter((c) => c && !/^lw-/i.test(c)).join(' ')); continue; }
       if (!ok) e.removeAttribute(a.name);
     }
@@ -1277,7 +1277,7 @@
   function deklarationen(regel, nurWurzel) {
     const st = regel.style;
     const roh = st.cssText;
-    if (!nurWurzel && !/url\(|src\(|@import|expression|image-set|behavio|binding|fixed|sticky/i.test(roh)) return roh;
+    if (!nurWurzel && !/url\(|src\(|@import|expression|image-set|behavio|binding|position/i.test(roh)) return roh;
     const teile = [];
     for (let i = 0; i < st.length; i++) {
       const name = st[i];
@@ -1285,7 +1285,7 @@
       const wert = st.getPropertyValue(name);
       if (cssGefaehrlich(wert)) continue;
       const pr = st.getPropertyPriority(name);
-      if (name === 'position' && /fixed|sticky/i.test(wert)) { teile.push('position:absolute' + (pr ? ' !' + pr : '')); continue; }   // nichts über das Werkzeug legen
+      if (name === 'position' && !/^(static|relative|absolute)$/i.test(String(wert).trim())) { teile.push('position:absolute' + (pr ? ' !' + pr : '')); continue; }   // nichts über das Werkzeug legen
       teile.push(name + ':' + wert + (pr ? ' !' + pr : ''));
     }
     return teile.join(';');

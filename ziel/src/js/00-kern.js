@@ -288,8 +288,15 @@
   function svgStilKlartext(css) {
     return String(css).replace(/\/\*[^]*?(?:\*\/|$)/g, ' ').replace(/\\([0-9a-fA-F]{1,6})\s?/g, function (m, h) { var c = parseInt(h, 16); return c > 0 && c <= 0x10ffff ? String.fromCodePoint(c) : ''; }).replace(/\\(.)/g, '$1');
   }
-  /* Korrekturrunde 1 (Review A, PR #30): Inline-SVG darf sich nicht über das Werkzeug legen (wie bei html_legacy in 59-lp-zeichner.js) */
-  function svgStilUeberdeckt(css) { return /position\s*:\s*(fixed|sticky)/i.test(svgStilKlartext(css)); }
+  /* Korrekturrunde 1 und 2 (Review A, PR #30): Inline-SVG darf sich nicht über das Werkzeug legen. Positivliste statt Sperrliste,
+     denn position:var(--p), inherit usw. können zu fixed werden. true, wenn eine position-Angabe nicht static, relative oder absolute ist. */
+  var POSITION_ERLAUBT = { 'static': 1, relative: 1, absolute: 1 };
+  function svgStilUeberdeckt(css) {
+    var k = svgStilKlartext(css), re = /(?:^|[^a-z0-9_-])position\s*:\s*([^;}]*)/gi, m;
+    while ((m = re.exec(k))) if (!POSITION_ERLAUBT[m[1].replace(/!\s*important\s*$/i, '').trim().toLowerCase()]) return true;
+    return false;
+  }
+  LW.cssPositionUeberdeckt = svgStilUeberdeckt;
   function svgStilGefaehrlich(css) {
     var k = svgStilKlartext(css);
     if (/@import|expression\s*\(|image-set\s*\(|(?:^|[^a-z-])src\s*\(|behavio[u]?r\s*:|-moz-binding|javascript:/i.test(k)) return true;
@@ -310,7 +317,7 @@
         if (k.namespaceURI !== SVG_NS || !(SVG_ELEMENTE[name] || (stil && name === 'style'))) { k.remove(); return; }
         if (name === 'style') {
           if (k.attributes.length) Array.prototype.slice.call(k.attributes).forEach(function (a) { if (a.name !== 'type') k.removeAttribute(a.name); });
-          if (k.children.length || svgStilGefaehrlich(k.textContent || '')) k.remove();
+          if (k.children.length || svgStilGefaehrlich(k.textContent || '') || svgStilUeberdeckt(k.textContent || '')) k.remove();
           return;
         }
         svgAttributeBereinigen(k, name);

@@ -3,6 +3,7 @@
       ungültiges data-Attribut im Text, Kennung «lw-dialoge» für Seite und Block, «__proto__» als Block-Kennung.
    2. Die Positivliste für html_legacy lässt den echten Inhalt stehen (Tabelle, Ausfüllfeld, Schaubild, Seitenverweis); Symbole im Band zeichnen weiter.
    3. LW.svgBereinige (gemeinsame SVG-Bereinigung, 00-kern.js) direkt.
+   6./7. Korrekturrunden 1 und 2 aus dem Review von A (PR #30).
    4. Vorlesen (SEC-10): nur Netzstimmen -> keine still gewählt; Stimme ohne Angabe zählt als Stimme des Geräts.
    5. SEC-62: E.zeige mit «"]» in der Kennung wirft nicht.
    Jede Nutzlast setzt nur window.__lwBoom = 1. Aufruf (in ziel/tests): node browser/test-s1-mehr.js */
@@ -196,6 +197,30 @@ H.fuehreAus(async t => {
   t.pruefe('Korrektur 2: das Symbol selbst wird weiter gezeichnet', fix.path === 1, fix);
   const svStil = await t.lw(() => ({ fix: LW.svgBereinige('<svg xmlns="http://www.w3.org/2000/svg" style="position:sticky;top:0"><rect style="fill:red"/></svg>'), ok: LW.svgBereinige('<svg xmlns="http://www.w3.org/2000/svg" style="overflow:visible"/>') }));
   t.pruefe('Korrektur 2: LW.svgBereinige entfernt style mit position:fixed/sticky, harmlose Stile bleiben', !/sticky/.test(svStil.fix || '') && /fill:red/.test(svStil.fix || '') && /overflow:visible/.test(svStil.ok || ''), svStil);
+
+  /* ---------- 7. Korrekturrunde 2 (Review A, PR #30): Positivliste für position (static, relative, absolute) ---------- */
+  const fix2 = await t.lw(async () => {
+    const h = '<!doctype html><html lang="de-CH"><head><meta charset="utf-8"><title>T2</title></head><body><section class="page" id="p1"><div class="thumbs"></div>'
+      + '<div class="band a"><span class="bico"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" style="--p:fixed;position:var(--p);left:0;top:0;width:100vw;height:100vh;z-index:99999"><path d="M3 3h18v18H3z"/></svg></span><span class="tag">A1</span><span class="ti">Titel</span></div>'
+      + '<p class="deckel" style="--q:fixed;position:var(--q);left:0;top:0;width:100vw;height:100vh;z-index:99999">Deckel</p><div class="faden2"></div></section></body></html>';
+    try { await LW.lernpfad.uebernimm(h, 'fix2.html'); } catch (e) { /* unten geprüft */ }
+    const t0 = Date.now();
+    await new Promise(f => { const w = () => (LW.zustand.doc && LW.zustand.doc.titel !== 'S1-StudioIds' && document.querySelector('#lw-seiten .band svg')) || Date.now() - t0 > 20000 ? f() : setTimeout(w, 50); w(); });
+    const alle = [...document.querySelectorAll('#lw-seiten *')];
+    return { svg: !!document.querySelector('#lw-seiten .band svg'), fixed: alle.filter(e => getComputedStyle(e).position === 'fixed').map(e => e.localName + '.' + (e.getAttribute('class') || '')),
+      varStil: alle.filter(e => /var\(--[pq]\)/.test(e.getAttribute('style') || '')).length };
+  });
+  t.pruefe('Korrektur 2b (SEC-04): «--p:fixed;position:var(--p)» an Inline-SVG und an einem starren Baustein: nichts ist fixed, kein solcher style bleibt', fix2.svg && fix2.fixed.length === 0 && fix2.varStil === 0, fix2);
+  const svPos = await t.lw(() => {
+    const B = (stil, o) => LW.svgBereinige('<svg xmlns="http://www.w3.org/2000/svg" style="' + stil + '"><rect/></svg>', o) || '';
+    return { var: B('--p:fixed;position:var(--p)'), inherit: B('position:inherit'), gross: B('POSITION : Fixed !important'), esc: B('posit\\69on:sticky'),
+      abs: B('position:absolute;left:0'), rel: B('position: relative'), bg: B('background-position:center'),
+      stilEl: LW.svgBereinige('<svg xmlns="http://www.w3.org/2000/svg"><style>--p:x; rect{position:var(--p)}</style><rect/></svg>', { stil: true }) || '',
+      stilOk: LW.svgBereinige('<svg xmlns="http://www.w3.org/2000/svg"><style>rect{fill:blue}</style><rect/></svg>', { stil: true }) || '' };
+  });
+  t.pruefe('Korrektur 2b: LW.svgBereinige entfernt style mit position var(), inherit, gross geschrieben, maskiert', ['var', 'inherit', 'gross', 'esc'].every(k => !/style=/.test(svPos[k])), svPos);
+  t.pruefe('Korrektur 2b: position static/relative/absolute und background-position bleiben', /position:absolute/.test(svPos.abs) && /position: relative/.test(svPos.rel) && /background-position/.test(svPos.bg), svPos);
+  t.pruefe('Korrektur 2b: <style> im SVG mit position:var() fällt weg, harmloses <style> bleibt', !/<style/.test(svPos.stilEl) && /fill:blue/.test(svPos.stilOk), svPos);
 
   t.pruefe('Am Ende: keine Nutzlast hat JS ausgeführt', (await t.lw(() => window.__lwBoom)) === undefined);
   fs.rmSync(ordner, { recursive: true, force: true });
