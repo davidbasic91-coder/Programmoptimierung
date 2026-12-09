@@ -66,6 +66,7 @@ Lesehilfe:
 | R51 | F3b: Das Seitenlabel wird nur in der genauen Schreibweise «Lösung · Anhang» erkannt; `div.page` statt `section.page` bekommt im Original weder Schalter noch Filter. | F3b | #42 / 7558661424 («Nicht verlangt, nur vermerkt») | offen, von A vermerkt, nicht gemessen. |
 | R52 | F3b: `loesN` wird nur beim Öffnen gezählt; eine im Modus «Text ändern» neu entstandene Lösungsseite bleibt in «Als HTML speichern». | F3b | #42 / 7558661424 («Nicht verlangt, nur vermerkt») | offen, von A vermerkt, nicht gemessen. |
 | R53 | F3b: `htmlFiltere` läuft bei jedem Öffnen mit vollem `DOMParser`, sobald irgendwo «Lösung» steht (Zeit bei grossen Dossiers). | F3b | #42 / 7558661424 («Nicht verlangt, nur vermerkt») | offen, von A vermerkt, nicht gemessen. |
+| R54 | Grosses Lernpfad-Dossier (116 Seiten): «Bearbeitbar übernehmen» bricht nach rund 56 ms mit einer Verlust-Meldung ab («Es wurde nichts verändert»), es entsteht kein Dokument. «Frei gestalten» läuft (Median 6,7 s bis zur Meldung, 8,3 s bis ruhig, 116 Seiten, 0 Fehler). Die alte Angabe «162 Seiten» kam auf keinem Weg heraus (116, 116, 164 bei «In Bausteine umwandeln»). | Import | Nachmessung von A auf `main` da303d4 (Subagent, 9.12.2026) | offen, gemessen vom Subagenten, von A nicht nachgeprüft. Nicht geklärt: ob die Datei eine Lücke hat oder die Prüfung des Importers zu streng ist; ob es vor Etappe 4 schon so war. Entscheid Auftraggeber: Liste für später. |
 
 ## 2. Bedienung
 
@@ -107,6 +108,7 @@ Lesehilfe:
 | A5 | Der Grund der gesperrten Karte «Seite als Bild» braucht kein `aria-describedby`; es genügt sichtbarer Text, `data-grund` oder `title` am Element. | U1b | #19 / 7555386539, 7555478357 | erledigt: Entscheid A, Skript angepasst. Erledigt, laut B bestätigt (#19 / 7557844314). |
 | A6 | A1a (Fokus-Sperre): Solange die Schreibmarke im Rahmen der Fortsetzung steht, kommt der Text 2× im Barrierefreiheitsbaum vor (gemessen, Probe mit 2000 Wörtern, 4 Seiten); beheben liesse sich das nur, wenn man auch den Hauptteil `.lw-geteilt` sperrt, was den Hauptweg beim Tippen berührt, wovon C abrät. | A1a | #19 / 7559595360 (C, «Grenze») | offen, gemessen am Prototyp von C, nicht von A nachgemessen. |
 | A7 | Chromium gibt dem Rahmen mit `role=textbox` den ganzen Text als Wert mit (rund 10 000 Zeichen), auch wenn die Fortsetzung `aria-hidden` ist; eine Vorlesehilfe kann den Text darüber weiter doppelt bekommen. Das deckt keine Variante und kein Kriterium von A1a ab. | A1a | #19 / 7559595360 (C, «Ausserdem aufgefallen») | offen, gemessen über CDP von C, nicht nachgeprüft. |
+| A8 | Mit den Pfeiltasten kommt die Schreibmarke aus dem ersten Teil eines geteilten Absatzes nicht in die Fortsetzung auf der nächsten Seite (ArrowDown springt auf Zeichen 0 des Blocks, ArrowRight rollt den ersten Teil intern). Mit der Maus geht es. | Textfluss (Altbefund, nicht A1a) | `pruef-a1a.js` Zeile `A1a-B3`; #19 / 7560250844 | offen, gemessen von A auf `main` da303d4 und am Kopf von PR #44 (beide rot). Entscheid Auftraggeber (9.12.2026): Liste für später, kein eigenes Paket in Etappe 4. |
 
 ## 4. Tests und Skripte
 
@@ -143,6 +145,7 @@ Lesehilfe:
 | T29 | `test-k2.js:92`: zu breiter Regex `|fehlen` auf dem ganzen `body.innerText`. | K2 | #19 / 7559764694 (B, Audit, «gering») | offen, nur gelesen (B). |
 | T30 | `test-speichern.js:12-14`: `t.warte` erlaubt schon den Ausgangszustand «gespeichert»; die Prüfung nach dem Neuladen (Z. 24) fängt echten Datenverlust aber ab. | K1 | #19 / 7559764694 (B, Audit, «gering») | offen, nur gelesen (B). |
 | T31 | `hilfen.js:78-79`: `t.pruefe` prüft nicht auf versehentlich übergebene Promises (`typeof bed.then === 'function'`); `t.warte` (Z. 90) lehnt `async`-Prädikate nicht ab (Ursache von T5, T21). | T1 | #19 / 7559764694 (B, Audit, «gering / strukturell») | offen, nur gelesen (B). Global positiv laut B: 0 aktive `t.bekannt(...)`, 0 `waitForTimeout`, 0 fehlende `await` direkt in `t.pruefe(...)`; 16 von 27 Browser-Tests sauber. |
+| T32 | `test-f3b.js`, Zeile «Bausteine mit Textfluss … eine Seite weniger»: unter Last einmal rot (4 statt 3 Seiten), in drei Einzelläufen danach je 34 grün. Vermutet: Der Test misst vor dem Ende des Umbruchs (wie früher `pruef-f3.js`, dort mit `flussRuhig` behoben). | F3b | Gesamtlauf von A auf `main` da303d4; #19 / 7560250844 | offen, Wackler gemessen, Ursache vermutet. |
 
 ## 5. Nicht geprüft oder noch zu messen
 
@@ -176,4 +179,4 @@ Lesehilfe:
 
 ## Zahlen
 
-R 53 · B 24 · A 7 · T 31 · N 25 · zusammen 140 Punkte (36 neu seit der ersten Fassung: R44, R45, B20, T18, T19, N21, N22 und 29 aus dem Stand `main` 1eaab1b: R46 bis R53, B21 bis B24, A6, A7, T20 bis T31, N23 bis N25; keine Zeile gestrichen). Davon laut B Scheinfunde: R35, T15. Doppelt oder überschneidend laut B: R33/R34, N2/N8, B16/B9, R16/R19/R20/B15, B1 (= U2d). Überschneidend laut Bearbeiter (neu): R50/T19, T5/T21/T31, B23/B9/B16, B24/B9/B16, N23/N2/N10.
+R 54 · B 24 · A 8 · T 32 · N 25 · zusammen 143 Punkte (39 neu seit der ersten Fassung: R44, R45, B20, T18, T19, N21, N22, dazu R54, A8, T32 aus dem Stand `main` da303d4, und 29 aus dem Stand `main` 1eaab1b: R46 bis R53, B21 bis B24, A6, A7, T20 bis T31, N23 bis N25; keine Zeile gestrichen). Davon laut B Scheinfunde: R35, T15. Doppelt oder überschneidend laut B: R33/R34, N2/N8, B16/B9, R16/R19/R20/B15, B1 (= U2d). Überschneidend laut Bearbeiter (neu): R50/T19, T5/T21/T31, B23/B9/B16, B24/B9/B16, N23/N2/N10.

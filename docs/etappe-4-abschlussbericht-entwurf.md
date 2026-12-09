@@ -66,7 +66,7 @@ Je Paket: was sich für die Nutzerin oder den Nutzer ändert, danach der Beleg. 
 
 ## 4. Was bewusst nicht gemacht wurde: Liste für später
 
-`docs/liste-fuer-spaeter.md` führt 140 Punkte: Fehler und Risiko 53 (R), Bedienung 24 (B), Barrierefreiheit 7 (A), Tests und Skripte 31 (T), nicht geprüft oder noch zu messen 25 (N). Neu seit dem ersten Entwurf: die vier Randbefunde des Querschnitts von B (R46 bis R49), die Funde aus dem Audit der 27 Browser-Tests (T21 bis T31) und das Run-Book (T20). Laut B sind R35 und T15 Scheinfunde. Doppelt oder überschneidend sind R33/R34, N2/N8, B16/B9, R16/R19/R20/B15 und B1 (= U2d). Die wichtigsten Punkte:
+`docs/liste-fuer-spaeter.md` führt 143 Punkte: Fehler und Risiko 54 (R), Bedienung 24 (B), Barrierefreiheit 8 (A), Tests und Skripte 32 (T), nicht geprüft oder noch zu messen 25 (N). Neu seit dem ersten Entwurf: die vier Randbefunde des Querschnitts von B (R46 bis R49), die Funde aus dem Audit der 27 Browser-Tests (T21 bis T31) und das Run-Book (T20). Laut B sind R35 und T15 Scheinfunde. Doppelt oder überschneidend sind R33/R34, N2/N8, B16/B9, R16/R19/R20/B15 und B1 (= U2d). Die wichtigsten Punkte:
 
 1. **R16:** Die Lösungsseiten eines Lernpfads sind in der Fassung «Lernende» noch drin bei «Original 1:1», bei «Frei gestalten» und bei «In Bausteine umwandeln». Das ist der Gegenstand von F3b. Laut B fällt R16 nach dem Merge von F3b aus den offenen Punkten.
 2. **R1:** `LW.fehlerText` meldet «keine Verbindung zum Internet», auch wenn nur `lib/`-Dateien fehlen. Auf `main` weiter so.
