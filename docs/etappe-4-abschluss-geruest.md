@@ -1,6 +1,6 @@
 # Etappe 4: Abschluss, Gerüst
 
-**Stand:** `main` 9d97db0. 18 von 21 Paketen sind auf `main` (offen: `F3b`, `U3b`, `A1a`). Diese Datei ist ein Gerüst. Die Zahlen sind aus Kommentaren auf GitHub abgeschrieben und nicht bewertet. Wo keine Zahl im Kommentar steht, steht «nicht gefunden».
+**Stand:** `main` 1eaab1b (Merge von U3b, PR #43). 19 von 21 Paketen sind auf `main` (offen: `F3b`, `A1a`). Diese Datei ist ein Gerüst. Die Zahlen sind aus Kommentaren auf GitHub abgeschrieben und nicht bewertet. Wo keine Zahl im Kommentar steht, steht «nicht gefunden».
 
 Quellen: Pull-Requests (`pulls?state=all`), Kommentare in den PRs (Review #14 von A, Verifikation #15 von B) und Merge-Vermerke in Issue 19. Kennungen der Kommentare sind die Zahlen aus der GitHub-Schnittstelle. «A» steht für Review #14, «B» für Verifikation #15, «I19» für Issue 19.
 
@@ -26,15 +26,15 @@ Quellen: Pull-Requests (`pulls?state=all`), Kommentare in den PRs (Review #14 vo
 | U2c | Zeichenvorlagen rechts, CSS-Überlauf, Kollisionen, Mindestgrössen | 2 | #39 | 135d411 | 402a4d9 | 10/10 | 11 522 045 | 530 | A 7557386213; B 7557255633; I19 7557391970 |
 | U2d | Tabelle aus Excel oder dem Web einfügen | 2 | #40 | c3ad14c | 71b5713 | 24/24 | 11 527 217 | 490 | A 7557736460; B 7557538018; I19 7557743261 |
 | U3a | Vault, grosses Fenster mit Vorschau und echten Blöcken | 2 | #34 | ff829ec | aa250eb | 10/10 | 11 534 712 | 538 | A 7557032901; B 7556760199; I19 7557035257 |
-| U3b | Begriffe und rechte Leiste | 2 | | | | | | | Status: offen (kein PR gefunden) |
+| U3b | Begriffe und rechte Leiste | 2 | #43 | f5baa6f | 1eaab1b | 9/9 (Wächter U2b 11/11, K1 5/5) | 11 605 533 | 457 / 452 (im Wechsel mit `main`: 477 / 452) | A 7559664061; B (#15) 7559689014 |
 | U4 | Claude-Reiter, freier Auftrag, Kästen im Kontext | 2 | #35 | 3b6cc9f (Korrektur 2; vorher 03a8d3a) | 079e42b | 14/14 | 11 541 934 | 529 / 590 | A 7558327119; B 7557793743; I19 7558348713 |
-| A1a | Editor-Semantik für Vorlesehilfen | 2 | | | | | | | Status: offen (kein PR gefunden) |
+| A1a | Editor-Semantik für Vorlesehilfen | 2 | | | | | | | Status: offen (kein PR). Variante «Fokus-Sperre» von A angenommen (A 7559675418; Vorschlag C 7559595360), noch nicht gebaut |
 | A1b | Meldungen, Kontrastprüfung, Wörter, toter Code | 2 | #37 | 7c2c0c4 | 072b800 | 9/9 | 11 527 082 | 570 | A 7556922496; B 7556837213; I19 7556930479 |
-| F3b | Lösungsseiten Lernpfad-Dossier in der Fassung «Lernende» | 2 | #42 | Kopf 51a1667 (offen, nicht gemergt) | | | | | Status: offen (PR #42 offen; Stand der Abfrage bei `main` 9d97db0) |
+| F3b | Lösungsseiten Lernpfad-Dossier in der Fassung «Lernende» | 2 | #42 | Kopf 1d35289 (Korrekturrunde 1; vorher 51a1667; offen, Merge offen) | | Abnahme: Messung von A läuft (Korrekturrunde 1: A 7558661424); B (#15) bestanden | 11 558 578 | nicht gefunden | C 7559700083; B (#15) 7559834431. Status: offen (PR #42 noch nicht gemergt) |
 
 ### Anmerkungen zur Tabelle
 
-- «Kopf-Commit beim Merge» ist der zweite Elternteil des Merge-Commits, mit der GitHub-Schnittstelle gelesen. Er stimmt bei allen 15 früher geprüften PRs und bei den drei neu nachgetragenen (#40, #35, #41) mit dem Kopf des PR überein. Für die drei neuen ist es gegen `git log --merges --first-parent -5 origin/main` (zweite Elternteile c3ad14c, 3b6cc9f, 2b60df3; Merge-Commits 71b5713, 079e42b, 9d97db0) und gegen `gh api …/pulls/<N>` (`head.sha`, `merge_commit_sha`) gelesen, ohne Abweichung. Die Zahlen aus den Kommentaren sind abgeschrieben (Abnahme, Bytes, Median), nicht neu gemessen.
+- «Kopf-Commit beim Merge» ist der zweite Elternteil des Merge-Commits, mit der GitHub-Schnittstelle gelesen. Er stimmt bei allen 15 früher geprüften PRs und bei den drei neu nachgetragenen (#40, #35, #41) mit dem Kopf des PR überein. Für die drei neuen ist es gegen `git log --merges --first-parent -5 origin/main` (zweite Elternteile c3ad14c, 3b6cc9f, 2b60df3; Merge-Commits 71b5713, 079e42b, 9d97db0) und gegen `gh api …/pulls/<N>` (`head.sha`, `merge_commit_sha`) gelesen, ohne Abweichung. Bei U3b stimmt der zweite Elternteil von 1eaab1b (f5baa6f) mit dem Kopf überein (`git log --merges --first-parent origin/main`, gelesen). Die Zahlen aus den Kommentaren sind abgeschrieben (Abnahme, Bytes, Median), nicht neu gemessen.
 - Bei mehreren Zahlen in «Median Ladezeit» steht die Reihenfolge so, wie sie im Kommentar steht (Messreihen im Wechsel mit `main`, jeweils der Wert für das Paket). Einzelheiten stehen im Kommentar.
 - Bei U2d baute A gegen `main` vor `U1c` und `U2c`; nach dem Merge ist neu zu messen (A, 7557736460). Bei U4 und U2b lief die Messung parallel zu einem zweiten Lauf, die Ladezeit einzeln, im Wechsel mit `main` 71b5713 (524 und 618 ms). B konnte bei U4 und U2b die Browser-Tests nicht laufen lassen (kein Playwright); die Abnahmezahlen stammen von A. Bei U4 und U2b nennt B 42 Privat-Tests (Basis vor `U2a`), bei U2d 43.
 - Bei P1 steht die Grösse im Kommentar von A und B gleich (11 516 563). Bei U2c nennt A den Stand «vor dem Merge von U1c».
