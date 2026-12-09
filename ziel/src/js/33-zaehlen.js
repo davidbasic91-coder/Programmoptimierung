@@ -57,8 +57,10 @@
   }
   function zaehleSeite(sEl) {
     var w = leer();
-    /* auch Text in Formen (Nachbau Etappe 4), aber nicht die Formen des Folienmasters (die stehen auf jeder Folie) */
-    Array.prototype.forEach.call(sEl.querySelectorAll('.lw-rahmen > p.lw-b, .lw-rahmen td, .lw-rahmen th, .lw-rahmen:not(.lw-master) .lw-form-text'), function (e) {
+    /* auch Text in Formen (Nachbau Etappe 4). BUG-12/NEU-02: nichts aus dem Seiten-/Folienmaster (steht auf jeder Seite, gehört nicht zum Text des Dokuments)
+       und keine Fortsetzung eines geteilten Absatzes (.lw-fortsetzung zeigt denselben Absatz nochmals, verschoben; gezählt wird er einmal beim Original). */
+    Array.prototype.forEach.call(sEl.querySelectorAll('.lw-rahmen:not(.lw-master) > p.lw-b:not(.lw-fortsetzung), .lw-rahmen:not(.lw-master) td, .lw-rahmen:not(.lw-master) th, .lw-rahmen:not(.lw-master) .lw-form-text'), function (e) {
+      if (e.closest('.lw-master')) return;
       addiere(w, textVon(e), e.tagName === 'P' || e.classList.contains('lw-form-text'));
     });
     return w;
