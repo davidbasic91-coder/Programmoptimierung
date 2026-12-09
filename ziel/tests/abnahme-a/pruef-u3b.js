@@ -1,5 +1,5 @@
 // Abnahmeprüfung von A für Paket U3b (docs/SPEC-runde-2.md, Abschnitt «Paket U3b: Begriffe und rechte Leiste»):
-// die sieben Ja/Nein-Prüfkriterien am gebauten Programm, dazu die Zusatzzeile «U3b-JS». Ergebnis: je Kriterium eine Zeile «ok» oder «ROT» mit Messwerten.
+// die sieben Ja/Nein-Prüfkriterien am gebauten Programm, dazu die Zeile «U3b-5b» (Entscheid des Auftraggebers vom 9.12.2026) und die Zusatzzeile «U3b-JS». Ergebnis: je Kriterium eine Zeile «ok» oder «ROT» mit Messwerten.
 // Exit 0 = alles ok, 1 = mindestens eine Zeile ROT (auch «Lage nicht hergestellt»), 2 = Prüfung selbst gescheitert (Seite lädt nicht, Browser stürzt ab, Start nicht möglich).
 //
 // Aufruf:  LW_KEIN_BAU=1 NODE_PATH=/opt/node-tools/node_modules node pruef-u3b.js <Pfad zu index.html>
@@ -14,14 +14,20 @@
 //                  Breite > 0) hat einen nicht leeren zugänglichen Namen (aria-label, sonst Text; der Name ist nur visuell versteckt, 34-panel.css:79).
 //  U3b-2  SOLL-03  Berechnete Breite von #lw-panel ist beim Start (Bibliothek, vor dem Öffnen eines Dokuments) 190px und im Editor 190px (gemessene Breite 190);
 //                  die Zahl der Reiter button[role=tab] ist 7 (Start und Editor). Wächter: gilt heute schon.
-//  U3b-3  SOLL-04  Neues Dokument, Schreibmarke im Absatz, Reiter «Eigenschaften»: in #lw-panel-inhalt hat jedes «.lw-segment > button» (heute die Gruppen «Liste» und
-//                  «Ausrichtung», 17-panel.js:67/78) berechnet font-size >= 12px, und jedes .lw-segment hat scrollWidth <= clientWidth.
+//  U3b-3  SOLL-04  Neues Dokument, Schreibmarke im Absatz, Reiter «Eigenschaften»: in #lw-panel-inhalt hat jedes «.lw-segment > button» (Gruppen «Liste» und
+//                  «Ausrichtung», 17-panel.js:67/78) berechnet font-size >= 12px, und jedes .lw-segment hat scrollWidth <= clientWidth. Gemessen in zwei Zuständen der
+//                  rechten Leiste: (1) Absatz gewählt; (2) dasselbe Dokument mit zweitem Absatz mit Abschnittsmarke, dann zeigt «Eigenschaften» zusätzlich die Gruppe
+//                  «Seitenformat» (17-panel.js:177, nur bei mehr als einem änderbaren Abschnitt). Jeder Zustand steht mit Zahl der Segmente und kleinster Schrift im Befund.
+//                  Dazu als reine Information (nicht in der Bewertung): die Export-Ansicht mit «Alles/Lehrperson/Lernende» (17-panel.js:524).
 //  U3b-4  UX-04    Kasten (Art «Merken») eingefügt und angeklickt, Rechtsklick: das Kontextmenü (59-kasten.js:427-436) enthält genau die Einträge «Kasten bearbeiten …»,
 //                  «Kasten kopieren», «Kasten ausschneiden», «Kopierten Kasten einfügen», «Kasten löschen» und keinen Eintrag mit «Baustein». Danach über das Menü
 //                  kopieren, einfügen, ausschneiden, löschen: keine der dabei erscheinenden Meldungen (Toasts) enthält «Baustein». Dazu: der Grund, der beim noch leeren
 //                  Kasten-Speicher am Eintrag «Kopierten Kasten einfügen» steht, die Befehlstitel der fünf kasten.*-Befehle und der Dialog «… bearbeiten» (Knopf «… löschen»).
 //  U3b-5  UX-04    Band, Reiter «Einfügen» (#lw-bo-reiter-einfuegen, 14d-band-zeichner.js:522): der Knopf [data-befehl="autotext.einfuegen"] heisst «Textkürzel»
 //                  (Text, aria-label und Tipp ohne «Textbaustein»), behält data-taste «TB»; der Befehl autotext.einfuegen ist weiter registriert.
+//  U3b-5b UX-04    (Entscheid 9.12.2026) Neue Präsentation, Band-Reiter «Einfügen»: der Knopf [data-befehl="autotext.einfuegen"] heisst «Textkürzel» (kurz: 14f-band-praesentation.js:513),
+//                  data-taste «TB», Befehl bleibt registriert; weder Knopf (Text, aria-label, Tipp) noch die Befehlstitel LW.befehle['autotext.*'] noch die Band-Daten der
+//                  autotext.*-Befehle (LW.BAND_TEILE, 14-band.js:209: «Textbaustein einfügen», «Textbausteine verwalten») enthalten «Textbaustein».
 //  U3b-6  UX-04    Alle Befehls-IDs aus 59-kasten.js (kasten.einfuegen, kasten.bearbeiten, kasten.kopieren, kasten.ausschneiden, kasten.einfuegen-kopie) und aus
 //                  57-bausteine.js (bausteine.zeigen, baustein.speichern) sind in LW.befehle registriert, jede mit Funktion «ausfuehren». Wächter: gilt heute schon.
 //  U3b-7  UX-04    Baustein sichern und einfügen über die Oberfläche: Absatz mit Text, Schreibmarke darin, Befehl baustein.speichern (Dialog: Name, «Sichern»), dann Befehl
@@ -32,20 +38,30 @@
 //  - «beim Start» (U3b-2): Die Leiste ist in der Bibliothek ausgeblendet (gemessene Breite 0, berechnete Breite aber 190px). Darum wird die berechnete Breite beim Start
 //    UND die gemessene und berechnete Breite im geöffneten Editor geprüft. «Zahl der Reiter» = Schaltflächen mit role=tab in #lw-panel-reiter (heute 7).
 //  - «sichtbare Reiter» (U3b-1): Reiter mit gemessener Breite > 0 im Editor. Zugänglicher Name = aria-label, sonst Textinhalt (reicht für die Vorlesehilfe).
-//  - «der Container» (U3b-3): jedes .lw-segment in #lw-panel-inhalt. Gemessen im Zustand «Absatz gewählt, Reiter Eigenschaften», dem einzigen Zustand, in dem heute
-//    Segmente im Reiter stehen (gemessen: Reiter Hinweise, Formatvorlagen, Auswahl, Verlauf, Claude-Hilfen, Vaults und Kasten gewählt zeigen keine).
+//  - «der Container» (U3b-3): jedes .lw-segment in #lw-panel-inhalt. Gemessen in «Absatz gewählt, Reiter Eigenschaften» und «zwei Abschnitte» (Seitenformat); der erste
+//    Zustand ist der einzige, in dem Segmente laut Messung auf main im Reiter stehen (gemessen: Hinweise, Formatvorlagen, Auswahl, Verlauf, Claude-Hilfen, Vaults und Kasten gewählt zeigen keine).
 //    Heute (main) ist die Gruppe «Liste» schon bei 11,5 px 1 px zu breit (scrollWidth 153, clientWidth 152); auch ohne Schrift-Änderung wäre U3b-3 also ROT.
 //  - «sichtbare Texte von 59-kasten.js» (U3b-4): Es werden die in der SPEC genannten Wege (Kontextmenü, Meldungen beim Kopieren, Ausschneiden, Löschen, dazu Einfügen)
 //    gemessen und zusätzlich Menü-Grund, Befehlstitel und Dialog (SPEC Ziel 1 nennt «Kontextmenü, Meldungen und Befehlstitel»; Dialogtexte stehen in der Zeilenliste 303-310).
 //    Das Wort «Baustein» ist nur in diesen Texten verboten, nicht im ganzen Programm (gespeicherte Vorlagen heissen weiter «Baustein»).
 //  - U3b-5: Gemeint ist der Band-Knopf (nicht die Meldungen in 82-autotext.js). Die SPEC verlangt nur die Beschriftung «Textkürzel»; ob der Tipp «Textkürzel (F3)» heisst,
 //    ist offen, geprüft wird nur, dass «Textbaustein» nirgends am Knopf mehr steht.
+//  - U3b-3, Zustände: Die Export-Auswahl «Alles/Lehrperson/Lernende» (17-panel.js:526) steht im Code nicht in #lw-panel, sondern in der Ansicht «Export» (#ansicht-export,
+//    zeichneExportIn) und im Export-Fenster; für sie gilt die Panel-Regel (34-panel.css) nicht. Sie wird darum nur angezeigt, nicht bewertet. Die Zeile «Seitenformat» braucht
+//    zwei Abschnitte; der zweite wird über LW.aendern mit block.abschnitt = {} angelegt (gleicher Eingriff wie der Befehl absatz.abschnitt). Gelingt das nicht, ist die Zeile ROT
+//    mit «nicht hergestellt» (auf main ohne Bau ist der Zustand 1 ohnehin ROT).
+//  - U3b-5b: «Befehlstitel der Befehle autotext.*» = LW.befehle[id].titel (heute «AutoText einfügen/verwalten», 82-autotext.js:122/146, ohne «Textbaustein») plus die Texte kurz/name/tipp
+//    der autotext.*-Einträge in LW.BAND_TEILE (die Quelle in 14-band.js:209). Wo diese Einträge sonst sichtbar werden, ist nicht belegt; sie werden vorsorglich geprüft.
 //  - U3b-7: «der vorhandene Test» (tests/browser/test-k1.js, TEST-17) wird hier nicht ausgeführt (siehe Grenzen), sondern der Weg Sichern und Einfügen am Programm.
 //
 // Grenzen (nicht geprüft):
 //  - Nicht geprüft: Texte in 59-kasten.js, die nur in Fehlerfällen erscheinen (z. B. «Auf dieser Seite gibt es keinen Textrahmen für den Baustein», «Diese Art von Baustein
 //    kennt diese Version nicht»), und der Tastaturweg (Strg+C/X/V auf dem Kasten), der dieselben Meldungen erzeugt.
 //  - Nicht geprüft: Texte in 57-bausteine.js und 82-autotext.js (die SPEC nennt sie als betroffene Dateien, aber ohne Prüfkriterium); «gemeint ist die Fachsammlung, steht Vault».
+//  - Nicht geprüft (U3b-3): Zustände der rechten Leiste ohne Segmente im Code (Hinweise, Formatvorlagen, Auswahl, Verlauf, Claude-Hilfen, Vaults) werden nicht gemessen; die Segmente
+//    des Export-Fensters (Kopfknopf «Exportieren», LW.exportFenster) und anderer Dialoge (16-rahmen.js, 55-verweise.js usw.) sind nicht in der Leiste und nicht geprüft. Ob «Seitenformat»
+//    im Zustand 2 auch bei gewähltem Objekt oder auf Präsentationen erscheint, ist nicht geprüft (dort nur bei doc.art === 'dokument').
+//  - Nicht geprüft (U3b-5b): das Präsentations-Band wird nur im Reiter «Einfügen» und nur für autotext.*-Knöpfe gelesen; ob es über ein Kontext-Band (14e) anders heisst, ist offen.
 //  - Nicht geprüft: dass nach dem Paket alle übrigen Tests grün sind (von Hand: sh tests/alle.sh), dass die Leiste in anderen Fenstergrössen oder bei Seitenwechsel gleich breit ist.
 'use strict';
 const fs = require('fs'), path = require('path'), http = require('http');
@@ -163,24 +179,73 @@ async function u3b_2(browser, z) {
 }
 
 /* ================= U3b-3 ================= */
+/* Liest alle .lw-segment unter einer Wurzel: Name, scrollWidth/clientWidth, je Knopf Text und berechnete Schriftgrösse. */
+const SEGMENTE_LESEN = wurzel => Array.prototype.map.call(document.querySelectorAll(wurzel + ' .lw-segment'), g => ({
+  name: g.getAttribute('aria-label') || g.getAttribute('data-feld') || '?', sw: g.scrollWidth, cw: g.clientWidth,
+  knoepfe: Array.prototype.map.call(g.querySelectorAll(':scope > button'), b => ({ t: b.textContent.trim(), px: parseFloat(getComputedStyle(b).fontSize) }))
+}));
+/* Wertet einen Zustand aus: Zahl der Segmente und Knöpfe, kleinste Schriftgrösse, zu kleine Knöpfe, zu breite Segmente. */
+function segmentBefund(zustand, m) {
+  const klein = [], eng = [];
+  m.forEach(g => { g.knoepfe.forEach(b => { if (!(b.px >= 12)) klein.push(g.name + '/' + b.t + ' ' + b.px + 'px'); }); if (g.sw > g.cw) eng.push(g.name + ' scrollWidth ' + g.sw + ' > clientWidth ' + g.cw); });
+  const n = m.reduce((s, g) => s + g.knoepfe.length, 0), pxe = [];
+  m.forEach(g => g.knoepfe.forEach(b => pxe.push(b.px)));
+  const min = pxe.length ? Math.min.apply(null, pxe) : null;
+  return { ok: n > 0 && !klein.length && !eng.length, n, klein, eng,
+    text: 'Zustand «' + zustand + '»: ' + m.length + ' Segmente, ' + n + ' Knöpfe, kleinste Schrift ' + (min == null ? '-' : min + ' px') + '; unter 12 px: ' + (klein.length ? klein.length + ' (z. B. ' + klein[0] + ')' : 'keiner')
+      + '; zu breit: ' + (eng.length ? eng.join('; ') : 'keiner') + ' [Breiten ' + m.map(g => g.name + ' ' + g.sw + '/' + g.cw).join(', ') + ']' };
+}
 async function u3b_3(browser, z) {
   const t = await oeffne(browser, z.url, 'U3b-3');
   try {
+    const teile = [];
+    let alle = true;
+    // Zustand 1: Absatz gewählt, Reiter «Eigenschaften» (Gruppen «Liste» und «Ausrichtung», 17-panel.js:67/78)
     await editorOeffnen(t, 'Hallo Welt');
     await t.page.click('#lw-seiten .lw-seite p[data-block]');
     await reiterOeffnen(t, 'eigenschaften');
     await t.warte(() => document.querySelectorAll('#lw-panel-inhalt .lw-segment > button').length > 0, null, 10000)
       .catch(() => { throw lageFehler('Der Reiter «Eigenschaften» zeigt bei gewähltem Absatz keine Segmente (.lw-segment).'); });
-    const m = await t.lw(() => Array.prototype.map.call(document.querySelectorAll('#lw-panel-inhalt .lw-segment'), g => ({
-      name: g.getAttribute('aria-label') || '?', sw: g.scrollWidth, cw: g.clientWidth,
-      knoepfe: Array.prototype.map.call(g.querySelectorAll(':scope > button'), b => ({ t: b.textContent.trim(), px: parseFloat(getComputedStyle(b).fontSize) }))
-    })));
-    const klein = [], eng = [];
-    m.forEach(g => { g.knoepfe.forEach(b => { if (!(b.px >= 12)) klein.push(g.name + '/' + b.t + ' ' + b.px + 'px'); }); if (g.sw > g.cw) eng.push(g.name + ' scrollWidth ' + g.sw + ' > clientWidth ' + g.cw); });
-    const n = m.reduce((s, g) => s + g.knoepfe.length, 0);
-    return { ok: n > 0 && !klein.length && !eng.length,
-      text: m.length + ' Segmente, ' + n + ' Knöpfe; unter 12 px: ' + (klein.length ? klein.length + ' (z. B. ' + klein[0] + ')' : 'keiner') + '; zu breit: ' + (eng.length ? eng.join('; ') : 'keiner')
-        + ' [Breiten ' + m.map(g => g.name + ' ' + g.sw + '/' + g.cw).join(', ') + ']' };
+    const b1 = segmentBefund('Eigenschaften, Absatz gewählt', await t.lw(SEGMENTE_LESEN, '#lw-panel-inhalt'));
+    teile.push(b1.text); alle = alle && b1.ok;
+
+    // Zustand 2: Eigenschaften mit «Seitenformat» hoch/quer (17-panel.js:177): erscheint nur bei mehr als einem änderbaren Abschnitt.
+    // Hergestellt über einen zweiten Absatz mit Abschnittsmarke (block.abschnitt = {}, wie der Befehl absatz.abschnitt, 07b-abschnitte.js:180-188); das erzwingt eine neue Seite.
+    let b2;
+    try {
+      await t.lw(() => LW.aendern('Abschnitt für Prüfung', function (d) {
+        const r = d.seiten[0].rahmen.filter(x => x.story)[0], st = d.stories[r.story];
+        const nb = LW.neuerBlock('standard', 'Zweiter Abschnitt'); nb.abschnitt = {};
+        st.bloecke.push(nb);
+      }));
+      await t.warte(() => document.querySelectorAll('#lw-seiten .lw-seite').length >= 2, null, 15000);
+      await t.page.click('#lw-seiten .lw-seite p[data-block]');
+      await reiterOeffnen(t, 'eigenschaften');
+      await t.warte(() => !!document.querySelector('#lw-panel-inhalt [data-feld="format-ausrichtung"] > button'), null, 15000);
+      b2 = segmentBefund('Eigenschaften, zwei Abschnitte (Seitenformat)', await t.lw(SEGMENTE_LESEN, '#lw-panel-inhalt'));
+      const sf = await t.lw(() => { const g = document.querySelector('#lw-panel-inhalt [data-feld="format-ausrichtung"]'); return g ? Array.prototype.map.call(g.querySelectorAll(':scope > button'), x => parseFloat(getComputedStyle(x).fontSize)) : []; });
+      b2.text += ' [Seitenformat-Knöpfe ' + sf.join('/') + ' px]';
+    } catch (e) {
+      b2 = { ok: false, text: 'Zustand «Eigenschaften, zwei Abschnitte (Seitenformat)» nicht hergestellt: ' + String(e && e.message || e).split('\n')[0].slice(0, 160) + ' (nicht gemessen)' };
+    }
+    teile.push(b2.text); alle = alle && b2.ok;
+
+    // Zustand 3 (nur zur Information, nicht in der Bewertung): Export «Alles/Lehrperson/Lernende» (17-panel.js:524) steht in der Ansicht «Export» (#ansicht-export), nicht in #lw-panel.
+    let info;
+    try {
+      await t.lw(() => LW.aendern('Lehrperson-Block', function (d) {
+        const r = d.seiten[0].rahmen.filter(x => x.story)[0], st = d.stories[r.story];
+        st.bloecke[0].fassung = 'lehr';
+      }));
+      await t.lw(() => LW.zeigeAnsicht('export'));
+      await t.warte(() => document.querySelectorAll('#ansicht-export .lw-ex-fassung .lw-segment > button').length > 0, null, 15000);
+      info = segmentBefund('Export-Ansicht (nur Info, nicht in der Bewertung)', await t.lw(SEGMENTE_LESEN, '#ansicht-export'));
+      info.text = info.text.replace(/ \[Breiten.*$/, '');
+    } catch (e) {
+      info = { text: 'Zustand «Export-Ansicht» (nur Info) nicht hergestellt: ' + String(e && e.message || e).split('\n')[0].slice(0, 120) };
+    }
+    teile.push(info.text);
+    return { ok: alle, text: teile.join(' || ') };
   } finally { await t.ctx.close(); }
 }
 
@@ -293,6 +358,36 @@ async function u3b_5(browser, z) {
   } finally { await t.ctx.close(); }
 }
 
+/* ================= U3b-5b ================= */
+async function u3b_5b(browser, z) {
+  const t = await oeffne(browser, z.url, 'U3b-5b');
+  try {
+    // Präsentation anlegen wie pruef-a1a.js (A1a-4): LW.neu(…, 'praesentation')
+    await t.lw(() => LW.neu('U3b Folien', 'praesentation'));
+    await t.warte(() => LW.zustand.ansicht === 'editor' && LW.zustand.doc && LW.zustand.doc.art === 'praesentation' && document.querySelector('#lw-seiten .lw-seite'), null, 30000)
+      .catch(() => { throw lageFehler('Präsentation lässt sich nicht anlegen.'); });
+    await t.page.click('#lw-bo-reiter-einfuegen').catch(() => { throw lageFehler('Band-Reiter «Einfügen» der Präsentation nicht anklickbar.'); });
+    await t.warte(() => { const b = document.querySelector('#lw-band [data-befehl="autotext.einfuegen"]'); return !!b && b.getBoundingClientRect().width > 0; }, null, 10000)
+      .catch(() => { throw lageFehler('Der Band-Knopf zu autotext.einfuegen ist im Präsentations-Band (Reiter «Einfügen») nicht sichtbar.'); });
+    const m = await t.lw(() => {
+      const b = document.querySelector('#lw-band [data-befehl="autotext.einfuegen"]');
+      const txt = e => e.textContent.replace(/\s+/g, ' ').trim();
+      // alle Texte, die zu autotext.* sichtbar sind: Knopf im Band (Text, aria-label, Tipp, title), Befehlstitel in LW.befehle, Band-Daten der Befehlsliste (LW.BAND_TEILE, 14-band.js)
+      const titel = Object.keys(LW.befehle).filter(i => /^autotext\./.test(i)).map(i => i + '=' + LW.befehle[i].titel);
+      const bandTeile = [];
+      (LW.BAND_TEILE || []).forEach(r => (r.teile || []).forEach(x => { if (x && typeof x.b === 'string' && /^autotext\./.test(x.b)) bandTeile.push(x.b + ': ' + ['kurz', 'name', 'tipp'].map(k => x[k]).filter(v => typeof v === 'string').join(' | ')); }));
+      const knoepfe = Array.prototype.map.call(document.querySelectorAll('#lw-band [data-befehl^="autotext."]'), e => e.getAttribute('data-befehl') + ': ' + [txt(e), e.getAttribute('aria-label'), e.getAttribute('data-tipp'), e.getAttribute('title')].filter(Boolean).join(' | '));
+      return { art: LW.zustand.doc.art, text: txt(b), aria: b.getAttribute('aria-label') || '', tipp: b.getAttribute('data-tipp') || '', taste: b.getAttribute('data-taste') || '',
+        reg: ['autotext.einfuegen', 'autotext.zeigen'].filter(i => !LW.befehle[i]), titel, bandTeile, knoepfe };
+    });
+    const alt = [].concat(m.text, m.aria, m.tipp, m.titel, m.bandTeile, m.knoepfe).filter(x => /textbaustein/i.test(x));
+    const ok = m.art === 'praesentation' && m.text === 'Textkürzel' && alt.length === 0 && m.taste === 'TB' && m.reg.length === 0;
+    return { ok, text: 'Präsentations-Band: Knopf autotext.einfuegen Text «' + m.text + '» (erwartet «Textkürzel»), aria-label «' + m.aria + '», Tipp «' + m.tipp + '», Taste «' + m.taste + '» (erwartet TB); Befehlstitel ['
+      + m.titel.join('; ') + ']; Band-Daten [' + m.bandTeile.join('; ').slice(0, 260) + ']; mit «Textbaustein»: ' + alt.length + (alt.length ? ' (z. B. ' + alt[0].slice(0, 80) + ')' : '')
+      + '; nicht registriert: ' + (m.reg.length ? m.reg.join(', ') : 'nichts') };
+  } finally { await t.ctx.close(); }
+}
+
 /* ================= U3b-6 ================= */
 async function u3b_6(browser, z) {
   const t = await oeffne(browser, z.url, 'U3b-6');
@@ -342,9 +437,10 @@ async function u3b_7(browser, z) {
 const KRITERIEN = [
   ['U3b-1', 'SOLL-03', '#lw-panel hat aria-label «Rechte Leiste»; jeder sichtbare Reiter hat einen Namen', u3b_1],
   ['U3b-2', 'SOLL-03', 'Breite von #lw-panel 190 px beim Start, 7 Reiter', u3b_2],
-  ['U3b-3', 'SOLL-04', 'Segment-Knöpfe in der Leiste >= 12 px, Segment ohne Überlauf', u3b_3],
+  ['U3b-3', 'SOLL-04', 'Segment-Knöpfe in der Leiste >= 12 px, Segment ohne Überlauf (Absatz und Seitenformat)', u3b_3],
   ['U3b-4', 'UX-04', 'Kasten: Kontextmenü und Meldungen ohne «Baustein»', u3b_4],
   ['U3b-5', 'UX-04', 'Band-Knopf «Textkürzel» statt «Textbaustein», Befehl und Taste TB bleiben', u3b_5],
+  ['U3b-5b', 'UX-04', 'Präsentations-Band: Knopf «Textkürzel», Befehlstitel autotext.* ohne «Textbaustein»', u3b_5b],
   ['U3b-6', 'UX-04', 'Befehls-IDs aus 59-kasten.js und 57-bausteine.js weiter registriert', u3b_6],
   ['U3b-7', 'UX-04', 'Baustein lässt sich sichern und einfügen', u3b_7]
 ];
