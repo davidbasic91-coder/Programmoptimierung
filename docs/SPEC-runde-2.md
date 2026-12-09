@@ -371,6 +371,54 @@ Für jedes Teilpaket gilt der Etappe-4-Ablauf: Charakterisierungstests → Umset
 
 ---
 
+### Paket `F3b`: Lösungsseiten eines Lernpfad-Dossiers fehlen in der Fassung «Lernende» bei allen Übernahmearten
+- **Stand (9.12.2026):** spezifiziert nach Nachtrag 2 (Abschnitt 8). Grundlage: Entwurf eines Subagenten von A mit Messungen an einem vereinfachten Probe-HTML (kein echtes Dossier); A hat `07-dossier.js:357`, `49-lp-frei.js:1237` und `35-htmldossier.js:117-126` auf `main` `6cde001` nachgelesen, die Messungen nicht wiederholt. **Entscheide des Auftraggebers (9.12.2026, Antwort «1a. 2. a. 3. a.»):** (1) Original 1:1: Schalter «Mit Lösungsseiten» im Kopf, nur sichtbar, wenn das Dossier Lösungsseiten hat; ohne Schalter geben «Als HTML speichern» und «Als PDF drucken» die Fassung für Lernende ab. (2) Erkennung nur an der Band-Marke «LÖSUNG …» bzw. der Seitenbeschriftung «Lösung · Anhang». (3) Schon übernommene Dokumente werden nicht automatisch nachmarkiert. **Freigabe zum Bau: noch offen** (von der Freigabe der Runde 2 nicht erfasst).
+- **Offen/unklar:** Verweise im Original (Daumenregister, Inhaltsverzeichnis, Fussleiste) auf entfernte Lösungsseiten sind nicht untersucht; C meldet im PR, was an einer Probe mit Register geschieht. «In Bausteine umwandeln»: leere Folgeseite im Vorversuch, darum Vorstudie (Ziel 6). Dateiname der Lernenden-Datei: nicht entschieden, nicht in den Kriterien.
+- **Funde:** Nachtrag 2 in `SPEC-runde-2.md` Abschnitt 8 (Entscheid des Auftraggebers 9.12.2026, Antwort «1, ja»), Folge von `SONST-62` (Paket `F3`, Lösungsseiten des bearbeitbaren Lernpfads). Die Meldung des Umsetzers (Original und «Frei gestalten») ist **gemessen bestätigt**. Neu gefunden: «In Bausteine umwandeln» hat dieselbe Lücke (gemessen). Schwere: `hoch` (vermutet: Lösungen gehen an Lernende; entspricht dem Rang von `SONST-62`).
+- **Aufwand:** mittel. Frei gestalten: klein (eine Marke beim Import, die Fassungslogik wirkt schon, gemessen). Original: mittel (Filter beim Ausgeben auf zwei Wegen, ein Schalter). Bausteine: klein bis mittel, mit Unsicherheit (leere Folgeseite, siehe oben).
+- **Abhängigkeiten:** `F3` und `U1a` sind auf `main` (gelesen: `F.loesungsSeite` ist da, `49-lp-frei.js` ist da). **Nach `U1c`**, weil beide `48-import-html.js` ändern (nur wenn «In Bausteine» in `F3b` bleibt). Sonst keine.
+- **Betroffene Dateien (Zeilen Stand `main`, gelesen):**
+  - `ziel/src/js/07-dossier.js`: neue kleine Funktion neben `F.loesungsSeite` (Zeile 357), z. B. `F.istLoesungsKnoten(el)` für einen `section.page`-Knoten (Band-Marke, gleiche Regel wie `48-lp-import.js:930-948`); dazu eine Funktion `F.htmlFiltere(htmlText, welche)`, die aus einem Dossier-HTML die Lösungsseiten nimmt. `F.auswahl` (418) und `F.wahl` (419) bleiben. «Wunsch David»: keiner.
+  - `ziel/src/js/49-lp-frei.js`: `F.uebernimm`, die Stelle `doc.seiten.push({ id: seitenIds[i], layout: 'text', notizen: '', rahmen: K.out })` (Zeile 1237); `K.pageEl` ist dort der Seitenknoten (Zeile 1233-1234). Dort `fassung: 'lehr'` setzen, wenn der Knoten eine Lösungsseite ist. Der Bericht (`B`) nennt die Zahl («n Lösungsseiten als «Nur Lehrperson» markiert»).
+  - `ziel/src/js/35-htmldossier.js`: `D.drucken` (117-121), `D.herunterladen` (122-126), Kopfleiste in `D.zeige` (Knöpfe 169-172), `frame.srcdoc = doc.html` (193) bleibt **unverändert** (die Ansicht und `D.speichern` behalten die ganze Datei). «Wunsch David»: der Vermerk in Zeile 2 («Entscheid «Beides, zuerst Original»») bleibt, es ändert sich nur, was die zwei Ausgabewege abgeben.
+  - `ziel/src/css/35-htmldossier.css`: nur falls der Schalter Platz braucht.
+  - `ziel/src/js/48-import-html.js`: `H.lies`, Zeile 479 (`var s = LW.neueSeite(d, 'text'); s.rahmen[0].bloecke = a.bloecke; …`), `abschnitte` kommen aus den `section.page`-Knoten (Zeile 457-462). Dort die Lösungsabschnitte erkennen und markieren; **wie** (Seitenmarke oder Blockmarke) klärt die Vorstudie (Schritt 6).
+  - Neu `ziel/tests/browser/test-f3b.js`. Nur gelesen: `56-fassung.js:218-219` (Fassungsübersicht zeigt markierte Seiten schon als «Ganze Seite»), `15-schau.js:351`, `17-panel.js:527` (setzt `LW.zustand.exportFassung`), `48-lp-import.js:930-948`.
+- **Ziel (Zahl neuer sichtbarer Bedienelemente: 1, nur im Original und nur wenn das Dossier Lösungsseiten hat):**
+  1. **Eine Regel für «Lösungsseite»** für Knoten: Die Seite hat ein direktes Kind `div.band` mit einem Kind `.tag`, dessen Text (Grossschreibung, Leerraum vereinheitlicht) mit «LÖSUNG» beginnt (so `leiteSeitenartAb`, `48-lp-import.js:933-948`); zusätzlich ein erstes Kind `.page-label` mit dem Text «Lösung · Anhang» (`48-lp-import.js:1355`). Nichts anderes.
+  2. **«Frei gestalten»:** Beim Übernehmen bekommt jede Seite, deren Knoten die Regel erfüllt, `fassung: 'lehr'`. Es gilt sofort in PDF, Broschüre, Word, PowerPoint, Schau und Editor-Ansicht «Lernende» (gemessen, Vorversuch). Die Seite steht in der Fassungsübersicht als «Ganze Seite» (gelesen `56-fassung.js:218`).
+  3. **Original 1:1:** «Als HTML speichern» und «Als PDF drucken» geben in der Fassung «Lernende» (Vorgabe, `F.auswahl() === 'lern'`) das Dossier **ohne** die Seiten nach Schritt 1 ab. Die gespeicherte Datei im Werkzeug (`doc.html`, «Speichern») und die Ansicht bleiben vollständig.
+  4. **Original, Lehrperson:** Ein Schalter im Kopf des Originals, **nur sichtbar, wenn das Dossier mindestens eine Lösungsseite hat**: «Mit Lösungsseiten» (aus). Ist er an, geben beide Wege das ganze Dossier ab. Er setzt dieselbe Wahl wie das Export-Panel (`LW.zustand.exportFassung = 'lehr'`, `17-panel.js:527`) und fällt beim Schliessen des Dossiers zurück auf «aus».
+  5. **Original, Druck:** Der Druck zeigt in der Fassung «Lernende» die Lösungsseiten nicht (Umsetzung offen: Druck einer gefilterten Kopie oder die Seiten für den Druck ausblenden; gemessen vor dem Paket: der Druckaufruf sieht beide Seiten).
+  6. **«In Bausteine umwandeln»:** Vorstudie. Ziel: Lösungsabschnitte tragen `fassung: 'lehr'` (Seiten- oder Blockmarke), und das PDF in der Fassung «Lernende» hat **keine leere Folgeseite** (heute mit Blockmarke von Hand: 2 Seiten, die zweite leer, gemessen). Gelingt das nicht sauber, bleibt dieser Weg heute wie er ist und die Lücke steht offen im Bericht des Pakets (Frage an den Auftraggeber entfällt, die Vorstudie entscheidet; sie wird gemeldet).
+  7. **Ohne Lösungsseite ändert sich nichts:** Dossiers ohne Lösungsseite geben dasselbe ab wie vorher (gleiche Seitenzahl, gleiche Datei).
+  8. **Nichts still weglassen:** Wo Lösungsseiten entfernt oder markiert werden, sagt die Meldung es in einem Satz (Frei, Bausteine: im Bericht der Übernahme; Original: Meldung nach «Als HTML speichern»: «n Lösungsseiten sind nicht in der Datei. Mit Lösungsseiten: Schalter im Kopf.»).
+- **Ja/Nein-Prüfkriterien** (Browser-Test `test-f3b.js`; Probe-HTML wie oben, der Test erzeugt es selbst; Druck-Aufruf wird mit `context.addInitScript` auf `window.print` in allen Rahmen abgefangen, gemessen brauchbar in `e10.js`):
+  - [ ] **Frei:** Nach der Übernahme hat genau die Lösungsseite `fassung === 'lehr'`, die Auftragsseite keine Fassung.
+  - [ ] **Frei:** PDF, Broschüre-PDF, Word und PowerPoint in der Vorgabe: `AUFTRAGMARKER` steht drin, `LOESUNGMARKER` nicht; das PDF hat 1 Seite, die PowerPoint-Datei 1 Folie.
+  - [ ] **Frei:** Dasselbe bei eingeschalteter Ansicht «Lernende»; die Editor-Ansicht hat 1 Seite im DOM ohne `LOESUNGMARKER`; die Schau zeigt `LOESUNGMARKER` nicht.
+  - [ ] **Frei, Gegenprobe:** Bei Wahl «Lehrperson» stehen in PDF, Word und PowerPoint beide Marker.
+  - [ ] **Original:** «Als HTML speichern» in der Vorgabe: Die Datei enthält `AUFTRAGMARKER`, nicht `LOESUNGMARKER`, und genau 1 `section.page`.
+  - [ ] **Original:** Beim Klick auf «Als PDF drucken» sieht der abgefangene `print()`-Aufruf `AUFTRAGMARKER` und nicht `LOESUNGMARKER` (sichtbarer Text, `innerText`); Zahl der sichtbaren `section.page`: 1.
+  - [ ] **Original:** Der Schalter «Mit Lösungsseiten» ist bei der Probe mit Lösungsseite da (genau 1), bei einer Probe ohne Lösungsseite nicht da (0). Mit Schalter an: HTML-Datei und Druck enthalten beide Marker.
+  - [ ] **Original:** Nach beiden Ausgaben ist `doc.html` in der Ablage unverändert (Textvergleich vor und nach), und «Speichern» schreibt `LOESUNGMARKER` weiterhin mit.
+  - [ ] **Original:** Die Ansicht im Rahmen zeigt weiter beide Seiten (Seitenzahl im Rahmen 2).
+  - [ ] **Erkennung:** Band-Text «LÖSUNG 1», «Lösung 1» und «LÖSUNG L3» gelten als Lösungsseite. Eine Seite, in der «Lösung» nur im Fliesstext vorkommt (Band «AUFTRAG 1»), bleibt (Frei: keine Marke; Original: Seite bleibt in der Datei).
+  - [ ] **Bausteine** (falls die Vorstudie gelingt): PDF in der Vorgabe ohne `LOESUNGMARKER`, mit 1 Seite (keine leere Seite); bei Wahl «Lehrperson» 2 Seiten mit beiden Markern.
+  - [ ] **Wächter:** «Bearbeitbar übernehmen» verhält sich wie vorher (Lösung fehlt in Vorgabe und Ansicht «Lernende», steht bei Wahl «Lehrperson»; `F3-2f` in `pruef-f3.js` bleibt grün).
+  - [ ] **Wächter:** Probe ohne Lösungsseite: Seitenzahl und Text in PDF (Frei), Datei (Original) wie vor dem Paket.
+  - [ ] Massstab 1 bis 6 (Abschnitt 2): 0 `pageerror`, `pruefen.sh`, `tests/alle.sh` grün, Seitengrösse höchstens +2 %.
+- **Nicht drin:**
+  - **Ansicht «Lernende» im Original** (Rahmen zeigt gefiltert): Speichern aus einer gefilterten Ansicht würde die Lösungsseiten aus `doc.html` löschen (Datenverlust, vermutet aus `htmlAusRahmen`, `35-htmldossier.js:86`). Nur mit Schreibschutz denkbar; nicht in `F3b`.
+  - **Projektdatei** (`projekt.speichern`) bleibt Vollsicherung (so auch `F3`, gelesen `pruef-f3.js` Grenze M6).
+  - **Nachträgliches Markieren schon übernommener Dokumente** («Frei», «Bausteine»). Das Original braucht es nicht, es filtert beim Ausgeben.
+  - **Register, Inhaltsverzeichnis und Fussleiste im Original:** Verweise auf entfernte Seiten werden nicht umgeschrieben (unklar, siehe unten).
+  - **PDF mit Doppelseiten, Formular-PDF, Handzettel** (nicht gemessen), **Referentenansicht**, **Mac-Druckdialog** (nicht zugänglich).
+  - Andere Seitenarten als «Lösung» (z. B. «Lerncheck» mit Antworten): kein Auftrag.
+- **Welle:** **Welle 3**, zusammen mit `U3b`, `A1a`, `A1b` (4 gleichzeitig). Keine der Dateien `07-dossier.js`, `35-htmldossier.js`, `35-htmldossier.css`, `49-lp-frei.js` steht in einem anderen Paket der Runde 2 (gelesen, 4.1). Nur `48-import-html.js` teilt sich `F3b` mit `U1c` (Welle 2): darum nach `U1c`.
+
+---
+
 ## 4. Datei-Konflikt-Matrix und Wellenplan
 
 ### 4.1 Dateien nach Teilpaket (nur geteilte Dateien sind in 4.2 aufgeführt)
@@ -388,12 +436,14 @@ Für jedes Teilpaket gilt der Etappe-4-Ablauf: Charakterisierungstests → Umset
 | `U4` | `90-hilfe-adapter.js`, `91-hilfe-auftraege.js`, `92-hilfe.js`, `82-hilfe.css` |
 | `A1a` | `10-editor.js`†, `10d-fluss.js`† |
 | `A1b` | `02-ui.js`, `19c-bereichssprung.js`, `38-barrierefrei.js`, `14-band.js`, `50-funktionen.js`, `17-panel.js`†, `06d-migrationen.js`, `97-schutz.js`† |
+| `F3b` | `07-dossier.js`†, `49-lp-frei.js`†, `35-htmldossier.js`, `35-htmldossier.css`, `48-import-html.js` (nur falls die Vorstudie «In Bausteine» gelingt), neu `tests/browser/test-f3b.js` |
 
 ### 4.2 Dateikonflikte innerhalb Runde 2 (gelesen, aus 4.1)
 
 | Datei | Berührt von | Folge |
 |---|---|---|
 | `59-kasten.js`† | `U2b` → `U3b` | nacheinander |
+| `48-import-html.js`† | `U1c` → `F3b` (nur falls `F3b` die Bausteine-Stelle ändert) | nacheinander |
 | `10-editor.js`† | `U2d` (ändert); `A1a` (ändert); `U2b` (nur lesen, Änderung nur mit Meldung) | `U2d` vor `A1a`; `A1a` nach `U2b` |
 | `30-tabellen.js` | `U2a` (ändert); `U2d` (eine Zeile) | `U2d` nach `U2a` |
 | `43-pdfwerkstatt.js` | `U1b` (ändert); `U1c` (nur Aufruf von `W.oeffne`) | kein Dateikonflikt, aber `U1c` nach `U1b` (Schritt 7) |
@@ -415,7 +465,7 @@ Stand der Runde 1 beim Lesen (gelesen): `T1` ist auf diesem Branch eingemischt (
 | **Welle 0** | Runde 1 vollständig gemerged, Schlusstest auf `main` | allein | Voraussetzung, danach Zeilen neu suchen |
 | **Welle 1** | `U1b` · `U2a` · `U3a` · `U4` | ja, 4 | Dateien paarweise verschieden (4.1); `U1b` zuerst, weil `U1c` es braucht |
 | **Welle 2** | `U1c` · `U2b` · `U2c` · `U2d` | ja, 4 | `U1c` nach `U1b`; `U2b` ist das grosse Paket, deshalb früh; `U2d` nach `U2a` (`30-tabellen.js`, verbundene Zellen); `U2b` liest `10-editor.js` nur (Vorstudie C, Issue #19, Kommentar 7554588084: machbar ohne Änderung an `10-editor.js`; müsste `U2b` die Datei doch ändern, laufen `U2b` und `U2d` nacheinander) |
-| **Welle 3** | `U3b` · `A1a` · `A1b` | ja, 3 | `U3b` nach `U2b` (`59-kasten.js`), `A1a` nach `U2b` und nach `U2d` (`10-editor.js`); `A1b` rückt wegen `U2d` aus Welle 2 hierher (höchstens 4 gleichzeitig), es teilt keine Datei mit `U3b` und `A1a` |
+| **Welle 3** | `U3b` · `A1a` · `A1b` · `F3b` (sobald zum Bau freigegeben) | ja, 4 | `U3b` nach `U2b` (`59-kasten.js`), `A1a` nach `U2b` und nach `U2d` (`10-editor.js`); `A1b` rückt wegen `U2d` aus Welle 2 hierher (höchstens 4 gleichzeitig), es teilt keine Datei mit `U3b` und `A1a` |
 | **Welle 4** | Integrations-Branch, Schlusstest auf `main`, Nachmessungen | allein | Abschluss; Nachmessung des offenen Punktes aus Runde 1 («Frei gestalten» am 162-Seiten-Dossier, `SPEC.md` Abschnitt 5, Punkt 4) |
 
 **Früherer Start (nur wenn der Auftraggeber das will):** `U2a`, `U3a`, `U4` und `U2c` teilen mit keinem Paket von Runde 1 eine Datei (gelesen, Vergleich mit 4.3; `U2c` ändert `00-werte.css` nicht). Sie könnten schon während Runde 1 laufen. Ich empfehle es nicht (Qualität vor Tempo, dieselben Prüfer A und B).
@@ -498,7 +548,7 @@ Alle Kriterien sind als Browser-Test oder Modell-Test gedacht (Ja/Nein). Wo sie 
 
 **Nachtrag (9.12.2026, Entscheid des Auftraggebers im Gespräch mit A, Antwort «deine empfehlungen»): Tabelle aus Excel einfügen.** In Runde 1 bleibt es bei der Lösung von `F2` (`SONST-Q17`): je Tabellenzeile ein Absatz, die Zellen durch Leerraum getrennt. Für Runde 2 ist als Wunsch vorgemerkt: Beim Einfügen einer aus Excel oder dem Web kopierten Tabelle entsteht eine echte Tabelle im Dokument. **Stand (9.12.2026): als Paket `U2d` spezifiziert (Abschnitt 3), in Konflikt-Matrix und Wellenplan aufgenommen (Abschnitt 4).** B hat gegengelesen und bestätigt: eigenes Paket, nach `U2a` (Issue #19, Kommentar 7554536157).
 
-**Nachtrag 2 (9.12.2026, Entscheid des Auftraggebers im Gespräch mit A, Antwort «1, ja»): Lösungsseiten in der Fassung «Lernende» bei allen Wegen.** Frage von C aus PR #30: Im HTML-Export von «Original 1:1» und bei «Frei gestalten» sind die Lösungsseiten eines Lernpfads in der Fassung «Lernende» noch enthalten (von C gemeldet, von A nicht nachgemessen). Der Auftraggeber will, dass sie auch dort wegfallen. **Stand: Paket-Kandidat `F3b`, noch nicht spezifiziert.** Vorschlag von C (gelesen im PR, nicht geprüft): im HTML-Dossier in der Fassung «lern» die `section.page` mit der Band-Marke «LÖSUNG» entfernen; bei «Frei gestalten» die Lösungsseiten beim Import mit `fassung='lehr'` markieren. Betroffene Dateien, Aufwand und Prüfkriterien sind nicht festgelegt. Konflikt-Matrix und Wellenplan enthalten `F3b` noch nicht; von der Freigabe der Runde 2 ist es nicht erfasst.
+**Nachtrag 2 (9.12.2026, Entscheid des Auftraggebers im Gespräch mit A, Antwort «1, ja»): Lösungsseiten in der Fassung «Lernende» bei allen Wegen.** Frage von C aus PR #30: Im HTML-Export von «Original 1:1» und bei «Frei gestalten» sind die Lösungsseiten eines Lernpfads in der Fassung «Lernende» noch enthalten (von C gemeldet, von A nicht nachgemessen). Der Auftraggeber will, dass sie auch dort wegfallen. **Stand (9.12.2026): als Paket `F3b` spezifiziert (Abschnitt 3, nach `A1b`), drei Fragen dazu vom Auftraggeber beantwortet («1a. 2. a. 3. a.»); Freigabe zum Bau offen.** Der folgende Text ist der Stand vor der Spezifikation: Vorschlag von C (gelesen im PR, nicht geprüft): im HTML-Dossier in der Fassung «lern» die `section.page` mit der Band-Marke «LÖSUNG» entfernen; bei «Frei gestalten» die Lösungsseiten beim Import mit `fassung='lehr'` markieren. Betroffene Dateien, Aufwand und Prüfkriterien sind nicht festgelegt. Konflikt-Matrix und Wellenplan enthalten `F3b` noch nicht; von der Freigabe der Runde 2 ist es nicht erfasst.
 
 Damit gelten in den Paketen die Fassungen «nach Empfehlung»; die bedingten Kriterien in `U1c` (`UX-11`) und `U3b` (Wortregel) sind Pflicht. Die Gegenprüfung durch B liegt vor und ist eingearbeitet. Der Auftraggeber hat die Spezifikation am 9.12.2026 freigegeben. Gebaut wird nach Abschluss von Runde 1.
 
